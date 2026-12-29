@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The browser itself blocks this page from sending anything anywhere except the AI service. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<title>Glasses Emulator</title>
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1>Glasses Emulator</h1>
+  <label class="btn btn-main" for="file">Load a video</label>
+  <input id="file" class="hidden-input" type="file" accept="video/*,.mov,.mkv">
+  <button id="webcam" class="btn">Use my webcam</button>
+  <button id="record" class="btn" disabled>Record</button>
+  <a id="download" class="btn btn-main" hidden>Download recording</a>
+  <span class="spacer"></span>
+  <span id="usage"></span>
+  <button id="open-settings" class="btn">Settings</button>
+</header>
+
+<p id="notice" role="alert" hidden></p>
+
+<main>
+  <section id="left" aria-label="Glasses view">
+    <div id="view">
+      <div id="empty">
+        <p><strong>Load a first-person video to begin.</strong></p>
+        <p>It plays here as if you were seeing it through the glasses. You can also drop a file here. The video stays on your computer.</p>
+      </div>
+      <div id="stage" hidden>
+        <video id="video" playsinline></video>
+        <div id="overlay" tabindex="0" role="group" aria-label="Glasses display. Drag to move. Arrow keys move, plus and minus resize.">
+          <canvas id="display" role="img" aria-label="Display: empty"></canvas>
+          <div id="resize" title="Drag to resize"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="player" class="row">
+      <button id="play" class="btn" disabled>Play</button>
+      <button id="restart" class="btn" disabled>Restart</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Position in the video">
+      <span id="time">0:00 / 0:00</span>
+      <button id="mute" class="btn" aria-pressed="false">Mute</button>
+    </div>
+
+    <div id="buttons" class="row">
+      <span class="label">Glasses button</span>
+      <button class="btn btn-main" data-press="single">Press <kbd>1</kbd></button>
+      <button class="btn btn-main" data-press="double">Double press <kbd>2</kbd></button>
+      <button class="btn btn-main" data-press="long">Hold <kbd>3</kbd></button>
+    </div>
+  </section>
+
+  <aside>
+    <section>
+      <h2>App</h2>
+      <div class="row">
+        <select id="app" aria-label="App"></select>
+        <button id="restart-app" class="btn">Restart app</button>
+      </div>
+      <p id="app-about" class="soft"></p>
+      <p id="app-state" role="status"></p>
+    </section>
+
+    <section>
+      <h2>What the app's camera receives</h2>
+      <canvas id="camera" width="640" height="480" role="img" aria-label="Camera picture"></canvas>
+      <div class="grid camera-choices">
+        <label>Size
+          <select id="cam-size">
+            <option value="320x240">320 × 240</option>
+            <option value="640x480" selected>640 × 480</option>
+            <option value="1280x720">1280 × 720</option>
+            <option value="full">Full quality</option>
+          </select>
+        </label>
+        <label>Per second
+          <select id="cam-fps">
+            <option>1</option><option>2</option><option>5</option><option selected>10</option><option>15</option><option>30</option>
+          </select>
+        </label>
+        <label>Delay
+          <select id="cam-delay">
+            <option value="0" selected>None</option><option value="200">0.2 s</option><option value="500">0.5 s</option><option value="1000">1 s</option><option value="2000">2 s</option>
+          </select>
+        </label>
+      </div>
+      <p id="cam-note" class="soft" hidden>Full quality sends the whole video picture at full speed, without delay.</p>
+    </section>
+
+    <section id="log-section">
+      <div class="row">
+        <h2>Log</h2>
+        <span class="spacer"></span>
+        <button id="copy-log" class="btn btn-small">Copy</button>
+        <button id="clear-log" class="btn btn-small">Clear</button>
+      </div>
+      <ol id="log" tabindex="0" aria-label="Log"></ol>
+    </section>
+
+    <section>
+      <h2>Microphone and speaker</h2>
+      <div class="grid">
+        <label>Glasses hear
+          <select id="mic-source">
+            <option value="video">The video's sound</option>
+            <option value="mic">My microphone</option>
+          </select>
+        </label>
+        <label class="check"><input id="speech" type="checkbox" checked> Speak out loud</label>
+      </div>
+      <p class="soft">Last spoken: <span id="spoken">nothing yet</span></p>
+    </section>
+  </aside>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>Anthropic API key
+      <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+    </label>
+    <p class="soft">Only needed for apps that ask the AI. Make a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> and set a low spending limit there. The key is saved in this browser only and sent only to Anthropic. Do not save it on a shared computer.</p>
+    <label>AI model <select id="model"></select></label>
+    <p>AI questions so far: <strong id="usage-detail"></strong></p>
+    <label class="check"><input id="round" type="checkbox"> Round display, like the real Halo</label>
+    <div class="row wrap">
+      <button type="button" id="reset-place" class="btn">Reset display position</button>
+      <button type="button" id="reset-usage" class="btn">Reset AI counter</button>
+      <button type="button" id="clear-storage" class="btn">Clear saved app data</button>
+      <button type="button" id="forget-key" class="btn">Delete my key</button>
+    </div>
+    <div class="row end">
+      <button value="cancel" class="btn">Cancel</button>
+      <button id="save-settings" value="save" class="btn btn-main">Save</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

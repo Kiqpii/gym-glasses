@@ -1,2 +1,14 @@
 node_modules/
 .DS_Store
+
+# Videos and recordings are private: never commit them
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.avi
+
+# Secrets
+.env*
+*.key

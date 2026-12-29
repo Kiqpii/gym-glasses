@@ -1,0 +1,280 @@
+// Tests the emulator in a real browser. Needs Node.js, Playwright and ffmpeg.
+//   node emulator/tests/browser-test.cjs [screenshot folder] [photo video]
+// The AI is replaced by a fake one here: no key is used and nothing is paid.
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '../..');
+const [, , SHOTS, PHOTOS] = process.argv;
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'emulator-test-'));
+const VIDEO = path.join(TMP, 'test.webm');
+const KEY = 'sk-ant-test-SECRET-123';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' };
+
+// Extra apps that exist only during the test.
+const TEST_APPS = {
+  'test-crash': 'export default (g) => {\n  g.log("before");\n  g.button.onSingle(() => { null.boom; });\n}',
+  'test-loop': 'export default (g) => { g.button.onSingle(() => { for (;;) g.log("x"); }); }',
+  'test-syntax': 'export default (g) => { this is not code }',
+  'test-api': `export default async (g) => {
+    const n = await g.storage.get('starts', 0) + 1;
+    await g.storage.set('starts', n);
+    g.log('starts', n, 'fetch', typeof fetch);
+    const p = await g.camera.capture();
+    g.log('picture', p.width, p.height, p.time.toFixed(1), p.pixels().data.length, (await p.toJpeg()).type);
+    g.button.onSingle(async () => { const a = await g.microphone.record(1); g.log('heard', a.samples.length, a.sampleRate, a.loudness > 0.02); });
+    g.button.onDouble(async () => { await g.speaker.speak('Hi there'); g.log('spoken'); });
+    g.button.onLong(async () => {
+      g.log('first', await g.ai.ask(p, 'What?'));
+      try { await g.ai.ask(p, 'Again?'); } catch (e) { g.log('second', e.message); }
+    });
+    g.timers.after(3000, async () => { try { await g.ai.ask(p, 'Unasked'); } catch (e) { g.log('unasked', e.message); } });
+  }`,
+};
+
+const missing = [];
+const server = http.createServer((req, res) => {
+  const url = req.url.split('?')[0].replace(/^\/gym-glasses/, '');
+  const testApp = /\/apps\/(test-[a-z]+)\/(.+)$/.exec(url);
+  let body;
+  if (url.endsWith('/apps/index.json')) {
+    body = JSON.stringify([...JSON.parse(fs.readFileSync(path.join(ROOT, url))), ...Object.keys(TEST_APPS)]);
+  } else if (testApp) {
+    body = testApp[2] === 'app.js' ? TEST_APPS[testApp[1]] : JSON.stringify({ name: testApp[1], description: 'test' });
+  } else {
+    const file = path.join(ROOT, url.endsWith('/') ? `${url}index.html` : url);
+    if (req.url.startsWith('/gym-glasses/') && fs.existsSync(file)) body = fs.readFileSync(file);
+  }
+  if (body === undefined) { missing.push(req.url); res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(url)] || 'text/html' });
+  res.end(body);
+});
+
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const failures = [];
+
+async function open(browser, name) {
+  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, acceptDownloads: true, permissions: ['camera', 'microphone'] });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  await page.goto(`http://localhost:${server.address().port}/gym-glasses/emulator/`);
+  const t = {
+    page,
+    problems,
+    log: () => page.innerText('#log'),
+    screen: () => page.getAttribute('#display', 'aria-label'),
+    state: () => page.innerText('#app-state'),
+    app: (id) => page.selectOption('#app', id),
+    press: (kind) => page.click(`[data-press=${kind}]`),
+    load: async (file = VIDEO) => { await page.setInputFiles('#file', file); await page.waitForSelector('#stage:not([hidden])'); },
+    until: async (get, text, ms = 8000) => {
+      const end = Date.now() + ms;
+      let last;
+      while (Date.now() < end) { last = await get(); if (last.includes(text)) return last; await wait(50); }
+      throw new Error(`never saw "${text}". Last: ${last}`);
+    },
+    shot: async (file) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${file}.png`) }); },
+    check: async (what, run) => {
+      try { await run(); console.log(`ok    ${name}: ${what}`); } catch (e) {
+        failures.push(what);
+        console.log(`FAIL  ${name}: ${what}\n      ${e.message.split('\n').slice(0, 4).join('\n      ')}`);
+      }
+    },
+  };
+  return t;
+}
+const currentTime = (page) => page.evaluate(() => document.getElementById('video').currentTime);
+
+const groups = {
+  async player(t) {
+    const { page, check } = t;
+    await check('starts without a video', async () => { await t.until(t.screen, 'Hello!'); await t.shot('1-empty'); });
+    await check('loads and plays', async () => {
+      await t.load(); await wait(700);
+      assert(await currentTime(page) > 0.2);
+      assert.equal(await page.innerText('#play'), 'Pause');
+    });
+    await check('camera gets 640x480, then full quality', async () => {
+      const size = () => page.evaluate(() => { const c = document.getElementById('camera'); return `${c.width}x${c.height}`; });
+      await t.until(size, '640x480');
+      await page.selectOption('#cam-size', 'full');
+      await t.until(size, '640x360');
+      await page.selectOption('#cam-size', '640x480');
+    });
+    await check('buttons and keys reach the app', async () => {
+      await t.press('single'); await page.keyboard.press('1');
+      await t.until(t.screen, 'Presses: 2'); await t.shot('2-hello');
+      await t.press('double'); await t.until(t.screen, 'Presses: 0');
+    });
+    await check('pause', async () => {
+      await page.click('#play'); const a = await currentTime(page); await wait(300);
+      assert.equal(await currentTime(page), a);
+    });
+    await check('seeking resets the app once', async () => {
+      await t.press('single'); await t.until(t.screen, 'Presses: 1');
+      await page.click('#clear-log');
+      for (const v of ['200', '400', '600']) await page.fill('#seek', v);
+      await t.until(t.log, 'video moved'); await wait(500);
+      assert.equal((await t.log()).split('video moved').length, 2);
+      assert(Math.abs(await currentTime(page) - 7.2) < 0.3);
+      assert((await t.screen()).includes('Presses: 0'));
+    });
+    await check('restart goes to the start and resets', async () => {
+      await page.click('#restart'); await t.until(t.log, 'video moved'); await wait(400);
+      assert(await currentTime(page) < 2);
+    });
+    await check('display moves, resizes, stays inside, is remembered', async () => {
+      const box = () => page.locator('#overlay').boundingBox();
+      const a = await box();
+      await page.mouse.move(a.x + 40, a.y + 40); await page.mouse.down(); await page.mouse.move(a.x + 140, a.y + 60, { steps: 4 }); await page.mouse.up();
+      const b = await box(); assert(Math.abs(b.x - a.x - 100) < 3 && Math.abs(b.y - a.y - 20) < 3);
+      await page.mouse.move(b.x + b.width - 6, b.y + b.height - 6); await page.mouse.down(); await page.mouse.move(b.x + b.width + 54, b.y + b.height - 6, { steps: 4 }); await page.mouse.up();
+      const c = await box(); assert(Math.abs(c.width - b.width - 60) < 4);
+      await page.mouse.move(c.x + 40, c.y + 40); await page.mouse.down(); await page.mouse.move(5, 5, { steps: 4 }); await page.mouse.up();
+      const d = await box(); const s = await page.locator('#stage').boundingBox();
+      assert(Math.abs(d.x - s.x) < 1 && Math.abs(d.y - s.y) < 1);
+      assert((await page.evaluate(() => localStorage['glasses-emulator:prefs'])).includes('"x":0,'));
+    });
+    await check('a file that is no video gives a clear message', async () => {
+      await page.setInputFiles('#file', { name: 'x.mp4', mimeType: 'video/mp4', buffer: Buffer.from('no') });
+      await t.until(() => page.innerText('#notice'), 'cannot play "x.mp4"');
+      await t.load(); await wait(300);
+      assert(await page.isHidden('#notice'));
+    });
+    await check('webcam', async () => {
+      await page.click('#webcam'); await t.until(() => page.innerText('#time'), 'Live');
+      await page.waitForSelector('#seek:disabled'); await t.until(t.state, 'Running');
+      await page.click('#record'); await wait(800); await page.click('#record');
+      await page.waitForSelector('#download:not([hidden])');
+    });
+    await check('my microphone', async () => {
+      await page.selectOption('#mic-source', 'mic'); await t.app('test-api'); await t.until(t.log, 'picture');
+      await t.press('single'); await t.until(t.log, 'heard 16000 16000');
+      assert(await page.isHidden('#notice'));
+    });
+  },
+
+  async crashes(t) {
+    const { page, check } = t;
+    await t.load();
+    await check('a crash is reported with its line, emulator goes on', async () => {
+      await t.app('test-crash'); await t.until(t.log, 'before'); await t.press('single');
+      await t.until(t.state, 'line 3'); await t.shot('3-crash');
+      const a = await currentTime(page); await wait(300); assert(await currentTime(page) > a);
+      await page.click('#restart-app'); await t.until(t.state, 'Running');
+    });
+    await check('an endless loop is stopped', async () => {
+      await t.app('test-loop'); await wait(300); await t.press('single');
+      await t.until(t.state, 'froze', 12000);
+      assert((await t.log()).includes('Too many log messages'));
+    });
+    await check('broken code is reported', async () => { await t.app('test-syntax'); await t.until(t.state, 'SyntaxError'); });
+    await check('another app works afterwards', async () => { await t.app('hello'); await t.until(t.screen, 'Hello!'); });
+    await check('recording has the right size, length, sound and overlay', async () => {
+      await page.click('#restart'); await wait(500);
+      await page.click('#record'); await wait(3000); await t.shot('4-recording'); await page.click('#record');
+      const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+      const file = path.join(TMP, download.suggestedFilename()); await download.saveAs(file);
+      const probe = execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,width,height,nb_read_frames', '-of', 'csv=p=0', file]).toString();
+      console.log(`      ${path.basename(file)}: ${probe.trim().replace(/\n/g, ' / ')}`);
+      assert(probe.includes('1280,720') && probe.includes('audio'));
+      assert(Number(/1280,720,(\d+)/.exec(probe)[1]) > 30);
+      if (SHOTS) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', '2', '-i', file, '-frames:v', '1', path.join(SHOTS, '5-recorded-frame.png')]);
+      await t.load(file); await wait(500); // it can be loaded again
+      assert(/ \/ 0:0[23]/.test(await page.innerText('#time')));
+    });
+  },
+
+  async api(t) {
+    const { page, check } = t;
+    const requests = [];
+    let reply = { status: 200, body: { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Turn down the heat, the onions are browning.' }], usage: { input_tokens: 1000, output_tokens: 100 } } };
+    await page.route('https://api.anthropic.com/**', (route) => {
+      if (route.request().method() === 'POST') requests.push(route.request());
+      return route.fulfill({ status: reply.status, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(reply.body) });
+    });
+    await t.load();
+    await check('without a key the app explains what to do', async () => {
+      await t.app('cooking-assistant'); await t.until(t.screen, 'Press for cooking help'); await t.press('single');
+      await t.until(t.screen, 'No API key yet'); assert.equal(requests.length, 0);
+    });
+    await check('the key can be saved', async () => {
+      await page.click('#open-settings'); await t.shot('6-settings'); await page.fill('#key', KEY); await page.click('#save-settings');
+    });
+    await check('one press sends one picture and shows the answer', async () => {
+      await wait(1500); assert.equal(requests.length, 0);
+      await t.press('single'); await t.until(t.screen, 'Turn down the heat'); await t.shot('7-cooking');
+      assert.equal(requests.length, 1);
+      const body = requests[0].postDataJSON();
+      assert(Buffer.from(body.messages[0].content[0].source.data, 'base64').subarray(0, 2).equals(Buffer.from([0xff, 0xd8])));
+      assert.equal(requests[0].headers()['x-api-key'], KEY);
+      assert.equal(await page.innerText('#usage'), 'AI questions: 1');
+    });
+    await check('double press speaks', async () => { await t.press('double'); await t.until(() => page.innerText('#spoken'), 'Turn down'); });
+    await check('the key never shows in the log, even if the server repeats it', async () => {
+      reply = { status: 400, body: { error: { message: `bad ${KEY}` } } };
+      await t.press('single'); await t.until(t.log, 'refused the request (400). bad [key]');
+      assert(!(await page.content()).includes(KEY));
+      reply = { status: 401, body: {} };
+      await t.press('single'); await t.until(t.screen, 'did not accept your API key');
+    });
+    await check('storage, camera, microphone, speaker, and AI only after a press', async () => {
+      reply = { status: 200, body: { content: [{ type: 'text', text: 'Yes' }], usage: {} } };
+      const before = requests.length;
+      await t.app('test-api'); await t.until(t.log, 'starts 1 fetch undefined');
+      await t.until(t.log, 'picture 640 480'); await t.until(t.log, 'image/jpeg');
+      await t.until(t.log, 'unasked The AI can only be asked once');
+      assert.equal(requests.length, before);
+      await t.press('long'); await t.until(t.log, 'first Yes'); await t.until(t.log, 'second The AI can only');
+      assert.equal(requests.length, before + 1);
+      await t.press('double'); await t.until(t.log, 'spoken');
+      await t.press('single'); await t.until(t.log, 'heard 16000 16000 true');
+      await page.click('#restart-app'); await t.until(t.log, 'starts 2');
+    });
+    await check('delay makes the camera late', async () => {
+      await page.selectOption('#cam-delay', '1000'); await page.click('#clear-log'); await page.click('#restart-app');
+      const line = await t.until(t.log, 'picture 640'); const now = await currentTime(page);
+      assert(now - Number(/picture 640 480 ([\d.]+)/.exec(line)[1]) >= 0.85);
+    });
+  },
+
+  async detection(t) {
+    const { page, check } = t;
+    await t.app('object-labels'); await t.load(PHOTOS || VIDEO);
+    await check('the model runs', async () => {
+      if (!PHOTOS) { await t.until(t.screen, 'Nothing', 40000).catch(async () => assert(!(await t.screen()).includes('ready'))); return; }
+      await t.until(t.screen, 'cup', 40000); await t.shot('8-labels');
+      await t.press('single'); await wait(700); await t.shot('9-boxes');
+    });
+    if (PHOTOS) await check('after a jump it sees the new scene', async () => {
+      await page.click('#play'); await page.fill('#seek', '800'); await t.until(t.screen, 'cat', 15000); await t.shot('10-cat');
+    });
+    await t.page.setViewportSize({ width: 420, height: 800 }); await wait(200);
+    await check('fits a narrow window', async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+  },
+};
+
+(async () => {
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=12', '-f', 'lavfi', '-i', 'sine=f=440:d=12', '-c:v', 'libvpx', '-b:v', '2M', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', VIDEO]);
+  await new Promise((r) => { server.listen(0, r); });
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=user-gesture-required'] });
+  await Promise.all(Object.entries(groups).map(async ([name, run]) => {
+    const t = await open(browser, name);
+    try { await run(t); } catch (e) { failures.push(name); console.log(`FAIL  ${name}: ${e.stack}`); }
+    const real = t.problems.filter((p) => !/status of 40[01]|^INFO:/.test(p));
+    if (real.length) { failures.push(`${name}: errors`); console.log(`FAIL  ${name}: page errors: ${real.join(' | ')}`); }
+  }));
+  if (missing.length) { failures.push('missing files'); console.log('FAIL  missing files:', missing); }
+  await browser.close();
+  server.close();
+  fs.rmSync(TMP, { recursive: true });
+  console.log(failures.length ? `\n${failures.length} FAILED` : '\nAll passed');
+  process.exit(failures.length ? 1 : 0);
+})();
