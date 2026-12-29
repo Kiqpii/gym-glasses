@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glasses Gym</title>
+<meta name="description" content="Counts your gym sets and times your rests on a simulated smart-glasses screen.">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Glasses Gym">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="screen-workouts" class="screen">
+  <h1>Workouts</h1>
+  <p id="save-error" class="notice" role="alert" hidden>This phone is not letting the app save. Turn off private browsing, or free up some space.</p>
+  <button id="resume" class="btn btn-main" hidden>Continue workout</button>
+  <div id="workout-list"></div>
+  <button id="new-workout" class="btn">New workout</button>
+</main>
+
+<main id="screen-edit" class="screen" hidden>
+  <header class="bar">
+    <button id="edit-back" class="btn btn-small">Done</button>
+    <span class="hint">Changes save by themselves</span>
+  </header>
+  <label class="field">Workout name <input id="workout-name" type="text" maxlength="40" autocomplete="off"></label>
+  <div id="exercise-list"></div>
+  <button id="add-exercise" class="btn">Add exercise</button>
+  <button id="delete-workout" class="btn btn-danger">Delete workout</button>
+</main>
+
+<main id="screen-train" class="screen" hidden>
+  <header class="bar">
+    <button id="train-back" class="btn btn-small">Back</button>
+    <button id="train-end" class="btn btn-small">End workout</button>
+  </header>
+  <canvas id="glasses" role="img" aria-label="Glasses screen"></canvas>
+  <button id="glasses-button"><span id="button-label">Press</span></button>
+  <p id="button-help" class="hint">Double press: undo. Hold: next exercise.</p>
+  <button id="train-close" class="btn btn-main" hidden>Save and close</button>
+</main>
+
+<main id="screen-history" class="screen" hidden>
+  <h1>History</h1>
+  <div id="history-list"></div>
+</main>
+
+<main id="screen-data" class="screen" hidden>
+  <h1>Backup</h1>
+  <p>Your workouts and history are stored only on this phone. Export a file now and then to keep a copy.</p>
+  <button id="export" class="btn btn-main">Export my data</button>
+  <label class="btn" for="import">Import a backup file</label>
+  <input id="import" class="visually-hidden" type="file" accept=".json,application/json">
+  <p id="data-message" class="notice" role="status" hidden></p>
+  <h2>Test the alert</h2>
+  <p>Check that you can hear the end-of-rest beep. On iPhone, turn off silent mode if you hear nothing.</p>
+  <button id="test-alert" class="btn">Play the beep</button>
+</main>
+
+<nav id="tabs">
+  <button data-tab="workouts">Workouts</button>
+  <button data-tab="history">History</button>
+  <button data-tab="data">Backup</button>
+</nav>
+</body>
+</html>
