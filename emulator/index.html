@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- The browser itself blocks this page from sending anything anywhere except the AI service. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
 <title>Glasses Emulator</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
@@ -55,6 +55,21 @@
       <button class="btn btn-main" data-press="double">Double press <kbd>2</kbd></button>
       <button class="btn btn-main" data-press="long">Hold <kbd>3</kbd></button>
     </div>
+
+    <div id="script" class="row wrap">
+      <span class="label">Repeat a test</span>
+      <button id="record-presses" class="btn btn-small" disabled aria-pressed="false">Record presses</button>
+      <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
+      <span id="script-info" class="soft" role="status"></span>
+    </div>
+
+    <div id="speech-in">
+      <label class="label" for="heard">Someone says</label>
+      <div class="row">
+        <textarea id="heard" rows="2" placeholder="Type what a person near you says. One sentence per line."></textarea>
+        <button id="say" class="btn">Say it</button>
+      </div>
+    </div>
   </section>
 
   <aside>
@@ -65,7 +80,13 @@
         <button id="restart-app" class="btn">Restart app</button>
       </div>
       <p id="app-about" class="soft"></p>
+      <p id="app-solves" class="soft" hidden><strong>Owners complain:</strong> <span id="app-complaint"></span> <a id="app-source" target="_blank" rel="noopener">Source</a></p>
       <p id="app-state" role="status"></p>
+      <details id="paste">
+        <summary>Paste app code</summary>
+        <textarea id="code" rows="8" spellcheck="false" aria-label="App code" placeholder="export default function (glasses) { ... }"></textarea>
+        <button id="run-code" class="btn btn-main">Run this code</button>
+      </details>
     </section>
 
     <section>
@@ -91,7 +112,8 @@
           </select>
         </label>
       </div>
-      <p id="cam-note" class="soft" hidden>Full quality sends the whole video picture at full speed, without delay.</p>
+      <label class="check"><input id="realistic" type="checkbox"> Realistic Halo</label>
+      <p id="cam-note" class="soft" hidden></p>
     </section>
 
     <section id="log-section">
@@ -139,6 +161,18 @@
     <div class="row end">
       <button value="cancel" class="btn">Cancel</button>
       <button id="save-settings" value="save" class="btn btn-main">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="replay">
+  <form method="dialog">
+    <h2>Replay presses</h2>
+    <p id="replay-what"></p>
+    <p><strong id="replay-ai"></strong></p>
+    <div class="row end">
+      <button value="cancel" class="btn">Cancel</button>
+      <button id="start-replay" value="start" class="btn btn-main">Start replay</button>
     </div>
   </form>
 </dialog>

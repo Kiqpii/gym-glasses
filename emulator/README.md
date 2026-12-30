@@ -10,7 +10,10 @@ Use an up-to-date Chrome or Edge on a computer. It was only tested in Chromium, 
 2. Choose an app on the right.
 3. Use the glasses button: **Press**, **Double press** or **Hold** (keys 1, 2 and 3). Space plays and pauses.
 4. Drag the display to move it. Drag its corner to resize it.
-5. **Record** saves the video with the display on top. Keep the page visible while recording.
+5. **Someone says:** type what people near you say, one sentence per line. Apps about conversations use this, because the emulator cannot understand speech by itself.
+6. **Record presses**, then **Replay presses**, repeats your presses and typed lines at the same moments of the video. Before it starts, it shows how many AI questions that could cost.
+7. **Realistic Halo** makes the camera slow and late and the letters blocky. The speed is an estimate.
+8. **Record** saves the video with the display on top. Keep the page visible while recording.
 
 Jumping to another place in the video starts the app again from zero.
 
@@ -19,6 +22,10 @@ Jumping to another place in the video starts the app again from zero.
 - **Hello:** text, the button and a timer.
 - **Object labels:** names what it sees. Free. The first time, it loads about 19 MB.
 - **Cooking assistant:** press to ask an AI about the picture. Needs an API key.
+
+Most other apps answer a real complaint of glasses owners. The page shows the complaint with a link, and [RESEARCH.md](../RESEARCH.md) lists them all.
+
+**Paste app code** runs code you paste at once, in the same protected way as the other apps. Only paste code you trust: it can see your video and, if it asks the AI, use your key.
 
 ## The API key
 

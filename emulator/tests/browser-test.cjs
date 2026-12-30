@@ -1,16 +1,21 @@
 // Tests the emulator in a real browser. Needs Node.js, Playwright and ffmpeg.
-//   node emulator/tests/browser-test.cjs [screenshot folder] [photo video]
+//   node emulator/tests/browser-test.cjs [screenshot folder] [photo video] [--only=name,name]
+// Names are the groups below or app folders (tests in app-tests.cjs).
 // The AI is replaced by a fake one here: no key is used and nothing is paid.
 const { chromium } = require('playwright');
-const { execFileSync } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
+const { promisify } = require('util');
+const APP_TESTS = require('./app-tests.cjs');
 
 const ROOT = path.join(__dirname, '../..');
-const [, , SHOTS, PHOTOS] = process.argv;
+const args = process.argv.slice(2);
+const [SHOTS, PHOTOS] = args.filter((a) => !a.startsWith('--'));
+const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'emulator-test-'));
 const VIDEO = path.join(TMP, 'test.webm');
 const KEY = 'sk-ant-test-SECRET-123';
@@ -45,7 +50,7 @@ const server = http.createServer((req, res) => {
   if (url.endsWith('/apps/index.json')) {
     body = JSON.stringify([...JSON.parse(fs.readFileSync(path.join(ROOT, url))), ...Object.keys(TEST_APPS)]);
   } else if (testApp) {
-    body = testApp[2] === 'app.js' ? TEST_APPS[testApp[1]] : JSON.stringify({ name: testApp[1], description: 'test' });
+    body = testApp[2] === 'app.js' ? TEST_APPS[testApp[1]] : JSON.stringify({ name: testApp[1], description: 'test', ai: testApp[1] === 'test-api' });
   } else {
     const file = path.join(ROOT, url.endsWith('/') ? `${url}index.html` : url);
     if (req.url.startsWith('/gym-glasses/') && fs.existsSync(file)) body = fs.readFileSync(file);
@@ -74,6 +79,8 @@ async function open(browser, name) {
     app: (id) => page.selectOption('#app', id),
     press: (kind) => page.click(`[data-press=${kind}]`),
     load: async (file = VIDEO) => { await page.setInputFiles('#file', file); await page.waitForSelector('#stage:not([hidden])'); },
+    say: async (text) => { await page.fill('#heard', text); await page.click('#say'); },
+    spoken: () => page.innerText('#spoken'),
     until: async (get, text, ms = 8000) => {
       const end = Date.now() + ms;
       let last;
@@ -92,7 +99,113 @@ async function open(browser, name) {
 }
 const currentTime = (page) => page.evaluate(() => document.getElementById('video').currentTime);
 
+// Makes a small video from ffmpeg filters, for tests that need a certain picture or sound.
+const made = new Map();
+function video(picture, sound = 'anullsrc=d=8') {
+  const key = `${picture} ${sound}`;
+  if (!made.has(key)) {
+    const file = path.join(TMP, `made-${made.size}.webm`);
+    made.set(key, promisify(execFile)('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', picture, '-f', 'lavfi', '-i', sound, '-shortest', '-c:v', 'libvpx', '-b:v', '1M', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', file]).then(() => file));
+  }
+  return made.get(key);
+}
+
+/** A fake AI. Returns the list of questions it got; set list.answers to choose replies. */
+async function fakeAi(page) {
+  const questions = [];
+  questions.answers = [];
+  await page.route('https://api.anthropic.com/**', (route) => {
+    if (route.request().method() === 'POST') questions.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: questions.answers[questions.length - 1] ?? 'Yes' }], usage: {} }) });
+  });
+  await page.click('#open-settings'); await page.fill('#key', KEY); await page.click('#save-settings');
+  return questions;
+}
+
 const groups = {
+  async tools(t) {
+    const { page, check } = t;
+    const paste = async (code) => {
+      if (!(await page.locator('#code').isVisible())) await page.click('#paste summary');
+      await page.fill('#code', code); await page.click('#run-code');
+    };
+    await check('each app that solves a complaint shows it, with a source', async () => {
+      for (const id of Object.keys(APP_TESTS)) {
+        await t.app(id);
+        assert((await page.innerText('#app-complaint')).length > 10, id);
+        assert((await page.getAttribute('#app-source', 'href')).startsWith('https://'), id);
+        assert((await page.innerText(`#app option[value=${id}]`)).includes(': '), id);
+      }
+    });
+    await check('Haiku is the default model', async () => {
+      await page.click('#open-settings'); assert.equal(await page.inputValue('#model'), 'claude-haiku-5-5'); await page.keyboard.press('Escape');
+    });
+    await t.load();
+    await check('pasted code runs, is protected, and is remembered', async () => {
+      await paste(`export default async (g) => {
+        g.display.text('Pasted!', 60, 100); g.display.show();
+        g.log('fetch', typeof fetch);
+        try { await import('data:text/javascript,export default 1'); g.log('import worked'); } catch { g.log('import blocked'); }
+        g.button.onSingle(() => { null.boom; });
+      }`);
+      await t.until(t.screen, 'Pasted!'); await t.until(t.log, 'fetch undefined'); await t.until(t.log, 'import blocked');
+      await t.press('single'); await t.until(t.state, 'pasted code, line 5');
+      await page.reload(); await t.until(t.screen, 'Pasted!');
+      t.problems.splice(0, Infinity, ...t.problems.filter((p) => !p.includes('Content Security Policy'))); // the blocked import
+    });
+    await check('pasted code that loops is stopped', async () => {
+      await paste('export default () => { for (;;); }'); await t.until(t.state, 'froze', 12000);
+    });
+    await check('typed speech reaches the app, line by line', async () => {
+      await paste(`export default (g) => { const all = []; g.speech.onText((x) => { all.push(x); g.display.clear(); g.display.text(all.join('/'), 0, 100); g.display.show(); });
+        g.button.onSingle(() => { all.push('P'); g.display.clear(); g.display.text(all.join('/'), 0, 100); g.display.show(); }); g.log('ready'); }`);
+      await t.until(t.log, 'ready'); await t.load(); await t.until(t.state, 'Running'); await wait(400);
+      await t.say('One 1\n\nTwo'); await t.until(t.screen, 'Display: One 1/Two');
+      await page.fill('#heard', ''); await page.type('#heard', '123'); // digits typed here are not presses
+      assert(!(await t.screen()).includes('P')); await page.fill('#heard', '');
+    });
+    await check('presses are recorded and replayed at their time', async () => {
+      await page.click('#restart'); await t.until(t.state, 'Running');
+      await page.click('#record-presses'); await wait(900); await t.press('single'); await wait(500); await t.say('Hi'); await wait(300);
+      await page.click('#record-presses');
+      const saved = await page.evaluate(() => JSON.parse(localStorage['glasses-emulator:presses']));
+      assert.deepEqual(saved.map((e) => e.kind), ['single', 'speech']);
+      await page.click('#replay-presses');
+      assert((await page.innerText('#replay-what')).includes('1 button press and 1 spoken line'));
+      assert((await page.innerText('#replay-ai')).includes('questions: 0'));
+      await t.shot('11-replay'); await page.click('#start-replay');
+      await t.until(() => page.innerText('#script-info'), 'Replaying');
+      await t.until(t.screen, 'Display: P', 8000);
+      const late = await currentTime(page) - saved[0].time;
+      assert(late > -0.05 && late < 0.6, `replayed ${late} s late`);
+      await t.until(t.screen, 'P/Hi'); await t.until(t.log, 'Replay finished');
+    });
+    await check('a replay shows possible AI questions, and a cancel does nothing', async () => {
+      await t.app('cooking-assistant'); await t.until(t.screen, 'Press for');
+      await page.click('#replay-presses');
+      assert((await page.innerText('#replay-ai')).includes('up to 1'));
+      await page.click('#replay button[value=cancel]'); assert.equal(await page.innerText('#replay-presses'), 'Replay presses');
+    });
+    await check('moving the video stops a replay', async () => {
+      await page.evaluate(() => { localStorage['glasses-emulator:presses'] = '[{"time":9,"kind":"single"}]'; });
+      await page.reload(); await t.app('hello'); await t.load(); await t.until(t.state, 'Running');
+      await page.click('#replay-presses'); await page.click('#start-replay'); await t.until(() => page.innerText('#script-info'), 'Replaying');
+      await wait(900); await page.fill('#seek', '500'); await t.until(t.log, 'Replay stopped: the video was moved');
+    });
+    await check('realistic Halo', async () => {
+      await page.check('#realistic');
+      assert((await page.innerText('#cam-note')).includes('estimate')); assert(await page.isDisabled('#cam-size'));
+      await paste(`export default (g) => { g.display.text('Pixel text', 128, 60, { size: 24, align: 'center' }); g.display.textBox('Smaller text that wraps', 36, 100, 184, 90, { size: 24 }); g.display.show();
+        const times = []; g.camera.onFrame((p) => { times.push(Date.now()); if (times.length === 3) g.log('gap', times[2] - times[1], p.width, p.height); }); }`);
+      const line = await t.until(t.log, 'gap', 9000);
+      const [, gap, size] = /gap (\d+) (\d+ \d+)/.exec(line);
+      assert(gap > 850 && gap < 1300, gap); assert.equal(size, '640 480');
+      const greys = await page.evaluate(() => { const { data } = document.getElementById('display').getContext('2d').getImageData(40, 60, 170, 24); return data.filter((v, i) => i % 4 === 0 && v > 0 && v < 255).length; });
+      assert.equal(greys, 0); // hard pixel edges
+      await t.shot('12-realistic'); await page.uncheck('#realistic'); assert(!(await page.isDisabled('#cam-size')));
+    });
+  },
+
   async player(t) {
     const { page, check } = t;
     await check('starts without a video', async () => { await t.until(t.screen, 'Hello!'); await t.shot('1-empty'); });
@@ -265,12 +378,24 @@ const groups = {
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=12', '-f', 'lavfi', '-i', 'sine=f=440:d=12', '-c:v', 'libvpx', '-b:v', '2M', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', VIDEO]);
   await new Promise((r) => { server.listen(0, r); });
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=user-gesture-required'] });
-  await Promise.all(Object.entries(groups).map(async ([name, run]) => {
+  const jobs = Object.entries(groups);
+  for (const [id, test] of Object.entries(APP_TESTS)) {
+    jobs.push([id, async (t) => {
+      await t.app(id);
+      await t.check('works', () => test(t, { assert, wait, video, photos: PHOTOS, fakeAi: () => fakeAi(t.page) }));
+      if (SHOTS) await t.page.locator('#view').screenshot({ path: path.join(SHOTS, `app-${id}.png`) });
+    }]);
+  }
+  const queue = ONLY ? jobs.filter(([name]) => ONLY.includes(name)) : jobs;
+  assert(queue.length >= (ONLY?.length ?? 1), 'unknown name in --only');
+  async function work([name, run]) {
     const t = await open(browser, name);
     try { await run(t); } catch (e) { failures.push(name); console.log(`FAIL  ${name}: ${e.stack}`); }
     const real = t.problems.filter((p) => !/status of 40[01]|^INFO:/.test(p));
     if (real.length) { failures.push(`${name}: errors`); console.log(`FAIL  ${name}: page errors: ${real.join(' | ')}`); }
-  }));
+    await t.page.context().close();
+  }
+  await Promise.all(Array.from({ length: 5 }, async () => { while (queue.length) await work(queue.shift()); }));
   if (missing.length) { failures.push('missing files'); console.log('FAIL  missing files:', missing); }
   await browser.close();
   server.close();

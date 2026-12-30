@@ -3,7 +3,11 @@
 import { createGlasses } from '../api/glasses.js';
 
 const post = self.postMessage.bind(self);
-const load = (url) => import(url);
+const createObjectURL = URL.createObjectURL.bind(URL);
+/** An app is a file (url) or pasted text (code). */
+const load = ({ url, code }) => import(url ?? createObjectURL(
+  new Blob([code, '\n//# sourceURL=pasted-app.js'], { type: 'text/javascript' }), // the name shows in errors
+));
 
 // Apps should only use the glasses API, so take away the shortcuts around it.
 for (const name of [
@@ -79,11 +83,13 @@ self.addEventListener('message', async ({ data: message }) => {
     }
     case 'start':
       try {
-        const app = await load(message.url);
+        const app = await load(message.app);
         if (typeof app.default !== 'function') {
-          throw new Error('app.js must contain: export default function (glasses) { ... }');
+          throw new Error('The app must contain: export default function (glasses) { ... }');
         }
-        await app.default(createGlasses(device));
+        const finished = app.default(createGlasses(device));
+        post({ type: 'started' });
+        await finished;
       } catch (error) {
         fail(error);
       }

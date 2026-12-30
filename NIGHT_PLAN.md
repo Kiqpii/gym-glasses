@@ -7,13 +7,13 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
 - [x] NIGHT_PLAN.md: 40 ideas, 20 chosen
 
 ## Phase 3: emulator
-- [ ] E1. Paste app code and run it at once, in the protected thread
-- [ ] E2. Record and replay button presses; show the possible AI questions first
-- [ ] E3. Simulated speech: text box and `speech.onText(fn)`
-- [ ] E4. "Realistic Halo" switch
-- [ ] E5. Claude Haiku 5.5 as the default AI model
-- [ ] E6. The app list shows which complaint each app solves
-- [ ] E7. Full browser suite passes after Phase 3
+- [x] E1. Paste app code and run it at once, in the protected thread
+- [x] E2. Record and replay button presses; show the possible AI questions first
+- [x] E3. Simulated speech: text box and `speech.onText(fn)`
+- [x] E4. "Realistic Halo" switch
+- [x] E5. Claude Haiku 5.5 as the default AI model
+- [x] E6. The app list shows which complaint each app solves
+- [x] E7. Full browser suite passes after Phase 3
 
 ## Phase 4: the 20 apps, best first
 

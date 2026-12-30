@@ -18,13 +18,23 @@ This repository is a website on GitHub Pages (branch `main`, root folder). There
 
 1. Create `emulator/apps/<folder>/` (lowercase, words joined with `-`) with two files, `manifest.json` and `app.js`.
 2. Add the folder name to `emulator/apps/index.json`. Without this it does not show up.
-3. Run the test at the bottom, and try the new app in a browser.
+3. Add a test with the folder name to `emulator/tests/app-tests.cjs` and run only that one: `node emulator/tests/browser-test.cjs <screenshot folder> --only=<folder>`. Look at the screenshot `app-<folder>.png`.
+
+To try an idea without making files, the owner can paste the code of `app.js` into "Paste app code" on the page.
 
 `manifest.json`:
 
 ```json
-{ "name": "Name in the list", "description": "What it does, and what press, double press and hold do." }
+{
+  "name": "Name in the list",
+  "description": "What it does, and what press, double press and hold do.",
+  "solves": "Short complaint of glasses owners that it answers",
+  "source": "https://link-to-that-complaint",
+  "ai": true
+}
 ```
+
+`solves` and `source` are optional and shown with the app; take them from `RESEARCH.md`, never invent them. `ai` is needed **only** for apps that use `ai.ask`, which refuses to work without it.
 
 `app.js` has one default function. It gets `glasses`, the only thing an app may use. No imports, `fetch`, `document` or `window`.
 
@@ -65,6 +75,7 @@ All `on...`, `timers.after` and `timers.every` functions return a function that 
 | `await picture.toJpeg({ quality, maxSide })` | A JPEG `Blob`. |
 | `await microphone.record(seconds)` | 1 to 30 seconds. `{ samples: Int16Array, sampleRate: 16000, loudness: 0..1 }`. |
 | `microphone.onAudio(fn)` | The same, in pieces of 0.1 second. |
+| `speech.onText(fn)` | `fn(text)` gets what a person nearby said, one sentence at a time. In the emulator it is typed in "Someone says". Several lines can arrive at once. It does not say who spoke. |
 | `await speaker.speak(text)`, `speaker.stop()` | Text-to-speech. |
 | `timers.after(ms, fn)`, `timers.every(ms, fn)`, `await timers.wait(ms)` | |
 | `await storage.get(key, fallback)`, `storage.set(key, value)`, `storage.remove(key)` | Separate for each app. Survives a restart. |
@@ -76,11 +87,13 @@ How apps behave:
 
 - An error the app does not catch stops the app and shows in the log. Put `try`/`catch` around `ai.ask` and `camera.capture` and show `error.message`: the messages are written for users.
 - Moving to another place in the video, restarting it or loading another one starts the app again from zero. Only `storage` survives. Pausing does not stop the app: the camera keeps seeing the same picture.
+- The camera may be slow: "Realistic Halo" gives 1 picture per second, 1 second late.
 - An app that does not respond for about 5 seconds is stopped.
 
 Design for the display:
 
 - The real display is **round**. Corners are invisible. Keep text between about x 36 and 220 and y 48 and 208.
+- With "Realistic Halo" on, letters are pixels: every letter is as wide as the text is high, in steps of 8. So 184 px fit 7 letters at size 24, 11 at 16. Prefer `textBox`, which shrinks. Letters beyond Western European ones show as `?`; draw arrows with `line`.
 - Use sizes of 24 or more, few words and bright colours. Dark colours are almost invisible.
 
 ## How the emulator is put together
@@ -91,12 +104,13 @@ Design for the display:
 | `js/app-worker.js` | The emulator's device. Each app runs in its own thread. |
 | `js/app-host.js` | Starts, watches and stops that thread. |
 | `js/main.js` | Page, video, settings, and the answers to the app's requests. |
+| `js/pixel-font.js` | The letters of "Realistic Halo" (public domain font8x8). |
 | `js/display.js`, `camera.js`, `sound.js`, `recorder.js`, `ai.js` | One simulated part each. |
 | `js/detector.js`, `detector-worker.js`, `vendor/mediapipe/` | Object detection: Google MediaPipe with EfficientDet-Lite0 (Apache 2.0). |
 
 To add an API call: add it to `api/glasses.js`, answer it in `services` or `onSend` in `js/main.js`, then document it here and in `emulator/HALO.md`.
 
-The page's Content-Security-Policy in `emulator/index.html` only allows contact with this website and `api.anthropic.com`. A new outside service must be added there.
+The page's Content-Security-Policy in `emulator/index.html` only allows contact with this website and `api.anthropic.com`. App threads are started from a `blob:` address so that they fall under the same policy; keep it that way. A new outside service must be added there.
 
 ## Test
 
@@ -104,4 +118,4 @@ The page's Content-Security-Policy in `emulator/index.html` only allows contact 
 node emulator/tests/browser-test.cjs
 ```
 
-It needs Playwright and ffmpeg, takes under a minute, makes its own test video and uses a fake AI, so it costs nothing. Add a folder as the first argument to get screenshots.
+It needs Playwright and ffmpeg, takes under a minute, makes its own test videos and uses a fake AI, so it costs nothing. Add a folder as the first argument to get screenshots, and `--only=name,name` to run only some groups or apps.

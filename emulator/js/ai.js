@@ -12,7 +12,7 @@ export const MODELS = {
   'claude-sonnet-5-6': { name: 'Claude Sonnet 5.6 (half the price)', input: 2, output: 10, fallback: true },
   'claude-haiku-5-5': { name: 'Claude Haiku 5.5 (cheapest)', input: 0.1, output: 0.5, fallback: false },
 };
-const DEFAULT_MODEL = 'claude-opus-5-6';
+const DEFAULT_MODEL = 'claude-haiku-5-5';
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) ?? {}; } catch { return {}; } };
 
