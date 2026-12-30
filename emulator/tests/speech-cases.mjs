@@ -94,3 +94,57 @@ export const CASES = {
     { say: ['Take the red folder, not the blue one, to room twelve before lunch, and please ask Maria to sign both pages at the bottom before you leave.', 'Thanks.'], maxWords: 14, joined: true },
   ],
 };
+
+// Five more for each app, written after the first improvement and scored once
+// before any further change: a check that the rules are general.
+export const FRESH = {
+  'told-me': [
+    { say: ['Walk to the corner, cross the street, and ring the bell twice.'], steps: ['Walk to the corner', 'Cross the street', 'Ring the bell twice'] },
+    { say: ['Get the red, blue and green wires, twist them together, tape the end.'], steps: ['Get the red, blue and green wires', 'Twist them together', 'Tape the end'] },
+    { say: ['Okay, you just press the big button and then wait until it beeps, right?'], steps: ['Press the big button', 'Wait until it beeps'] },
+    { say: ['Take the next left, then the next right.'], steps: ['Take the next left', 'The next right'] },
+    { say: ['When the bell rings, open the oven, take out the tray, put it on the table.'], steps: ['When the bell rings, open the oven', 'Take out the tray', 'Put it on the table'] },
+  ],
+  'number-lock': [
+    { say: ['You can reach me at 555-0199.'], keeps: ['555-0199'] },
+    { say: ['Flight BA 2 4 9 boards at gate twenty-two.'], keeps: ['2 4 9', 'gate twenty-two'] },
+    { say: ['It costs three hundred and fifty euros a month.'], keeps: ['three hundred and fifty euros'] },
+    { say: ['No one knew which one to take.'], keeps: [] },
+    { say: ['Bus 42 comes in eight minutes, not ten.'], keeps: ['Bus 42', 'eight minutes', 'ten'] },
+  ],
+  'say-again': [
+    { say: ['Please put the box under the'], asks: 'end', quotes: 'box under the' },
+    { say: ['The doctor said you should.'], asks: 'end', quotes: 'said you should' },
+    { say: ['Come in, sit down.'], asks: 'none', quotes: 'Come in, sit down' },
+    { say: ['because the road was closed.'], asks: 'start', quotes: 'road was closed' },
+    { say: ['My flight number is'], asks: 'end', quotes: 'flight number is' },
+  ],
+  'say-it-right': [
+    { say: ['Add 2/3 of the milk and whisk'], spoken: 'Add two thirds of the milk and whisk' },
+    { say: ['Take bus 3/4 to the harbour'], spoken: 'Take bus 3 slash 4 to the harbour' },
+    { say: ['Call 555-0199 before 5'], spoken: 'Call 555-0199 before 5' },
+    { say: ['Roll it to 1/8 inch, then rest 30 mins'], spoken: 'Roll it to one eighth of an inch, then rest 30 minutes' },
+    { say: ['Heat 250 ml of milk to 80°C'], spoken: 'Heat 250 milliliters of milk to 80 degrees Celsius' },
+  ],
+  'question-catcher': [
+    { say: ['Sorry, where did you say the toilet was'], open: 1 },
+    { say: ['What he did yesterday was really kind.'], open: 0 },
+    { say: ['How are things at work', 'Where we live it rains a lot.'], open: 1 },
+    { say: ['Do the dishes first.', 'Would anyone like dessert'], open: 1 },
+    { say: ["We could go by car, or do you prefer the train"], open: 1 },
+  ],
+  'turn-lines': [
+    { say: ['My sister just had a baby.', 'Oh.', 'It is a girl.'], large: 'It is a girl.' },
+    { say: ['Are you cold?', 'Yeah.'], large: 'Yeah.' },
+    { say: ['Put it over there.', 'Okay.', '(laughter)'], large: 'Put it over there.' },
+    { say: ['Okay.'], large: 'Okay.' },
+    { say: ['That was a great film.', 'press single', 'I liked the end best.'], large: 'I liked the end best.' },
+  ],
+  'catch-up': [
+    { say: ['(laughter)', 'Good one.', 'Hmm.'], shown: ['Good one.'] },
+    { say: ['Next stop, Central Station.', 'Next stop, Central Station.'], shown: ['Next stop, Central Station.'] },
+    { say: ['We have to be there by nine because the doors close right after that and they will not let anybody in once it has started'], maxWords: 14, joined: true },
+    { say: ['42.', 'Yes, 42.'], shown: ['42.', 'Yes, 42.'] },
+    { say: ['Oh no.', 'Ah.', 'I forgot my keys.'], shown: ['Oh no.', 'I forgot my keys.'] },
+  ],
+};

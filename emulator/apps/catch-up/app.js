@@ -2,12 +2,35 @@
 const MS_PER_WORD = 330; // about 180 words a minute
 const SHORTEST_MS = 1200;
 const KEEP = 200;
+const MOST_WORDS = 12; // on the display at once
+const SOUND = /^[\s[(*]*(?:music|applause|laughter|laughs|noise|silence|blank_audio|inaudible)[\s\])*]*$/i;
+const HESITATION = /^(?:(?:u[mh]+|hmm+|m+|ah+|e[rh]+m?)[\s.,!\u2026]*)+$/i;
+
+/** Cuts a long sentence into parts, at a comma or a joining word if there is one. */
+function inParts(text) {
+  let words = text.trim().split(/\s+/);
+  const parts = [];
+  while (words.length > MOST_WORDS) {
+    const even = Math.ceil(words.length / Math.ceil(words.length / MOST_WORDS));
+    let cut = even;
+    let best = Infinity;
+    for (let i = 4; i <= Math.min(MOST_WORDS, words.length - 2); i += 1) {
+      const natural = /[,;:]$/.test(words[i - 1]) ? 0 : /^(?:and|but|or|because|so|that|when|if|before|after|with)$/i.test(words[i]) ? 2 : 6;
+      const cost = natural + Math.abs(i - even);
+      if (cost < best) { best = cost; cut = i; }
+    }
+    parts.push(words.slice(0, cut).join(' '));
+    words = words.slice(cut);
+  }
+  return [...parts, words.join(' ')];
+}
 
 export default function (glasses) {
   const { display, button, speech, timers } = glasses;
   let lines = [];
   let at = -1; // the line on the display
   let stopTimer = null;
+  let lastText = '';
 
   const waiting = () => lines.length - 1 - at;
 
@@ -38,8 +61,11 @@ export default function (glasses) {
   }
 
   speech.onText((text) => {
-    lines.push(text);
-    if (lines.length > KEEP && at > 0) { lines.shift(); at -= 1; }
+    if (!/[\p{L}\p{N}]/u.test(text) || SOUND.test(text) || HESITATION.test(text.trim())) return;
+    if (text.trim() === lastText) return; // said twice, or heard twice
+    lastText = text.trim();
+    lines.push(...inParts(text));
+    while (lines.length > KEEP && at > 0) { lines.shift(); at -= 1; }
     // No timer: the current line has been read, so go on at once.
     if (stopTimer) draw();
     else show(at + 1);

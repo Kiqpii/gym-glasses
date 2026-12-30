@@ -18,9 +18,21 @@ Started 30 December 2026 on the branch `speech-and-videos`. A box is ticked only
 - [ ] 1.11 Full suite passes
 
 ## Part 2: speech apps
-- [ ] 2.1 Ten messy test sentences for each of the 7 speech apps, written before the fixes
-- [ ] 2.2 Told Me, Number Lock, Say Again, Say It Right and the others fixed; passes before and after
-- [ ] 2.3 Full suite passes
+- [x] 2.1 Ten messy test sentences for each of the 7 speech apps, written before the fixes
+- [x] 2.2 Told Me, Number Lock, Say Again, Say It Right and the others fixed; passes before and after
+- [x] 2.3 Full suite passes
+
+Result: 27 of 70 sentences passed before, 70 of 70 after. Of 35 new sentences written after that, 32 passed on the first try, and all 35 after one more fix.
+
+| App | Before | After | New sentences, first try |
+| --- | --- | --- | --- |
+| Told Me | 4 of 10 | 10 of 10 | 3 of 5 |
+| Number Lock | 2 of 10 | 10 of 10 | 5 of 5 |
+| Say Again | 2 of 10 | 10 of 10 | 5 of 5 |
+| Say It Right | 4 of 10 | 10 of 10 | 5 of 5 |
+| Question Catcher | 6 of 10 | 10 of 10 | 4 of 5 |
+| Turn Lines | 5 of 10 | 10 of 10 | 5 of 5 |
+| Catch-Up | 4 of 10 | 10 of 10 | 5 of 5 |
 
 ## Part 3: 34 test videos
 - [ ] 3.1 Answer keys, written before running any app

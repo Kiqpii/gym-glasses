@@ -10,13 +10,26 @@ const PATTERNS = [
   new RegExp(`^${VERB}\\s+(?:you|we|i|they|he|she|it|there|this|that|these|those|the|your|my|our|anyone|anybody|someone)\\b`, 'i'),
   /(?:,\s*right|\sisn'?t it|\saren'?t you|\sdon'?t you|\sokay with you)[.!]?$/i,
 ];
-const FILLER = /^(?:(?:and|so|but|hey|ok|okay|well|oh|um|uh|now|then|sorry|excuse me)[,\s]+)+/i;
+const FILLER = /^(?:(?:and|or|so|but|hey|ok|okay|well|oh|um|uh|now|then|sorry|excuse me)[,\s]+)+/i;
 const NOT_A_QUESTION = /^(?:all right|that'?s right|yes|yeah|no)\b/i;
 
+const HESITATION = /(?:^|[,\s]+)(?:u[mh]+|e[rh]+m?|hmm+)\b[,.]*(?=\s|$)/gi;
+// "When I was young", "what he wants": no question, only a part of a sentence.
+const TELLING = /^(?:who|what|when|where|why|how|which) (?:i|you|he|she|it|we|they)\b/i;
+// "Do it like this", "Have a seat"
+const COMMAND = /^(?:do (?:it|this|that|these|those|the|your|my|our)|have (?:it|this|that|the|your|some)|will you please)\b/i;
+
+function asks(plain) {
+  return !NOT_A_QUESTION.test(plain) && !TELLING.test(plain) && !COMMAND.test(plain) && PATTERNS.some((pattern) => pattern.test(plain));
+}
+
 function isQuestion(text) {
-  const plain = text.trim().replace(/\u2019/g, "'").replace(FILLER, '');
-  if (/\?\s*$/.test(plain)) return true;
-  return !NOT_A_QUESTION.test(plain) && PATTERNS.some((pattern) => pattern.test(plain));
+  const plain = text.trim().replace(/\u2019/g, "'").replace(HESITATION, '').replace(FILLER, '').trim();
+  if (/\?["')]*$/.test(plain) || asks(plain)) return true;
+  // The question can come after a comma: "Anna, can you pass me the bread"
+  const comma = plain.indexOf(',');
+  if (comma < 0 || /^(?:if|when|because|although|while)\b/i.test(plain)) return false;
+  return plain.slice(comma + 1).split(',').some((part) => asks(part.trim().replace(FILLER, '')));
 }
 
 export default function (glasses) {

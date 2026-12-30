@@ -1,25 +1,59 @@
 // Holds on to numbers, each with the words around it that give it meaning.
-const NUMBER = /^[$€£]?[a-z]?\d+(?:[.:,/-]\d+)*(?:[a-z]{1,2}|%|°)?[$€£]?$/i; // 9:15, 12.50, B12, 3rd, 20%
-const SPELLED = /^(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|thirty|forty|fifty|hundred)$/i;
+const NUMBER = /^[+$€£]?[a-z]?\d+(?:[.:,/-]\d+)*(?:[a-z]{1,2}|%|°)?[$€£]?$/i; // 9:15, 12.50, B12, 3rd, 20%
+const DIGITS = /^\+?\d{1,4}$/; // a piece of a long number, such as 482 913
+const SMALL = 'zero|oh|one|two|three|four|five|six|seven|eight|nine';
+const LARGE = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million';
+const SPELLED = new RegExp(`^(?:${SMALL}|${LARGE}|double|triple)(?:-(?:${SMALL}))?$`, 'i');
+const LARGE_WORD = new RegExp(`^(?:${LARGE})(?:-|$)`, 'i');
+const ORDINAL = /^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)$/i;
+const ORDINAL_AFTER = /^(?:floor|street|avenue|exit|door|left|right|aisle|row|stop|platform)$/i;
 // "Platform four" matters; "one of them" does not.
-const LABEL = /^(?:platform|gate|room|floor|line|bus|train|track|table|seat|number|exit|terminal|aisle|page|at|until|before|after|by|in|costs?|for)$/i;
-const AFTER = /^(?:minutes?|hours?|days?|weeks?|euros?|dollars?|pounds?|cents?|percent|people|am|pm|a\.m|p\.m|o'?clock|meters?|metres?|miles?|kilometers?|kilometres?|km|kg|grams?|degrees|left|right|street|avenue|floor|times|pieces|hundred)$/i;
+const PLACE = /^(?:platform|gate|room|floor|line|bus|train|track|table|seat|number|exit|terminal|aisle|page|code|flight|row|desk|step)$/i;
+const LABEL = /^(?:at|until|before|after|by|in|costs?|for)$/i;
+const AFTER = /^(?:minutes?|mins?|hours?|days?|weeks?|months?|years?|euros?|dollars?|pounds?|cents?|percent|people|am|pm|a\.m|p\.m|o'?clock|meters?|metres?|miles?|kilometers?|kilometres?|km|kg|grams?|milliliters?|millilitres?|ml|liters?|litres?|cups?|degrees|left|right|street|avenue|floor|times|pieces|star|tablets?|pills?)$/i;
+const NO_MEANING = /^(?:is|are|was|were|be|the|a|an|uh|um|er|and|of|to|that|this|it|it's|not|like|about|said|on|with)$/i;
 const KEEP = 12;
 const ROWS = 3;
 
 function findNumbers(text) {
-  const words = text.replace(/\u2019/g, "'").split(/\s+/).map((w) => w.replace(/^["'(]+|[.,!?;:"')]+$/g, ''));
+  const words = text.replace(/\u2019/g, "'").split(/\s+/).filter(Boolean)
+    .map((w) => ({ word: w.replace(/^["'(]+|[.,!?;:"')]+$/g, ''), stop: /[.,!?;:]["')]*$/.test(w) }));
+  const at = (i) => words[i]?.word ?? '';
+  const isDigits = (i) => DIGITS.test(at(i));
+  const isSpelled = (i) => SPELLED.test(at(i));
+  /** Where the row of words that belong to the same number ends. */
+  const rowEnd = (start, belongs) => {
+    let end = start;
+    while (!words[end].stop && belongs(end + 1)) end += 1;
+    return end;
+  };
+
   const found = [];
   for (let i = 0; i < words.length; i += 1) {
-    const before = words[i - 1] ?? '';
-    const after = words[i + 1] ?? '';
-    const isNumber = NUMBER.test(words[i]) && /\d/.test(words[i]);
-    const isSpelled = SPELLED.test(words[i]) && (LABEL.test(before) || AFTER.test(after));
-    if (isNumber || isSpelled) {
-      const usesAfter = AFTER.test(after);
-      found.push([before, words[i], usesAfter ? after : ''].filter(Boolean).join(' '));
-      if (usesAfter) i += 1;
+    const from = i;
+    let end = -1;
+    let sure = true;
+    if (/^(?:half|quarter)$/i.test(at(i)) && /^(?:past|to)$/i.test(at(i + 1)) && (isSpelled(i + 2) || isDigits(i + 2))) {
+      end = i + 2;
+    } else if (isDigits(i) || isSpelled(i)) {
+      const belongs = isDigits(i) ? isDigits : isSpelled;
+      end = rowEnd(i, belongs);
+      // "two hundred and four"
+      if (!words[end].stop && /^(?:hundred|thousand)$/i.test(at(end)) && /^and$/i.test(at(end + 1)) && isSpelled(end + 2)) end = rowEnd(end + 2, belongs);
+      // A pause inside a phone number: "five five five, zero one nine nine"
+      while (end - i >= 2 && words[end].stop && belongs(end + 1) && rowEnd(end + 1, belongs) - end >= 3) end = rowEnd(end + 1, belongs);
+      sure = isDigits(i) || end > i || LARGE_WORD.test(at(i)) || PLACE.test(at(i - 1))
+        || (!/^one$/i.test(at(i)) && !words[i].stop && AFTER.test(at(i + 1))) || (!/^one$/i.test(at(i)) && LABEL.test(at(i - 1)));
+    } else if (NUMBER.test(at(i))) {
+      end = i;
+    } else if (ORDINAL.test(at(i)) && ORDINAL_AFTER.test(at(i + 1))) {
+      end = i;
     }
+    if (end < 0 || !sure) continue;
+    const before = i && !words[i - 1].stop && !NO_MEANING.test(at(i - 1)) ? at(i - 1) : '';
+    const usesAfter = !words[end].stop && (AFTER.test(at(end + 1)) || ORDINAL.test(at(i)));
+    found.push([before, ...words.slice(from, end + 1).map((w) => w.word), usesAfter ? at(end + 1) : ''].filter(Boolean).join(' '));
+    i = usesAfter ? end + 1 : end;
   }
   return found;
 }

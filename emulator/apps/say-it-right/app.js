@@ -6,10 +6,20 @@ const UNITS = { // short: [one, many]
   cup: ['cup', 'cups'], cups: ['cup', 'cups'], tsp: ['teaspoon', 'teaspoons'], tbsp: ['tablespoon', 'tablespoons'],
   teaspoon: ['teaspoon', 'teaspoons'], tablespoon: ['tablespoon', 'tablespoons'],
   oz: ['ounce', 'ounces'], lb: ['pound', 'pounds'], lbs: ['pound', 'pounds'], g: ['gram', 'grams'], kg: ['kilogram', 'kilograms'],
-  ml: ['milliliter', 'milliliters'], l: ['liter', 'liters'], min: ['minute', 'minutes'], hr: ['hour', 'hours'], h: ['hour', 'hours'],
+  ml: ['milliliter', 'milliliters'], l: ['liter', 'liters'], min: ['minute', 'minutes'], mins: ['minute', 'minutes'],
+  sec: ['second', 'seconds'], secs: ['second', 'seconds'], hrs: ['hour', 'hours'], hr: ['hour', 'hours'], h: ['hour', 'hours'],
   hour: ['hour', 'hours'], inch: ['inch', 'inches'], in: ['inch', 'inches'], cm: ['centimeter', 'centimeters'], mm: ['millimeter', 'millimeters'],
 };
 const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
+// 5/6 is only a fraction near a unit or a cooking word. Otherwise it can be a date, a flight or an address.
+const COOKING = /\b(?:add|mix|stir|pour|chop|slice|dice|cut|bake|cook|boil|fry|simmer|whisk|sprinkle|fill|recipe|bowl|pan|pot|oven|dough|batter|sauce|flour|sugar|salt|pepper|butter|oil|milk|cream|water|egg|eggs|onions?|garlic|carrots?|potato(?:es)?|tomato(?:es)?|lemons?|limes?|apples?|bananas?|cheese|rice|pasta|bread|beef|chicken|fish|meat|honey|yeast|chocolate|vanilla|cinnamon|herbs?|parsley|basil|juice|wine|vinegar|stock|broth|yogh?urt|nuts?|oats)\b/i;
+const NOT_COOKING = /\b(?:flight|room|apartment|flat|page|platform|gate|number|score|date|chapter|highway|route|on)\s*$/i;
+function isNearCooking(text, start, end) {
+  const before = text.slice(0, start).split(/[.!?;]\s/).at(-1);
+  const after = text.slice(end).split(/[.!?;](?:\s|$)/)[0];
+  if (NOT_COOKING.test(before)) return false;
+  return COOKING.test([...before.trim().split(/\s+/).slice(-3), ...after.trim().split(/\s+/).slice(0, 4)].join(' '));
+}
 const article = (word) => (/^([aeio]|hour)/.test(word) ? 'an' : 'a');
 const inWords = (n) => NUMBERS[n] ?? String(n);
 
@@ -22,15 +32,17 @@ function fraction(whole, top, bottom, unit) {
 }
 
 export function toSpeech(text) {
-  return text
-    .replace(/(\d)?\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g, (_, whole, symbol) => `${whole ? `${whole} ` : ''}${SYMBOLS[symbol]}`)
-    .replace(new RegExp(`(?<![\\d/.])(?:(\\d+)[ -])?(\\d+)\\s*[/\u2044]\\s*(\\d+)(?![\\d/])(?:[ -]?(${UNIT})\\b\\.?)?`, 'gi'), (all, whole, top, bottom, unit) => {
-      const isPart = PARTS[bottom] && Number(top) > 0 && Number(top) < Number(bottom);
+  const marked = text.replace(/(\d)?\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g, (_, whole, symbol) => `${whole ? `${whole} ` : ''}${SYMBOLS[symbol]}\u2060`); // the mark says: surely a fraction
+  return marked
+    .replace(new RegExp(`(?<![\\d/.])(?:(\\d+)[ -])?(\\d+)\\s*[/\u2044]\\s*(\\d+)(?![\\d/])(\u2060)?(?:[ -]?(${UNIT})\\b\\.?)?`, 'gi'), (all, whole, top, bottom, sure, unit, at) => {
+      const isPart = PARTS[bottom] && Number(top) > 0 && Number(top) < Number(bottom)
+        && (sure || unit || isNearCooking(marked, at, at + all.length));
       return isPart ? fraction(Number(whole ?? 0), Number(top), Number(bottom), unit) : all.replace(/\s*[/\u2044]\s*/, ' slash ');
     })
     .replace(/(\d)\s*°\s*([CF])\b/g, (_, digit, scale) => `${digit} degrees ${scale === 'C' ? 'Celsius' : 'Fahrenheit'}`)
     .replace(/(\d)\s*°/g, '$1 degrees')
-    .replace(/(\d)\s*[-\u2013]\s*(?=\d)/g, '$1 to ')
+    .replace(/\b([1-5]\d\d) ?([CF])\b(?!')/g, (_, n, scale) => `${n} degrees ${scale === 'C' ? 'Celsius' : 'Fahrenheit'}`) // 350F
+    .replace(/(?<![\d-])(\d{1,3})\s*[-\u2013]\s*(?=\d{1,3}(?![\d-]))/g, '$1 to ') // not phone numbers or dates
     .replace(/(\d)\s*x\s*(?=\d)/gi, '$1 by ')
     .replace(new RegExp(`(?<![\\d.,])(\\d+(?:[.,]\\d+)?)\\s*(${UNIT})\\b(?!')\\.?`, 'gi'), (_, n, unit) => {
       const [one, many] = UNITS[unit.toLowerCase()];

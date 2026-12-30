@@ -1,6 +1,6 @@
 // Runs the sentences of speech-cases.mjs through the speech apps, without a browser.
 //   node emulator/tests/speech-apps-test.mjs [app]
-import { CASES } from './speech-cases.mjs';
+import { CASES, FRESH } from './speech-cases.mjs';
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const clean = (text) => text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -85,7 +85,7 @@ const CHECKS = {
 
 const only = process.argv[2];
 let failed = 0;
-for (const [id, cases] of Object.entries(CASES)) {
+for (const [id, cases] of [...Object.entries(CASES), ...Object.entries(FRESH)]) {
   if (only && only !== id) continue;
   let passed = 0;
   for (const c of cases) {
@@ -98,6 +98,6 @@ for (const [id, cases] of Object.entries(CASES)) {
     if (got === want) passed += 1;
     else { failed += 1; if (!process.env.SCORE) console.log(`FAIL  ${id}: ${c.say.join(' / ').slice(0, 90)}\n      got  ${got}\n      want ${want}`); }
   }
-  console.log(`${passed} of ${cases.length}  ${id}`);
+  console.log(`${passed} of ${cases.length}  ${id}${cases === FRESH[id] ? ' (fresh)' : ''}`);
 }
 process.exitCode = failed ? 1 : 0;

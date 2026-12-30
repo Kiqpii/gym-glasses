@@ -1,13 +1,32 @@
 // "First do this, then that, and finally ..." becomes a list of single steps.
-const CONNECTORS = 'and then|and after that|and finally|after that|afterwards|then|next|finally|lastly';
-const SPLIT = new RegExp(`[.!?;]+\\s+|,?\\s+(?:${CONNECTORS})\\b,?\\s*`, 'i');
-const START = new RegExp(`^(?:(?:okay|ok|so|well|and|first(?: of all)?|second|third|${CONNECTORS}|you (?:have to|need to|must|should))\\b[,\\s]*)+`, 'i');
+const VERBS = "go|take|turn|walk|run|knock|ring|open|close|shut|press|push|pull|hold|put|add|stir|mix|whisk|pour|cut|chop|slice|dice|peel|cook|boil|fry|bake|roast|heat|preheat|simmer|cool|serve|sprinkle|spread|fold|roll|flip|season|drain|cover|uncover|wait|call|phone|text|ask|tell|bring|get|grab|pick|give|leave|make|check|look|find|follow|cross|pass|keep|stop|start|switch|set|fill|empty|sign|write|read|count|let|let's|let go|remove|screw|unscrew|clean|wash|rinse|wipe|dry|plug|unplug|click|tap|type|enter|exit|select|choose|drop|lock|unlock|lift|lower|place|send|buy|pay|show|drive|ride|don't|do|stay|continue|head|change|throw|test|try|repeat|use|move|slide|attach|connect|disconnect|tighten|loosen|climb|sit|stand|say|see|meet|come|catch|be|remember|insert|print|save|swallow|breathe|bend|stretch|twist|tape|glue|tie|bolt|hang|squeeze|shake|rub|scrub|sweep|mop|vacuum|iron|load|unload|charge|align|measure|mark|draw|scan|swipe|dial|sort|stack|wrap|unwrap|cool down|warm|melt|grate|mash|blend|marinate|garnish|taste|rotate|reach|lean|kneel|jump|swim|hurry|avoid|ignore|return|report|speak|listen|watch|apply|install|restart|reset";
+const FILLERS = /(?:^|[,\s]+)(?:u[mh]+|e[rh]+m?|hmm+|you know)\b[,.]*(?=\s|$)/gi;
+const PART = '\\s*(?:and\\s+|then\\s+|and then\\s+)?';
+// Splits after a sentence, at words such as "then", and at a comma when an
+// instruction follows. So "salt, pepper and oil" stays together.
+const SPLIT = new RegExp([
+  '(?<!\\b(?:mr|mrs|ms|dr|st|no|approx))[.!?;]+\\s+',
+  ',?\\s+(?:and then|and after that|and finally|after that|afterwards|(?<!\\b(?:by|until|since|even|back|every now and) )then)\\b,?\\s*',
+  ',\\s*(?:next|finally|lastly)\\b(?! to\\b),?\\s*',
+  `,${PART}(?=(?:you |just |please |carefully |slowly )*(?:${VERBS})\\b)`,
+].join('|'), 'i');
+const START = new RegExp(`^(?:(?:okay|ok|so|well|and|now|first(?: of all)?|secondly|thirdly|second(?=,)|third(?=,)|and then|then|next(?! to\\b)|after that|afterwards|finally|lastly|you (?:have to|need to|must|should|want to|can|just|will|gotta)|you'll|you've got to|you(?= (?:${VERBS})\\b))\\b[,\\s]*)+`, 'i');
+const END = /(?:,?\s+(?:okay|ok|alright|all right|got it|yeah|(?<=, )right(?=\?)))?[\s,.;!?]*$/i;
+// "If the light is red, wait" is one step.
+const CONDITION = /^(?:if|when|before|after|once|while|until|unless|as soon as|as long as)\b/i;
 
 function toSteps(text) {
-  return text.split(SPLIT)
-    .map((part) => part.replace(START, '').replace(/[\s,.;!]+$/, '').trim())
-    .filter((part) => /[\p{L}\p{N}]/u.test(part))
-    .map((part) => part[0].toUpperCase() + part.slice(1));
+  const parts = text.replace(/\u2019/g, "'").replace(FILLERS, '').trim().split(new RegExp(`(${SPLIT.source})`, 'i'));
+  const steps = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const part = parts[i].trim().replace(START, '').replace(END, '').trim();
+    if (!/[\p{L}\p{N}]/u.test(part)) continue;
+    const joint = parts[i - 1] ?? '';
+    const before = steps.at(-1);
+    if (i && before && /^,/.test(joint.trim()) && CONDITION.test(before) && !before.includes(',')) steps[steps.length - 1] = `${before}, ${part}`;
+    else steps.push(part[0].toUpperCase() + part.slice(1));
+  }
+  return steps;
 }
 
 export default async function (glasses) {
