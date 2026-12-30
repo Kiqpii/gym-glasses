@@ -1,0 +1,6 @@
+{
+  "name": "Last Seen",
+  "description": "Remembers when, and on which side, everyday things were last in view. Press: next thing. Double press: say it. Hold: forget everything. It never remembers people. Free. It knows 80 kinds of things, not whose they are, and the first start loads about 19 MB.",
+  "solves": "the AI only knows the picture of this moment",
+  "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13246143/"
+}

@@ -3,6 +3,13 @@
 // t drives the page (see open() in browser-test.cjs). The second argument has
 // assert, wait(ms), calm() (a plain grey video), video(ffmpeg picture, ffmpeg
 // sound), fakeAi() and photos.
+const path = require('path');
+
+// A cup of coffee on a table (photo by Rachel Michetti, public domain).
+const COFFEE = `movie=${path.join(__dirname, 'coffee.jpg')},pad=1920:480:640:26:0x806040`;
+/** The camera turns to the right by this many pixels; an expression of t. */
+const coffee = (turn, seconds) => `${COFFEE},loop=${seconds * 10}:1,setpts=N/10/TB,fps=10,crop=640:480:'640+${turn}':0`;
+
 module.exports = {
   async 'turn-lines'(t, { assert, calm }) {
     await t.load(await calm()); await t.until(t.screen, 'Waiting for someone');
@@ -230,5 +237,49 @@ module.exports = {
     await t.say('Platform 4, I said'); await t.until(t.screen, 'Display: Platform 4 | room B12 | for thirty minutes | 1 of 5'); // no double entry
     await t.press('long'); await t.until(t.screen, 'Numbers will stay here');
     await t.press('double'); await t.press('single'); await t.until(t.screen, 'Numbers will stay here');
+  },
+
+  async 'aim-assist'(t, { wait, video }) {
+    await t.load(await video(coffee('if(lt(t,5),170,if(lt(t,10),-170,0))', 16), 'anullsrc=d=16'));
+    await t.page.click('#play');
+    const at = async (place, answer) => {
+      await t.page.fill('#seek', place); await t.until(t.state, 'Running');
+      await t.until(async () => String(/(cup|spoon|bowl|dining table|Nothing)/.test(await t.screen())), 'true', 40000);
+      // There is also a spoon and a table: go on to the cup.
+      for (let i = 0; i < 10 && !(await t.screen()).includes('cup'); i += 1) { await t.press('single'); await wait(600); }
+      await t.until(t.screen, answer, 4000);
+    };
+    await at('150', 'LEFT | cup'); await t.shot('app-aim-assist-left');
+    await t.press('double'); await t.until(t.spoken, 'cup: left');
+    await at('450', 'RIGHT | cup'); await at('850', 'HOLD STILL | cup');
+  },
+
+  async 'last-seen'(t, { assert, wait, video }) {
+    // The cup is on the left for a while, then the camera turns away from it.
+    await t.load(await video(coffee('if(lt(t,4),100,640)', 20), 'anullsrc=d=20'));
+    await t.until(async () => String(/of \d/.test(await t.screen())), 'true', 40000);
+    await t.page.click('#restart'); await t.until(t.state, 'Running'); // the model is loaded now
+    await t.until(async () => String(/of \d/.test(await t.screen())), 'true');
+    for (let i = 0; i < 10 && !(await t.screen()).includes('cup'); i += 1) { await t.press('single'); await wait(400); }
+    await t.until(t.screen, 'cup | in view now | on the left');
+    await t.until(t.screen, 'cup | 5 s ago | on the left', 12000); await t.shot('app-last-seen-gone');
+    await t.press('double'); await t.until(t.spoken, 'seconds ago, on the left');
+    await t.press('long'); await t.until(t.screen, 'Look around'); await wait(1500);
+    assert(!(await t.screen()).includes('cup'));
+  },
+
+  async 'eye-rest'(t, { assert, wait, calm }) {
+    const seconds = async () => Number(/(\d+):(\d\d)/.exec(await t.screen())[2]);
+    const isDark = () => t.page.evaluate(() => document.getElementById('display').getContext('2d').getImageData(0, 0, 256, 256).data.every((v, i) => i % 4 === 3 || v === 0));
+    await t.load(await calm()); await t.until(t.screen, 'Rest after 20 min | 0 rests');
+    for (const name of ['10 min', '5 min', '10 s']) { await t.press('double'); await t.until(t.screen, `after ${name}`); }
+    await t.page.click('#restart-app'); await t.until(t.screen, '0:03 | Rest after 10 s'); await t.shot('app-eye-rest-lit');
+    await t.press('single'); await wait(200); assert(await isDark());
+    await wait(2500); await t.press('single'); await t.until(t.screen, 'Lit for');
+    assert(await seconds() <= 4, 'time off must not count');
+    await wait(4000); assert(!(await isDark())); // the limit is not reached yet
+    await wait(4000); assert(await isDark(), 'should rest by itself after 10 s');
+    await t.until(t.screen, '0:00 | Rest after 10 s | 1 rest', 5000);
+    await t.press('long'); await t.until(t.screen, '0 rests');
   },
 };

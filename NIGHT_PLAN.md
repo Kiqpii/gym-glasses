@@ -94,17 +94,17 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: times, prices, platforms and other numbers stay while the talk moves on.
   - You see: up to three numbers, each with its words. Buttons: press = next, double = drop this one, hold = clear.
   - Video: a station or a shop. Test: "platform 4 at 9:15" stays after three later lines without numbers.
-- [ ] **16. Aim Assist** (`aim-assist`)
+- [x] **16. Aim Assist** (`aim-assist`)
   - Complaint: point, take a picture, ask, again and again. [PMC study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13246143/)
   - Solves it: free object finder that says which way to turn until the whole thing is in the picture. Phone apps guide you to objects; this one is about fitting the picture.
   - You see: an arrow and one word, then HOLD STILL. Buttons: press = next object, double = say it, hold = automatic.
   - Video: slowly looking over a table. Test: an object at the left edge gives LEFT, a centred one HOLD STILL.
-- [ ] **17. Last Seen** (`last-seen`)
+- [x] **17. Last Seen** (`last-seen`)
   - Complaint: glasses only know the picture of this moment. [PMC study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13246143/)
   - Solves it: remembers when and on which side everyday things were last in view.
   - You see: "cup, 12 s ago, left". Buttons: press = next thing, double = say it, hold = forget everything.
   - Video: walking around at home. Test: a cup that leaves the view is still listed with its time.
-- [ ] **18. Eye Rest** (`eye-rest`)
+- [x] **18. Eye Rest** (`eye-rest`)
   - Complaint: headache and eye strain. [Hearing Tracker](https://forum.hearingtracker.com/t/even-realities-review/111040)
   - Solves it: counts how long the display was lit, then switches it off for a while. General comfort, not medical advice. A 20-20-20 research prototype exists (Tiger, 2019); this one counts lit time only.
   - You see: lit time, then an empty display. Buttons: press = display on or off, double = change the limit, hold = reset.
