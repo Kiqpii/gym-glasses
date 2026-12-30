@@ -145,4 +145,24 @@ module.exports = {
     await t.press('single'); await t.until(t.screen, 'Keeps more');
     await t.press('double'); await t.until(t.screen, 'Skipped');
   },
+
+  async 'fit-my-eye'(t, { assert, calm }) {
+    await t.load(await calm());
+    // Answers after the word has changed, as a person would.
+    const answer = async (kind) => { const before = await t.screen(); await t.press(kind); for (let i = 0; i < 40 && await t.screen() === before; i += 1) await t.page.waitForTimeout(25); assert.notEqual(await t.screen(), before); };
+    await t.until(async () => String(/^Display: [a-z]+$/.test(await t.screen())), 'true');
+    for (const kind of ['single', 'double', 'single']) await answer(kind);
+    await t.shot('app-fit-my-eye-left');
+    for (const kind of ['double', 'single']) await answer(kind); // places: not top, not left
+    for (const kind of ['single', 'single', 'double']) await answer(kind); // sizes: 32 and 24, not 20
+    const result = 'You see well: | middle, bottom, right | Smallest text: 24';
+    await t.until(t.screen, result);
+    await t.page.click('#restart-app'); await t.until(t.screen, result);
+    await t.press('long'); await t.until(async () => String(/^Display: [a-z]+$/.test(await t.screen())), 'true');
+    for (let i = 0; i < 5; i += 1) await answer('double');
+    await t.until(t.screen, 'No place was readable');
+    await t.press('long'); await t.until(async () => String((await t.screen()).includes('No place')), 'false');
+    for (let i = 0; i < 7; i += 1) await answer('single');
+    await answer('double'); await t.until(t.screen, 'middle, top, bottom, left, right | Smallest text: 24');
+  },
 };

@@ -69,7 +69,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: keeps a picture only when the view changed, and shows how much work that saves. It counts pictures; it does not claim battery hours.
   - You see: "Skipped 82%". Buttons: press = more or less sensitive, double = reset, hold = say it.
   - Video: long, with calm parts. Test: a still video skips over 80%, a changing one under 50%.
-- [ ] **11. Fit My Eye** (`fit-my-eye`)
+- [x] **11. Fit My Eye** (`fit-my-eye`)
   - Complaint: captions only visible with the glasses low on the nose. [Hearing Tracker](https://forum.hearingtracker.com/t/even-realities-review/111040)
   - Solves it: like an eye chart: finds which part of the display you see well and the smallest size you can read.
   - You see: a test word in different places and sizes, then your result. Buttons: press = I can read it, double = I cannot, hold = start again.
