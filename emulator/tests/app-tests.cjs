@@ -73,4 +73,21 @@ module.exports = {
     await t.press('double'); await t.until(t.screen, 'Try another spot');
     await t.press('single'); await t.until(t.screen, 'As quiet as spot 1');
   },
+
+  async 'bright-side'(t, { assert, wait, video }) {
+    // White on the left, then on the right, then everywhere.
+    await t.load(await video("color=black:s=640x360:r=10:d=14,drawbox=w=iw/2:h=ih:color=white:t=fill:enable='lt(t,4)',drawbox=x=iw/2:w=iw/2:h=ih:color=white:t=fill:enable='between(t,4,8)',drawbox=w=iw:h=ih:color=white:t=fill:enable='gte(t,8)'", 'anullsrc=d=14'));
+    const at = (s) => t.page.evaluate((time) => new Promise((r) => { const v = document.getElementById('video'); const i = setInterval(() => { if (v.currentTime > time) { clearInterval(i); r(); } }, 50); }), s);
+    // How much of the light on the display is in its right half (0 to 1), and how much there is.
+    const light = () => t.page.evaluate(() => { const { data } = document.getElementById('display').getContext('2d').getImageData(0, 0, 256, 256); let left = 0; let right = 0; for (let i = 0; i < data.length; i += 4) { if ((i / 4) % 256 < 128) left += data[i]; else right += data[i]; } return { right: right / (left + right), all: left + right }; });
+    await t.until(t.screen, 'Turn left at the bridge');
+    await at(2); assert((await light()).right > 0.95); await t.shot('app-bright-side-right');
+    await at(6.5); const small = await light(); assert(small.right < 0.05);
+    await t.press('double'); await t.until(t.screen, 'kept here');
+    await at(9.5); assert((await light()).right < 0.3); // stays although it is bright
+    await t.press('double'); await wait(1500);
+    const large = await light(); assert(large.right > 0.3 && large.right < 0.7); assert(large.all > small.all * 1.2);
+    await t.press('single'); await t.until(t.screen, 'red door');
+    await t.say('Gate 12'); await t.until(t.screen, 'Gate 12');
+  },
 };

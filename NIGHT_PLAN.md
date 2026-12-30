@@ -44,7 +44,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: tells you beforehand whether a spot is quiet enough, and remembers the quietest one.
   - You see: GOOD, MOVE CLOSER or TOO LOUD and a bar. Buttons: press = remember this spot, double = forget spots, hold = say it.
   - Video: walking through a busy place. Test: silence gives GOOD, loud sound gives TOO LOUD.
-- [ ] **6. Bright Side** (`bright-side`)
+- [x] **6. Bright Side** (`bright-side`)
   - Complaint: text cannot be read against bright places. [Trustpilot](https://www.trustpilot.com/review/www.evenrealities.com)
   - Solves it: finds the darkest part of the view and moves the text there, larger when everything is bright.
   - You see: your note in the darkest corner. Buttons: press = next note, double = lock the place, hold = go back to the middle. Speech box = new note.
