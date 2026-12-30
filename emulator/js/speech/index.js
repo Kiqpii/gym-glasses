@@ -315,6 +315,9 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     jumped(seconds) { ready = false; timeline.from(seconds); live?.reset?.(); },
     appStopped() { ready = false; },
     appReady() { ready = true; },
+    /** Does the app wait for sentences of this video? */
+    get needed() { return Boolean(getApp().speech); },
+    get transcribed() { return Boolean(source?.transcript) && mode() === 'accurate'; },
     get busy() { return Boolean(engine); },
   };
 }

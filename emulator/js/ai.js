@@ -97,8 +97,21 @@ export function createAi({ onUsage, log }) {
     return text;
   }
 
+  /** For test videos: the same rule of one question for each press, but nothing is sent and nothing is counted. */
+  async function pretend(answer, signal) {
+    if (performance.now() - pressedAt > PRESS_VALID_MS) {
+      throw new Error('The AI can only be asked once for each button press, within 15 seconds of it.');
+    }
+    pressedAt = -Infinity;
+    await new Promise((resolve) => setTimeout(resolve, 1200)); // about as long as a real answer
+    signal.throwIfAborted();
+    log('Test video: a pretend AI answered. Nothing was sent.');
+    return answer();
+  }
+
   return {
     ask,
+    pretend,
     settings,
     usage,
     /** Call for every press of the glasses button. */

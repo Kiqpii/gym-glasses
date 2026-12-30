@@ -127,3 +127,16 @@ dialog h2 { font-size: 19px; }
   main { grid-template-columns: minmax(0, 1fr); }
   #view { height: 56vh; }
 }
+
+/* ---- Test videos ---- */
+#tests { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--control); }
+#tests select { width: auto; min-height: 32px; padding: 3px 8px; }
+#tests p { margin: 6px 0; }
+#tests [aria-pressed=true] { outline: 2px solid var(--accent); }
+#tests table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#tests th { text-align: left; color: var(--soft); font-weight: 600; }
+#tests th, #tests td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--control); vertical-align: top; overflow-wrap: anywhere; }
+#tests td:first-child, #tests td:last-child, #tests th { white-space: nowrap; }
+#tests [data-result=pass] td:last-child { color: #8fe39b; font-weight: 600; }
+#tests [data-result=fail] td:last-child { color: var(--bad); font-weight: 600; }
+.link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }

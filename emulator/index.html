@@ -63,6 +63,24 @@
       <span id="script-info" class="soft" role="status"></span>
     </div>
 
+    <section id="tests" aria-label="Test videos">
+      <div class="row wrap">
+        <span class="label">Test videos</span>
+        <select id="test-app" aria-label="App to test"></select>
+        <button id="test-a" class="btn btn-small" disabled></button>
+        <button id="test-b" class="btn btn-small" disabled></button>
+      </div>
+      <p id="test-state" class="soft" role="status"></p>
+      <div id="test-result" hidden>
+        <p id="test-about" class="soft"></p>
+        <table>
+          <thead><tr><th>Time</th><th>Expected</th><th>What it did</th><th>Result</th></tr></thead>
+          <tbody id="test-rows"></tbody>
+        </table>
+        <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free. <button id="test-close" class="btn btn-small">Close test</button></p>
+      </div>
+    </section>
+
     <section id="speech-panel" aria-label="Speech in the video">
       <div class="row wrap">
         <span class="label">Speech</span>

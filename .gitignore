@@ -12,3 +12,6 @@ node_modules/
 # Secrets
 .env*
 *.key
+
+# Except the drawn test clips, which are made by code in this repository
+!emulator/test-videos/clips/*.webm

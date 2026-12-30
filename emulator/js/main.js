@@ -10,6 +10,7 @@ import { createSpeech } from './speech/index.js';
 import { deleteModels } from './speech/engine.js';
 import { deleteAllTranscripts } from './speech/library.js';
 import { prepareWebsite } from './offline.js';
+import { createTestVideos } from './test-videos.js';
 
 await prepareWebsite();
 
@@ -82,7 +83,9 @@ function nextPicture(signal) {
   });
 }
 
-const appDataKey = (key) => `${APP_DATA}${prefs.app}:${key}`;
+// During a test video an app starts without saved data, and never touches the user's.
+const TEST_DATA = 'test-video';
+const appDataKey = (key) => `${APP_DATA}${tests.active ? TEST_DATA : prefs.app}:${key}`;
 
 const host = createAppHost({
   services: {
@@ -95,6 +98,7 @@ const host = createAppHost({
     'microphone.record': (seconds, run) => sound.record(seconds, run.signal),
     'speaker.speak'(text) {
       $('spoken').textContent = text;
+      tests.spoke(text);
       return sound.speak(text);
     },
     'storage.get'(key) {
@@ -109,6 +113,7 @@ const host = createAppHost({
     'ai.ask'(request, run) {
       // The replay window counts possible questions, so apps must say they ask.
       if (!mayAsk()) throw new Error('This app may not ask the AI, because its manifest.json does not say "ai": true.');
+      if (tests.active) return ai.pretend(() => tests.answer(), run.signal);
       return ai.ask(request, run.signal);
     },
     'ai.detectObjects': (bitmap) => detectObjects(bitmap, () => say('Loading the object model. The first time takes a few seconds.')),
@@ -152,6 +157,7 @@ const host = createAppHost({
   onStarted() {
     speech.appReady();
     beginReplay();
+    tests.appStarted();
   },
 
   onCrash(message, line) {
@@ -196,6 +202,24 @@ const speech = createSpeech({
     enablePlayer(true);
     if (restart) { video.currentTime = 0; resetForJump(); }
     video.play().catch(() => {});
+  },
+});
+
+const tests = createTestVideos({
+  video,
+  display,
+  press,
+  needsSpeech: () => speech.needed,
+  hasSpeech: () => speech.transcribed,
+  open(clip, file) {
+    prefs.app = clip.app;
+    $('app').value = clip.app;
+    savePrefs();
+    return openFile(file);
+  },
+  onEnd() {
+    if (!$('stage').hidden) { closeSource(); $('stage').hidden = true; $('empty').hidden = false; enablePlayer(false); }
+    startApp();
   },
 });
 
@@ -266,13 +290,14 @@ function startApp(reason) {
   appState('Running');
   say(`${name} started${reason ? ` (${reason})` : ''}.`);
   speech.jumped(video.currentTime);
+  if (tests.active) clearAppData(TEST_DATA);
   // The number makes the browser fetch the newest version of the app.
   host.start(prefs.app === PASTED
     ? { code: pastedCode() }
     : { url: new URL(`${prefs.app}/app.js?v=${Date.now()}`, APPS_FOLDER).href });
 }
 
-$('app').addEventListener('change', () => { prefs.app = $('app').value; savePrefs(); startApp(); speech.appChanged(); });
+$('app').addEventListener('change', () => { if (tests.active) tests.close(); prefs.app = $('app').value; savePrefs(); startApp(); speech.appChanged(); });
 $('restart-app').addEventListener('click', () => startApp('restarted'));
 
 // ---- Clean reset when the video jumps ----
@@ -303,6 +328,7 @@ function closeSource() {
   speech.closed();
   endRecordingPresses();
   stopApp();
+  tests.close();
   camera.reset();
   video.pause();
   for (const track of webcam?.getTracks() ?? []) track.stop();
@@ -362,7 +388,7 @@ async function openSource(attach, failure, file = null) {
   layout();
   startApp('new video');
   const wait = await speech.opened({ file, webcam: Boolean(webcam) });
-  if (mine === loadNumber && !wait) video.play().catch(() => {});
+  if (mine === loadNumber && !wait && !tests.mustWait) video.play().catch(() => {});
 }
 
 function enablePlayer(on) {
@@ -374,7 +400,7 @@ function enablePlayer(on) {
 }
 
 function openFile(file) {
-  openSource(() => {
+  return openSource(() => {
     fileUrl = URL.createObjectURL(file);
     video.src = fileUrl;
   }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`, file);
@@ -764,6 +790,7 @@ showScript();
 place();
 try {
   await loadApps();
+  await tests.load(apps).catch(() => log('error', 'The list of test videos could not be loaded.'));
   startApp();
   document.documentElement.dataset.ready = 'yes';
 } catch (error) {
