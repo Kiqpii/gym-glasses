@@ -296,4 +296,29 @@ module.exports = {
     await t.press('long'); await t.until(t.screen, 'Tell me');
     await t.say('Water the plants'); await t.until(t.screen, 'Step 1 of 1 | Water the plants');
   },
+
+  async 'say-it-right'(t, { assert, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Waiting for a line');
+    const cases = {
+      '3/4 cup cheese': 'three quarters of a cup cheese',
+      'Add 1/2 tsp salt': 'Add half a teaspoon salt',
+      '1 1/2 cups flour': 'one and a half cups flour',
+      '2 ¼ cups milk': 'two and one quarter cups milk',
+      '⅔ cup sugar, 1 tbsp oil': 'two thirds of a cup sugar, 1 tablespoon oil',
+      'Bake at 180°C for 20-25 min': 'Bake at 180 degrees Celsius for 20 to 25 minutes',
+      'Cut a 2x4 with a 3/8 in drill': 'Cut a 2 by 4 with a three eighths of an inch drill',
+      '500 g rice in 1.5 l water': '500 grams rice in 1.5 liters water',
+      'Open 24/7': 'Open 24 slash 7',
+      'Mix it in 1 bowl': 'Mix it in 1 bowl',
+    };
+    for (const [written, spoken] of Object.entries(cases)) {
+      await t.say(written); await t.until(t.screen, `Display: ${written} |`);
+      assert.equal(await t.screen(), `Display: ${written} | ${spoken}`);
+      await t.until(t.spoken, spoken); assert(!/\b34\b/.test(await t.spoken()));
+    }
+    await t.say('3/4 cup cheese'); await t.until(t.spoken, 'three quarters'); await t.shot('app-say-it-right-cup');
+    await t.press('double'); await t.until(async () => String(await t.spoken() === 'three quarters of'), 'true'); await t.until(async () => String(await t.spoken() === 'a cup cheese'), 'true');
+    await t.press('single'); await t.until(t.spoken, 'three quarters of a cup cheese');
+    await t.press('long'); await t.until(t.screen, 'Waiting');
+  },
 };

@@ -114,7 +114,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: cuts spoken directions into steps that stay until you press.
   - You see: "Step 2 of 4" and the step. Buttons: press = done, double = back, hold = forget.
   - Video: somebody explaining something. Test: one long sentence becomes four steps, and a restart keeps your place.
-- [ ] **20. Say It Right** (`say-it-right`)
+- [x] **20. Say It Right** (`say-it-right`)
   - Complaint: "3/4 cups" was read as 34 cups. [Yahoo Tech](https://tech.yahoo.com/wearables/articles/smart-glasses-cooking-easier-heres-181000553.html)
   - Solves it: turns fractions, units, ranges and degrees into words before speaking, and shows both.
   - You see: the written and the spoken version. Buttons: press = say again, double = slower, hold = clear.
