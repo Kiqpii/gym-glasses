@@ -49,7 +49,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: finds the darkest part of the view and moves the text there, larger when everything is bright.
   - You see: your note in the darkest corner. Buttons: press = next note, double = lock the place, hold = go back to the middle. Speech box = new note.
   - Video: outdoors with sky and shade. Test: with a bright left half, text moves right, and the other way round.
-- [ ] **7. Shot Check** (`shot-check`)
+- [x] **7. Shot Check** (`shot-check`)
   - Complaint: you find out later that the photo was bad. [Hacker News](https://news.ycombinator.com/item?id=37678860)
   - Solves it: checks a picture at once for blur, darkness and glare.
   - You see: KEEP, or RETAKE with the reason. Buttons: press = take and check, double = keep anyway, hold = totals.

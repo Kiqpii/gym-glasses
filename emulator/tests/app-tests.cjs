@@ -90,4 +90,16 @@ module.exports = {
     await t.press('single'); await t.until(t.screen, 'red door');
     await t.say('Gate 12'); await t.until(t.screen, 'Gate 12');
   },
+
+  async 'shot-check'(t, { video }) {
+    const press = async (picture, answer) => { await t.load(await video(picture, 'anullsrc=d=5')); await t.until(t.screen, 'Press to take'); await t.press('single'); await t.until(t.screen, answer); };
+    const scene = 'testsrc2=s=640x480:r=5:d=5';
+    await press(scene, 'KEEP | Sharp and clear');
+    await press(`${scene},gblur=5`, 'RETAKE | Blurred'); await t.shot('app-shot-check-blurred');
+    await press(`${scene},avgblur=21:1`, 'RETAKE | Blurred'); // the head moved sideways
+    await press(`${scene},lutrgb=r=val/8:g=val/8:b=val/8`, 'RETAKE | Too dark');
+    await press(`${scene},drawbox=w=iw/2:h=ih:color=white:t=fill`, 'RETAKE | Too bright');
+    await t.press('double'); await t.until(t.screen, 'KEEP | Kept anyway');
+    await t.press('long'); await t.until(t.screen, '1 good of 1 taken');
+  },
 };
