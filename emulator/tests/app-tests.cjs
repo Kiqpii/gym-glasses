@@ -26,7 +26,7 @@ module.exports = {
   async 'catch-up'(t, { assert, wait, calm }) {
     await t.load(await calm()); await t.until(t.screen, 'Waiting for speech');
     await t.say('One two three four five six\nSecond line here now\nThird line\nFourth line');
-    assert.equal(await t.until(t.screen, 'One two'), 'Display: One two three four five six | 3 waiting');
+    assert.equal(await t.until(t.screen, '3 waiting', 1000), 'Display: One two three four five six | 3 waiting');
     await t.shot('app-catch-up-full');
     await wait(1000); assert((await t.screen()).includes('One two')); // stays long enough to read
     await t.until(t.screen, 'Second line here now | 2 waiting', 3000);

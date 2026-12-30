@@ -122,7 +122,9 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
 
 ## The other 20 ideas
 
-Backups, used in this order if an app fails three times:
+None of these was built.
+
+Backups for an app that fails three times. **Skipped: no app failed, so none was needed.**
 
 1. **Not Now** - holds messages until nobody is talking (problem 13)
 2. **Level Head** - shows how tilted the camera is (8)
@@ -130,7 +132,7 @@ Backups, used in this order if an app fails three times:
 4. **What Changed** - marks the part of the view that changed (1)
 5. **Where Am I** - AI says which recipe step the counter looks like (1)
 
-Not chosen, with the reason:
+**Skipped**, each with its reason:
 
 6. **Did I?** - logs "salt added 2 min ago". Dropped: ["Already...?"](https://apps.apple.com/us/app/already/id6756595701) is close.
 7. **Step Keeper** - recipe steps that stay. Dropped: recipe apps such as [StepChef](https://apps.apple.com/us/app/stepchef/id6757906313) are close.
@@ -147,3 +149,7 @@ Not chosen, with the reason:
 18. **Tint Test** - finds the text colour you see best. Dropped: too close to Fit My Eye.
 19. **Message Digest** - AI shortens messages. Dropped: AI may only be asked about pictures here.
 20. **Return Helper** - keeps receipts for refunds. Dropped: support is not a glasses problem.
+
+## Result
+
+All 20 apps and all emulator items are ticked. The full browser suite passed at the end, twice in a row.
