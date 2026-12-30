@@ -382,7 +382,7 @@ const groups = {
   for (const [id, test] of Object.entries(APP_TESTS)) {
     jobs.push([id, async (t) => {
       await t.app(id);
-      await t.check('works', () => test(t, { assert, wait, video, photos: PHOTOS, fakeAi: () => fakeAi(t.page) }));
+      await t.check('works', () => test(t, { assert, wait, video, calm: () => video('color=0x2b3540:s=640x360:r=10:d=20', 'anullsrc=d=20'), photos: PHOTOS, fakeAi: () => fakeAi(t.page) }));
       if (SHOTS) await t.page.locator('#view').screenshot({ path: path.join(SHOTS, `app-${id}.png`) });
     }]);
   }

@@ -19,7 +19,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
 
 "Speech box" means you type what people say, because the emulator cannot understand real speech. Only the two apps marked **AI** cost money. Nothing here is claimed to be the first of its kind.
 
-- [ ] **1. Turn Lines** (`turn-lines`)
+- [x] **1. Turn Lines** (`turn-lines`)
   - Complaint: everybody's words, including your own, run into one paragraph. [Hearing Tracker](https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368)
   - Solves it: every turn gets its own block, and one press marks a line as yours so it shrinks away.
   - You see: the newest turn large, older ones smaller. Buttons: press = that was me, double = undo, hold = clear.
