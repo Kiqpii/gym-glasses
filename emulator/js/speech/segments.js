@@ -4,11 +4,11 @@ export const RATE = 16000;
 export const VAD_FRAME = 512; // samples: 0.032 seconds
 
 const VAD = {
-  start: 0.5,      // a voice begins above this probability
-  end: 0.35,       // and ends below this one
+  start: 0.3,      // a voice begins above this probability
+  end: 0.15,       // and ends below this one
   minSpeech: 0.2,  // seconds; shorter is a click
   minSilence: 0.35,
-  pad: 0.3,        // kept around the voice, so no first or last sound is cut
+  pad: 0.6,        // kept around the voice, so no first or last sound is cut
 };
 export const MAX_CHUNK = 28; // seconds the model hears at once
 const JOIN_GAP = 1.6;        // pauses up to this long stay inside a chunk

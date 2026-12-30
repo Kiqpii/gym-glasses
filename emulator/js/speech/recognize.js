@@ -4,7 +4,8 @@ import { RATE, VAD_FRAME, speechParts, toChunks } from './segments.js';
 
 const LEVEL = 0.06;       // loudness (RMS) the model gets
 const MOST_GAIN = 12;     // more would only make noise louder
-export const UNSURE = 0.6;       // a word below this is marked as uncertain
+const NEARBY = 8;          // quarter seconds the gain looks back and ahead
+export const UNSURE = 0.7;       // a word below this is marked as uncertain
 const INVENTED = 0.45;    // a piece of text below this, on average, is dropped
 
 /** Feeds the voice detector frame by frame: next(samples) -> probability. */
@@ -56,6 +57,37 @@ class Confidence {
     this.values.push(1 / sum);
     return logits;
   }
+}
+
+/**
+ * Loudness that follows the speaker: quiet, distant voices are raised, and a loud
+ * voice close by stays as it is. The gain looks at the loudest half second nearby.
+ */
+export function evenOut(audio) {
+  const block = RATE / 4;
+  const count = Math.ceil(audio.length / block);
+  const power = new Float32Array(count);
+  for (let b = 0; b < count; b += 1) {
+    const part = audio.subarray(b * block, (b + 1) * block);
+    for (const v of part) power[b] += v * v;
+    power[b] /= part.length;
+  }
+  const gains = new Float32Array(count);
+  for (let b = 0; b < count; b += 1) {
+    let loudest = 1e-9;
+    for (let k = Math.max(0, b - NEARBY); k <= Math.min(count - 1, b + NEARBY); k += 1) {
+      loudest = Math.max(loudest, (power[k] + (power[k + 1] ?? power[k])) / 2);
+    }
+    gains[b] = Math.min(MOST_GAIN, Math.max(1, (LEVEL * 1.5) / Math.sqrt(loudest)));
+  }
+  const out = new Float32Array(audio.length);
+  for (let i = 0; i < out.length; i += 1) { // from one gain to the next without steps
+    const at = Math.max(0, i / block - 0.5);
+    const b = Math.floor(at);
+    const next = gains[Math.min(count - 1, b + 1)];
+    out[i] = Math.max(-1, Math.min(1, audio[i] * (gains[b] + (next - gains[b]) * (at - b))));
+  }
+  return out;
 }
 
 /** A list for generate() that notes how sure the model was. */
@@ -143,14 +175,15 @@ function secondOpinion(processor, tensor) {
 export async function recognize(tools, audio, { language = null, onProgress = () => {}} = {}) {
   const { lib, vad } = tools;
   const seconds = audio.length / RATE;
-  const probabilities = await voiceProbabilities(vad, lib, audio, (p) => onProgress(p * 0.08));
+  const even = evenOut(audio);
+  const probabilities = await voiceProbabilities(vad, lib, even, (p) => onProgress(p * 0.08));
   const parts = speechParts(probabilities, seconds);
   const chunks = toChunks(parts, probabilities);
   const total = chunks.reduce((sum, c) => sum + c.end - c.start, 0);
   const words = [];
   let done = 0;
   for (const chunk of chunks) {
-    const piece = level(audio.slice(Math.round(chunk.start * RATE), Math.round(chunk.end * RATE)));
+    const piece = even.slice(Math.round(chunk.start * RATE), Math.round(chunk.end * RATE));
     const heard = await hear(tools, lib, piece, language);
     if (!isInvented(heard)) {
       for (const w of heard.words) words.push({ ...w, start: w.start + chunk.start, end: w.end + chunk.start, unsure: w.sure < UNSURE });

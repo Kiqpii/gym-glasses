@@ -42,6 +42,23 @@ const TEST_APPS = {
   }`,
 };
 
+// Stands in for the 546 MB speech model: it always hears these sentences.
+const HEARD = [[0.5, 1.5, 'First sentence, this is the start of it.'], [2, 3, 'Second maybe sentence.'], [4, 5, 'Third sentence.'], [6, 7, 'Fourth sentence.']];
+const FAKE_SPEECH = `
+  const sentences = ${JSON.stringify(HEARD)}.map(([start, end, text]) => ({ start, end, text, words: text.split(' ').map((w, i) => ({ text: w, start: start + i * 0.2, end: start + i * 0.2 + 0.2, sure: w === 'maybe' ? 0.3 : 0.99, unsure: w === 'maybe' })) }));
+  const tell = (type, data = {}) => self.postMessage({ type, ...data });
+  let samples = 0;
+  self.onmessage = ({ data }) => {
+    if (data.type === 'load') { tell('download', { loaded: 5e6, total: 10e6 }); setTimeout(() => tell('loaded', { device: 'wasm', threads: 1 }), 300); }
+    if (data.type === 'transcribe') { tell('progress', { part: 0.4 }); setTimeout(() => tell('done', { sentences: structuredClone(sentences) }), 1200); }
+    if (data.type === 'live') samples = 0;
+    if (data.type === 'sound') {
+      const before = Math.floor(samples / 32000); samples += data.samples.length; const now = Math.floor(samples / 32000);
+      if (now > before) setTimeout(() => tell('text', { sentences: [{ start: now * 2 - 1, end: now * 2, text: 'Live ' + now + '.', words: [{ text: 'Live', sure: 1 }, { text: now + '.', sure: 1 }] }], end: now * 2 }), 700);
+    }
+  };
+  tell('ready');`;
+
 const missing = [];
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0].replace(/^\/gym-glasses/, '');
@@ -51,6 +68,8 @@ const server = http.createServer((req, res) => {
     body = JSON.stringify([...JSON.parse(fs.readFileSync(path.join(ROOT, url))), ...Object.keys(TEST_APPS)]);
   } else if (testApp) {
     body = testApp[2] === 'app.js' ? TEST_APPS[testApp[1]] : JSON.stringify({ name: testApp[1], description: 'test', ai: testApp[1] === 'test-api' });
+  } else if (url.endsWith('/speech/worker.js')) {
+    body = FAKE_SPEECH;
   } else {
     const file = path.join(ROOT, url.endsWith('/') ? `${url}index.html` : url);
     if (req.url.startsWith('/gym-glasses/') && fs.existsSync(file)) body = fs.readFileSync(file);
@@ -372,6 +391,100 @@ const groups = {
     });
     await t.page.setViewportSize({ width: 420, height: 800 }); await wait(200);
     await check('fits a narrow window', async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+  },
+  speech: async (t) => {
+    const { page } = t;
+    const state = () => page.innerText('#speech-state');
+    const heard = async () => (await t.log()).split('\n').filter((l) => l.includes('Heard: ')).map((l) => l.split('Heard: ')[1].split(' ')[0]).join(' ');
+    const seek = (s) => page.evaluate((x) => { document.querySelector('video').currentTime = x; }, s);
+    await t.app('turn-lines');
+    await t.load();
+    await t.check('says how big the model is, and loads nothing by itself', async () => {
+      await t.until(state, '546 MB');
+      await wait(500);
+      assert((await state()).includes('Not transcribed yet'));
+    });
+    await t.check('cancel stops it, and the video can go on', async () => {
+      await page.click('#speech-go');
+      await t.until(state, 'Listening to the video');
+      await page.click('#speech-cancel');
+      await t.until(state, 'Not transcribed yet');
+      await wait(1500);
+      assert(await page.locator('#transcript').isHidden());
+    });
+    await t.check('transcribes first, then plays from the start', async () => {
+      await page.click('#speech-go');
+      await t.until(state, 'Listening to the video');
+      assert(await page.evaluate(() => document.querySelector('video').paused));
+      await t.until(state, '4 sentences, English');
+      assert.equal(await page.locator('#transcript li').count(), 4);
+      assert.equal(await page.innerText('#transcript mark'), 'maybe');
+    });
+    await t.check('each sentence reaches the app once, in time', async () => {
+      await page.click('#clear-log'); await seek(0);
+      await t.until(heard, 'First Second Third Fourth', 14000);
+      await wait(800);
+      assert.equal(await heard(), 'First Second Third Fourth');
+    });
+    await t.check('jumping keeps in sync, without repeats', async () => {
+      await page.click('#clear-log'); await seek(3.9);
+      await t.until(heard, 'Third');
+      assert.equal(await heard(), 'Third');
+      await page.click('#clear-log'); await page.click('#transcript li:nth-child(2) .time');
+      await t.until(heard, 'Second');
+      assert.equal(await heard(), 'Second');
+      await page.click('#clear-log'); await page.click('#restart');
+      await t.until(heard, 'First Second');
+      assert.equal(await heard(), 'First Second');
+    });
+    await t.check('a line can be corrected, and the app hears the correction', async () => {
+      await page.click('#transcript li:nth-child(1) .edit');
+      await page.fill('#transcript li:nth-child(1) input', 'Better sentence.');
+      await page.keyboard.press('Enter');
+      await page.click('#clear-log'); await page.click('#restart');
+      await t.until(heard, 'Better');
+    });
+    await t.check('export', async () => {
+      const read = async (id) => { const [d] = await Promise.all([page.waitForEvent('download'), page.click(id)]); return fs.readFileSync(await d.path(), 'utf8'); };
+      assert((await read('#export-text')).startsWith('0:00  Better sentence.'));
+      assert((await read('#export-subtitles')).includes('00:00:02,000 --> 00:00:03,000\nSecond maybe sentence.'));
+    });
+    await t.shot('speech');
+    await t.check('the transcript is still there after a reload', async () => {
+      await page.reload(); await page.waitForSelector('html[data-ready]', { state: 'attached' });
+      await t.load();
+      await t.until(state, '4 sentences, English');
+      assert((await page.innerText('#transcript')).includes('Better sentence.'));
+    });
+    await t.check('warns when an app knows only English', async () => {
+      await t.app('told-me'); await page.selectOption('#speech-language', 'fr');
+      await t.until(() => page.innerText('#speech-only'), 'only English, but this is French');
+      await t.app('catch-up');
+      assert(await page.locator('#speech-only').isHidden());
+    });
+    await t.check('typing still works', async () => { await page.click('#clear-log'); await t.say('typed words'); await t.until(t.screen, 'typed'); });
+  },
+  live: async (t) => {
+    const { page } = t;
+    const state = () => page.innerText('#speech-state');
+    await t.app('catch-up');
+    await page.click('#webcam');
+    await t.check('the webcam is live, and shows how late the text is', async () => {
+      await t.until(state, 'Not listening yet');
+      await page.click('#speech-go');
+      await t.until(state, 'seconds after the voice', 9000);
+      const late = parseFloat(/comes ([\d.]+)/.exec(await state())[1]);
+      assert(late >= 0.6 && late < 1.6, `${late}`);
+      await t.until(() => page.innerText('#transcript'), 'Live 2.');
+      await t.until(t.screen, 'Live');
+    });
+    await t.check('stops when asked', async () => {
+      await page.click('#speech-cancel');
+      await t.until(state, 'Not listening yet');
+      const lines = await page.locator('#transcript li').count();
+      await wait(2500);
+      assert.equal(await page.locator('#transcript li').count(), lines);
+    });
   },
 };
 

@@ -16,7 +16,7 @@ const words = (text, { start = 0, each = 0.4 } = {}) => text.split(' ').map((w, 
 test('finds where somebody talks, with a little room around it', () => {
   const parts = speechParts(voice([2, 0.01], [3, 0.9], [2, 0.02]), 7);
   assert.equal(parts.length, 1);
-  near(parts[0].start, 1.7); near(parts[0].end, 5.3);
+  near(parts[0].start, 1.4); near(parts[0].end, 5.6); // 0.6 seconds of room
 });
 test('a click is not speech, a short word is', () => {
   assert.equal(speechParts(voice([1, 0], [0.1, 0.9], [1, 0]), 2.1).length, 0);

@@ -88,6 +88,7 @@ function startLive({ language }) {
     examined: 0,
     busy: false,
     talking: false,
+    loudest: 0.09,
     waiting: [],
   };
 }
@@ -104,13 +105,21 @@ function copy(me, from, to) {
   return out;
 }
 
+/** Raises quiet voices. Live, only the last seconds can tell how loud the speaker is. */
+function louder(me, samples) {
+  const now = Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
+  me.loudest = Math.max(now, me.loudest * 0.985); // halves in about 1.5 seconds
+  const gain = Math.min(12, Math.max(1, 0.09 / Math.max(me.loudest, 1e-6)));
+  return samples.map((v) => Math.max(-1, Math.min(1, v * gain)));
+}
+
 async function listenLive(me) {
   if (me.busy) return;
   me.busy = true;
   while (me === live && (me.received - me.examined >= VAD_FRAME || me.waiting.length)) {
     // First look for pauses in everything that came in, then write down the oldest part.
     while (me === live && me.received - me.examined >= VAD_FRAME) {
-      const part = me.cutter.next(await me.detect(copy(me, me.examined, me.examined + VAD_FRAME)));
+      const part = me.cutter.next(await me.detect(louder(me, copy(me, me.examined, me.examined + VAD_FRAME))));
       me.examined += VAD_FRAME;
       if (me.cutter.talking !== me.talking) { me.talking = me.cutter.talking; tell('talking', { on: me.talking }); }
       if (part) {
