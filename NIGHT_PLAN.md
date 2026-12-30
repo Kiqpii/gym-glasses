@@ -39,7 +39,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: you ask twice, from two angles; it shows whether the answers agree.
   - You see: answer 1, then SAME or DIFFERENT with both. Buttons: press = ask (one question each), double = speak, hold = start again.
   - Video: objects and labels, not medicine or food safety. Test (fake AI): equal answers say SAME, unequal say DIFFERENT, one call per press.
-- [ ] **5. Too Loud?** (`too-loud`)
+- [x] **5. Too Loud?** (`too-loud`)
   - Complaint: captions were useless in a noisy restaurant. [Hearing Tracker](https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368)
   - Solves it: tells you beforehand whether a spot is quiet enough, and remembers the quietest one.
   - You see: GOOD, MOVE CLOSER or TOO LOUD and a bar. Buttons: press = remember this spot, double = forget spots, hold = say it.

@@ -59,4 +59,18 @@ module.exports = {
     await t.press('long'); await t.until(t.screen, 'Look at one thing');
     assert.equal(questions.length, 6);
   },
+
+  async 'too-loud'(t, { video }) {
+    // 5 s nearly silent, then short loud words over silence, then steady noise.
+    const sound = "aevalsrc='sin(2765*t)*if(lt(t,5),0.002,if(lt(t,11),if(lt(mod(t,1),0.6),0.5,0.002),0.5))':d=17";
+    await t.load(await video('color=0x2b3540:s=640x360:r=10:d=17', sound));
+    await t.until(t.screen, 'Listening'); await t.until(t.screen, 'GOOD');
+    await t.press('single'); await t.until(t.screen, 'As quiet as spot 1');
+    await t.page.evaluate(() => new Promise((r) => { const v = document.getElementById('video'); const i = setInterval(() => { if (v.currentTime > 10.5) { clearInterval(i); r(); } }, 50); }));
+    if (!(await t.screen()).includes('GOOD')) throw new Error(`speech with quiet gaps should be GOOD: ${await t.screen()}`);
+    await t.until(t.screen, 'TOO LOUD', 6000); await t.until(t.screen, 'Spot 1 was quieter');
+    await t.press('long'); await t.until(t.spoken, 'too loud. Try another spot. Spot 1 was quieter');
+    await t.press('double'); await t.until(t.screen, 'Try another spot');
+    await t.press('single'); await t.until(t.screen, 'As quiet as spot 1');
+  },
 };

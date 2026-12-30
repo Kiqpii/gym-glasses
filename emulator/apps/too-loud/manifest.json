@@ -1,0 +1,6 @@
+{
+  "name": "Too Loud?",
+  "description": "Says whether a place is quiet enough for captions, before you sit down. Press: remember this spot. Double press: forget the spots. Hold: say it aloud. The limits are rough: a video does not hold true loudness.",
+  "solves": "captions are useless in noisy places",
+  "source": "https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368"
+}
