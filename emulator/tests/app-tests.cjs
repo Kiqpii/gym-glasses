@@ -102,4 +102,17 @@ module.exports = {
     await t.press('double'); await t.until(t.screen, 'KEEP | Kept anyway');
     await t.press('long'); await t.until(t.screen, '1 good of 1 taken');
   },
+
+  async 'ask-first'(t, { assert, wait, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'CAMERA OFF | Press to ask | 0 photos');
+    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.until(t.spoken, 'I would like to take a photo');
+    await t.until(t.screen, 'Photo in 3', 12000); await t.shot('app-ask-first-countdown');
+    assert((await t.screen()).includes('0 photos')); // the words came before the picture
+    await t.until(t.screen, 'Photo taken | 1 photo', 5000);
+    await t.press('single'); await t.until(t.screen, 'Photo in 2', 12000); await t.press('single');
+    await t.until(t.screen, 'Cancelled | 1 photo'); await wait(2500); assert((await t.screen()).includes('1 photo'));
+    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.say('That is a nice notebook'); await t.say("I'd rather not");
+    await t.until(t.screen, 'They said no | 1 photo'); await t.until(t.spoken, 'No photo was taken');
+    await t.press('double'); await t.until(t.screen, 'Last one deleted | 0 photos');
+  },
 };

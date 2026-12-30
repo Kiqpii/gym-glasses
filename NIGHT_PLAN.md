@@ -54,7 +54,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: checks a picture at once for blur, darkness and glare.
   - You see: KEEP, or RETAKE with the reason. Buttons: press = take and check, double = keep anyway, hold = totals.
   - Video: walking, with dark and bright places. Test: a sharp picture says KEEP, a blurred and a dark one say RETAKE with the right reason.
-- [ ] **8. Ask First** (`ask-first`)
+- [x] **8. Ask First** (`ask-first`)
   - Complaint: nobody notices the recording light. [CHI study](https://dl.acm.org/doi/10.1145/3613904.3642242)
   - Solves it: the glasses say aloud that a photo is coming and count down, and any press cancels.
   - You see: camera state, the countdown, photos taken. Buttons: press = announce or cancel, double = delete the last photo, hold = delete all.

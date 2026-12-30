@@ -1,0 +1,6 @@
+{
+  "name": "Ask First",
+  "description": "Says aloud that a photo is coming, counts down, and only then takes it. Press: announce, or cancel. If someone says no or stop, it cancels too. Double press: delete the last photo. Hold: delete all. Photos are kept only until the app restarts.",
+  "solves": "people do not notice that they are filmed",
+  "source": "https://dl.acm.org/doi/10.1145/3613904.3642242"
+}
