@@ -188,4 +188,20 @@ module.exports = {
     assert.equal(questions.length, 2); // turning pages is free
     await t.press('long'); await t.until(t.screen, 'Look at a text');
   },
+
+  async 'question-catcher'(t, { assert, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'No open question');
+    await t.say('The train was late again\nDo you want some tea\nWe had such a nice walk\nSo, what time are you leaving?');
+    await t.until(t.screen, 'Do you want some tea | +1 more | We had such a nice walk'); await t.shot('app-question-catcher-two');
+    await t.press('single'); await t.until(t.screen, 'Display: So, what time are you leaving?');
+    await t.press('single'); await t.until(t.screen, 'No open question');
+    await t.press('double'); await t.until(t.screen, 'Display: So, what time');
+    // None of these is a question, although some start like one.
+    await t.press('long'); await t.until(async () => String(await t.screen() === 'Display: No open question'), 'true');
+    await t.say('When we get home I will cook\nWhat a lovely garden\nThat is right\nHow nice of you\nI know what you mean\nLast one');
+    assert.equal(await t.until(t.screen, 'Last one'), 'Display: No open question | Last one');
+    // All of these are, without a question mark.
+    await t.say("Where is the car\nHow about pizza tonight\nYou are coming too, right\nCan you hear me\nWho wants coffee\nWhat's your plan");
+    await t.until(t.screen, 'Where is the car | +5 more');
+  },
 };

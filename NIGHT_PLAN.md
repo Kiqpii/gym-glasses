@@ -79,7 +79,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: asks for the exact words, shows them in pages and marks unreadable words as [?]. Envision reads full pages too; the open gaps are the difference.
   - You see: page 1/3 and the number of gaps. Buttons: press = read, then next page; double = page back; hold = new text.
   - Video: signs, posters, menus. Test (fake AI): long text is split without losing a word, and gaps are counted.
-- [ ] **13. Question Catcher** (`question-catcher`)
+- [x] **13. Question Catcher** (`question-catcher`)
   - Complaint: in a group you lose track of what was said to you. [Hearing Tracker](https://forum.hearingtracker.com/t/what-are-the-best-caption-reading-glasses/104215)
   - Solves it: lets normal talk pass and holds questions until you have answered.
   - You see: the open question large, and how many more. Buttons: press = answered, double = bring it back, hold = clear.
