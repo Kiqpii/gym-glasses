@@ -115,4 +115,23 @@ module.exports = {
     await t.until(t.screen, 'They said no | 1 photo'); await t.until(t.spoken, 'No photo was taken');
     await t.press('double'); await t.until(t.screen, 'Last one deleted | 0 photos');
   },
+
+  async 'button-coach'(t, { calm }) {
+    await t.load(await calm());
+    const kinds = { PRESS: 'single', DOUBLE: 'double', HOLD: 'long' };
+    const drill = async (answer) => {
+      for (let i = 1; i <= 9; i += 1) {
+        const [, wanted] = /Do: \| (\w+)/.exec(await t.until(t.screen, `| ${i} of 9`));
+        const got = answer(wanted);
+        await t.press(kinds[got]); await t.until(t.screen, got === wanted ? 'Right' : `That was ${got}`);
+      }
+    };
+    let holds = 0;
+    // Every DOUBLE comes out as PRESS, and one HOLD as DOUBLE.
+    await drill((wanted) => { if (wanted === 'DOUBLE') return 'PRESS'; if (wanted === 'HOLD') { holds += 1; return holds === 1 ? 'DOUBLE' : 'HOLD'; } return wanted; });
+    await t.until(t.screen, '5 of 9 | DOUBLE came out as PRESS, 3x | Best: 5');
+    await t.shot('app-button-coach-result');
+    await t.press('single'); await drill((wanted) => wanted);
+    await t.until(t.screen, '9 of 9 | No mistakes | Best: 9');
+  },
 };

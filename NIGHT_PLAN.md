@@ -59,7 +59,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: the glasses say aloud that a photo is coming and count down, and any press cancels.
   - You see: camera state, the countdown, photos taken. Buttons: press = announce or cancel, double = delete the last photo, hold = delete all.
   - Video: with friends who agreed. Test: words are spoken before the picture; a press during the countdown means no photo.
-- [ ] **9. Button Coach** (`button-coach`)
+- [x] **9. Button Coach** (`button-coach`)
   - Complaint: controls feel erratic. [Engadget](https://www.engadget.com/2288658/even-realities-g2-smart-glasses-review/)
   - Solves it: a short drill that shows which press you mix up, and with what.
   - You see: "Do: DOUBLE", then right or wrong and the score. Buttons: all three are the exercise.
