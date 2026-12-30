@@ -25,7 +25,7 @@ Checked against [docs.brilliant.xyz](https://docs.brilliant.xyz/halo/halo-sdk-lu
 | Coordinates | Start at 0 | Start at 1 for pictures |
 | Hold | Any length | Holding for 2 seconds puts Halo to sleep. |
 | `speaker.speak` | The browser's voice | The speaker only plays sound. The phone or computer must turn text into speech first. |
-| `speech.onText` | You type what people say | Halo only sends sound. The phone or computer must turn it into text, which is slower and makes mistakes, above all in noise. |
+| `speech.onText` | Speech recognition in the browser, mostly before the video plays, or lines you type | Halo only sends sound. The phone or computer must turn it into text, which is slower and makes mistakes, above all in noise. |
 | `storage`, `timers` | In the browser | Stay on the phone or computer. The glasses have about 120 KB for files. |
 | `ai.ask`, `ai.detectObjects` | In the browser | Stay on the phone or computer |
 | See-through look | Light is added to the video | Depends on the light around you |

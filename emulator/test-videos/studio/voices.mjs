@@ -1,10 +1,11 @@
 // Speaks every line of the script with Kokoro (Apache 2.0), into <work>/voices.
 // node voices.mjs <work folder with node_modules/kokoro-js>
 import { createRequire } from 'node:module';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { CLIPS, VOICES } from './script.mjs';
 
 const work = process.argv[2];
+writeFileSync(`${work}/script.json`, JSON.stringify(CLIPS)); // for sound.py and render.cjs
 const load = createRequire(`${work}/package.json`);
 const { env } = load('@huggingface/transformers');
 if (existsSync(`${work}/models`)) { env.localModelPath = `${work}/models/`; env.allowRemoteModels = false; }

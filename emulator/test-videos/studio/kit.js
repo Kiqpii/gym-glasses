@@ -207,7 +207,7 @@ export function picture(w, h, kind = 0, frame = '#c39a55') {
     const p = [['#23395b', '#e8a33d', '#f3e9d2', '#b8432f'], ['#37514a', '#d9c27a', '#8fb2a0', '#efe6d0'], ['#4a2e44', '#e2725b', '#f2c9a1', '#7b9fb0']][kind % 3];
     g.fillStyle = p[2]; g.fillRect(0, 0, W, H); const s = g.createLinearGradient(0, 0, 0, H * 0.7); s.addColorStop(0, p[0]); s.addColorStop(1, p[1]); g.fillStyle = s; g.fillRect(0, 0, W, H * 0.68);
     g.fillStyle = p[3]; g.beginPath(); g.arc(W * 0.68, H * 0.3, H * 0.12, 0, 7); g.fill();
-    for (let k = 0; k < 4; k += 1) { g.fillStyle = shade(p[0], 0.5 + k * 0.25); g.beginPath(); g.moveTo(0, H); let y = H * (0.5 + k * 0.12); g.lineTo(0, y); for (let x = 0; x <= W; x += W / 9) { y += rnd(-H * 0.09, H * 0.085); g.lineTo(x, Math.max(H * 0.36, y)); } g.lineTo(W, H); g.fill(); }
+    for (let k = 0; k < 4; k += 1) { g.fillStyle = shade(p[0], 0.5 + k * 0.25); g.beginPath(); g.moveTo(0, H); let y = H * (0.5 + k * 0.12); g.lineTo(0, y); for (let i = 0; i <= 14; i += 1) { y += rnd(-H * 0.06, H * 0.057); g.lineTo((i / 14) * W, Math.max(H * 0.36, y)); } g.lineTo(W, H); g.fill(); }
     for (let i = 0; i < 2600; i += 1) { g.strokeStyle = `rgba(${rnd() < 0.5 ? '255,240,210' : '20,20,40'},${rnd(0.16)})`; g.lineWidth = rnd(1, 3); const x = rnd(W); const y = rnd(H); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-14, 14), y + rnd(-5, 5)); g.stroke(); }
   });
   const m = mat(frame, { roughness: 0.35, metalness: 0.4 }); const f = 0.05;

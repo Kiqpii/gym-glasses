@@ -19,7 +19,7 @@ const ONLY = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'emulator-test-'));
 const VIDEO = path.join(TMP, 'test.webm');
 const KEY = 'sk-ant-test-SECRET-123';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm', '.wasm': 'application/wasm' };
 
 // Extra apps that exist only during the test.
 const TEST_APPS = {
@@ -484,6 +484,63 @@ const groups = {
       const lines = await page.locator('#transcript li').count();
       await wait(2500);
       assert.equal(await page.locator('#transcript li').count(), lines);
+    });
+  },
+
+  async videos(t) {
+    const { page, check } = t;
+    const state = () => page.innerText('#test-state');
+    const results = () => page.locator('#test-rows tr').evaluateAll((rows) => rows.map((r) => r.dataset.result ?? ''));
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('anthropic')) asked.push(r.url()); });
+    await check('17 apps have a clip A and B, each below 3 MB', async () => {
+      const folder = path.join(ROOT, 'emulator/test-videos/clips');
+      const clips = JSON.parse(fs.readFileSync(path.join(folder, 'clips.json')));
+      assert.equal(clips.length, 34);
+      for (const { id, seconds, checks } of clips) {
+        const { size } = fs.statSync(path.join(folder, `${id}.webm`));
+        assert(size < 3e6 && size > 1e5, `${id} ${size}`);
+        assert(seconds >= 20 && seconds <= 40 && checks.length, id);
+      }
+      const apps = await page.locator('#test-app option').evaluateAll((all) => all.map((o) => o.value));
+      assert.equal(apps.length, 17);
+      for (const app of apps) {
+        await page.selectOption('#test-app', app);
+        assert(await page.isEnabled('#test-a') && await page.isEnabled('#test-b'), app);
+      }
+    });
+    await check('a clip is played, pressed and judged, with a pretend AI', async () => {
+      await page.evaluate(() => localStorage.setItem('glasses-emulator:app:second-look:mine', '1'));
+      await page.selectOption('#test-app', 'second-look'); await page.click('#test-a');
+      await t.until(state, 'Testing', 15000);
+      assert.equal(await page.inputValue('#app'), 'second-look');
+      await t.until(state, 'of 2 passed', 60000);
+      assert.deepEqual(await results(), ['pass', 'pass']);
+      assert((await page.innerText('#test-rows tr:first-child td:nth-child(3)')).includes('red mug'));
+      assert((await page.innerText('#test-result')).includes('not proof of real life'));
+      assert.equal(asked.length, 0); assert((await page.innerText('#usage')).endsWith('0'));
+      assert.equal(await page.evaluate(() => localStorage.getItem('glasses-emulator:app:second-look:mine')), '1');
+    });
+    await check('moving the video ends the test, Restart begins it again', async () => {
+      await page.click('#restart'); await t.until(state, 'Testing');
+      await page.locator('#test-rows tr:nth-child(2) .link').click();
+      await t.until(state, 'was moved');
+      await page.click('#restart'); await t.until(state, 'Testing');
+      assert.deepEqual(await results(), ['', '']);
+    });
+    await check('a speech app waits for the text, and a wrong result is a fail', async () => {
+      await page.selectOption('#test-app', 'told-me'); await page.click('#test-b');
+      await t.until(state, 'needs the speech');
+      await wait(700); assert(await page.evaluate(() => document.getElementById('video').paused));
+      await page.click('#speech-go'); await t.until(state, 'Testing', 15000); // the pretend speech model hears something else
+      await t.until(async () => (await results())[0], 'fail', 30000);
+      await t.shot('test-videos');
+    });
+    await check('closing the test gives the normal emulator back', async () => {
+      await page.click('#test-close');
+      assert(await page.locator('#test-result').isHidden() && await page.locator('#stage').isHidden());
+      await t.load(); await t.until(() => page.innerText('#time'), '0:01 /');
+      assert.equal(await state(), '');
     });
   },
 };

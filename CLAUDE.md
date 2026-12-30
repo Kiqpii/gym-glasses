@@ -9,7 +9,9 @@ This repository is a website on GitHub Pages (branch `main`, root folder). There
 
 ## Rules
 
-- Never commit videos, recordings or API keys.
+- Never commit videos, recordings or API keys. The only exception is `emulator/test-videos/clips/`, whose clips are drawn by code in this repository.
+- Never change an answer key in `emulator/test-videos/studio/script.mjs`, or weaken a test, to make an app pass.
+- The sound of a video never leaves the computer. Speech is recognised in the browser.
 - Never put an API key in code, logs or error messages.
 - An AI call may only follow a press of the glasses button. Do not weaken that check in `emulator/js/ai.js`.
 - `emulator/api/glasses.js` must not know about the emulator. Real glasses will use the same file.
@@ -30,11 +32,13 @@ To try an idea without making files, the owner can paste the code of `app.js` in
   "description": "What it does, and what press, double press and hold do.",
   "solves": "Short complaint of glasses owners that it answers",
   "source": "https://link-to-that-complaint",
-  "ai": true
+  "ai": true,
+  "speech": true,
+  "languages": ["en"]
 }
 ```
 
-`solves` and `source` are optional and shown with the app; take them from `RESEARCH.md`, never invent them. `ai` is needed **only** for apps that use `ai.ask`, which refuses to work without it.
+`solves` and `source` are optional and shown with the app; take them from `RESEARCH.md`, never invent them. `ai` is needed **only** for apps that use `ai.ask`, which refuses to work without it. `speech` is needed for apps that use `speech.onText`: the emulator then turns the speech of the video into text before it plays. `languages: ["en"]` is for apps that look for English words, and shows a warning; leave it out if the app works in every language.
 
 `app.js` has one default function. It gets `glasses`, the only thing an app may use. No imports, `fetch`, `document` or `window`.
 
@@ -75,7 +79,7 @@ All `on...`, `timers.after` and `timers.every` functions return a function that 
 | `await picture.toJpeg({ quality, maxSide })` | A JPEG `Blob`. |
 | `await microphone.record(seconds)` | 1 to 30 seconds. `{ samples: Int16Array, sampleRate: 16000, loudness: 0..1 }`. |
 | `microphone.onAudio(fn)` | The same, in pieces of 0.1 second. |
-| `speech.onText(fn)` | `fn(text)` gets what a person nearby said, one sentence at a time. In the emulator it is typed in "Someone says". Several lines can arrive at once. It does not say who spoke. |
+| `speech.onText(fn)` | `fn(text)` gets what a person nearby said, one sentence at a time. It comes when the sentence is finished, by speech recognition or typed in "Someone says". Expect wrong words, missing or odd punctuation, numbers as digits or as words, and two people in one sentence. Several lines can arrive at once. It does not say who spoke. |
 | `await speaker.speak(text)`, `speaker.stop()` | Text-to-speech. |
 | `timers.after(ms, fn)`, `timers.every(ms, fn)`, `await timers.wait(ms)` | |
 | `await storage.get(key, fallback)`, `storage.set(key, value)`, `storage.remove(key)` | Separate for each app. Survives a restart. |
@@ -104,13 +108,20 @@ Design for the display:
 | `js/app-worker.js` | The emulator's device. Each app runs in its own thread. |
 | `js/app-host.js` | Starts, watches and stops that thread. |
 | `js/main.js` | Page, video, settings, and the answers to the app's requests. |
+| `js/speech/index.js` | Speech: which mode, when the model is loaded, when a sentence reaches the app. |
+| `js/speech/worker.js`, `recognize.js`, `segments.js`, `models.js` | Finds voices, recognises them, and cuts the text into sentences. The models and their addresses are in `models.js`. |
+| `js/speech/timeline.js`, `panel.js`, `library.js` | Sentences in step with the video, the transcript on the page, and saved transcripts. |
+| `vendor/transformers/`, `vendor/silero/` | Our small build of Transformers.js (see `build.mjs` there) and the voice detector. |
+| `sw.js`, `js/offline.js` | Work offline, and use several processor cores for speech. |
+| `js/test-videos.js`, `check.js` | The "Test videos" menu, and the judge that compares with the answer key. |
+| `test-videos/` | The 34 drawn clips and the code that makes them. See its README. |
 | `js/pixel-font.js` | The letters of "Realistic Halo" (public domain font8x8). |
 | `js/display.js`, `camera.js`, `sound.js`, `recorder.js`, `ai.js` | One simulated part each. |
 | `js/detector.js`, `detector-worker.js`, `vendor/mediapipe/` | Object detection: Google MediaPipe with EfficientDet-Lite0 (Apache 2.0). |
 
 To add an API call: add it to `api/glasses.js`, answer it in `services` or `onSend` in `js/main.js`, then document it here and in `emulator/HALO.md`.
 
-The page's Content-Security-Policy in `emulator/index.html` only allows contact with this website and `api.anthropic.com`. App threads are started from a `blob:` address so that they fall under the same policy; keep it that way. A new outside service must be added there.
+The page's Content-Security-Policy in `emulator/index.html` only allows contact with this website, `api.anthropic.com`, and Hugging Face (`huggingface.co`, `*.hf.co`), where the speech models are downloaded from. App threads are started from a `blob:` address so that they fall under the same policy; keep it that way. A new outside service must be added there.
 
 ## Test
 
@@ -118,4 +129,12 @@ The page's Content-Security-Policy in `emulator/index.html` only allows contact 
 node emulator/tests/browser-test.cjs
 ```
 
-It needs Playwright and ffmpeg, takes under a minute, makes its own test videos and uses a fake AI, so it costs nothing. Add a folder as the first argument to get screenshots, and `--only=name,name` to run only some groups or apps.
+It needs Playwright and ffmpeg, takes about two minutes, makes its own test videos and uses a fake AI and a fake speech model, so it costs nothing. Add a folder as the first argument to get screenshots, and `--only=name,name` to run only some groups or apps.
+
+The rules of speech apps and of the judge are tested without a browser:
+
+```bash
+node --test emulator/tests/*.mjs
+```
+
+Speech apps have messy example sentences in `emulator/tests/speech-cases.mjs`. Write new ones **before** changing such an app. How the speech models were chosen and measured is in `SPEECH.md`; the results of all apps on the test clips are in `TEST_REPORT.md`.
