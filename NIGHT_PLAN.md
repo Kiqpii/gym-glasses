@@ -24,7 +24,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: every turn gets its own block, and one press marks a line as yours so it shrinks away.
   - You see: the newest turn large, older ones smaller. Buttons: press = that was me, double = undo, hold = clear.
   - Video: people talking at a table. Test: two lines are separate; after a press the newest is no longer shown as someone else's.
-- [ ] **2. Catch-Up** (`catch-up`)
+- [x] **2. Catch-Up** (`catch-up`)
   - Complaint: captions stall, then all arrive at once. [Hearing Tracker](https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368)
   - Solves it: holds the rush and shows one line at a time at reading speed, with how many wait.
   - You see: one line and "3 waiting". Buttons: press = next now, double = back one, hold = jump to the newest.
