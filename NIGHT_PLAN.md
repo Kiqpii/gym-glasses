@@ -64,7 +64,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: a short drill that shows which press you mix up, and with what.
   - You see: "Do: DOUBLE", then right or wrong and the score. Buttons: all three are the exercise.
   - Video: none needed. Test: right and wrong presses are counted correctly, and the mixed-up pair is named.
-- [ ] **10. Still Saver** (`still-saver`)
+- [x] **10. Still Saver** (`still-saver`)
   - Complaint: under two hours of battery in constant use. [Tom's Guide](https://www.tomsguide.com/computing/smart-glasses/rokid-ai-glasses-style-review)
   - Solves it: keeps a picture only when the view changed, and shows how much work that saves. It counts pictures; it does not claim battery hours.
   - You see: "Skipped 82%". Buttons: press = more or less sensitive, double = reset, hold = say it.

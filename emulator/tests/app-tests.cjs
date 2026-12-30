@@ -134,4 +134,15 @@ module.exports = {
     await t.press('single'); await drill((wanted) => wanted);
     await t.until(t.screen, '9 of 9 | No mistakes | Best: 9');
   },
+
+  async 'still-saver'(t, { assert, wait, video }) {
+    const percent = async () => { await t.until(t.screen, 'Skipped'); await wait(2500); return Number(/(\d+)%/.exec(await t.screen())[1]); };
+    await t.load(await video('testsrc2=s=640x480:r=10:d=8,hue=b=if(gte(mod(n\\,2)\\,1)\\,5\\,-3)', 'anullsrc=d=8'));
+    const busy = await percent(); assert(busy < 50, `changing picture: ${busy}%`);
+    await t.load(await video('testsrc2=s=640x480:r=1:d=1,trim=end_frame=1,loop=80:1,setpts=N/10/TB,noise=alls=8:allf=t', 'anullsrc=d=8'));
+    const still = await percent(); assert(still > 80, `still picture with noise: ${still}%`);
+    await t.press('long'); await t.until(t.spoken, 'percent of the pictures were not needed');
+    await t.press('single'); await t.until(t.screen, 'Keeps more');
+    await t.press('double'); await t.until(t.screen, 'Skipped');
+  },
 };
