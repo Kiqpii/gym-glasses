@@ -34,7 +34,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: watches whether new pictures and sound really arrive, and says so when they stop.
   - You see: LIVE, or STOPPED with seconds. Buttons: press = say the state aloud, double = clear the count, hold = sound warnings on or off.
   - Video: any; pause it to simulate a failure. Test: LIVE while playing, STOPPED after a pause, LIVE again.
-- [ ] **4. Second Look** (`second-look`) - **AI**
+- [x] **4. Second Look** (`second-look`) - **AI**
   - Complaint: a wrong answer looks as sure as a right one. [AppleVis](https://www.applevis.com/comment/167831)
   - Solves it: you ask twice, from two angles; it shows whether the answers agree.
   - You see: answer 1, then SAME or DIFFERENT with both. Buttons: press = ask (one question each), double = speak, hold = start again.

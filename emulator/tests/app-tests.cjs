@@ -42,4 +42,21 @@ module.exports = {
     await t.press('single'); await t.until(t.spoken, 'working');
     await t.press('double'); await t.until(t.screen, '0 stops');
   },
+
+  async 'second-look'(t, { assert, wait, fakeAi, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Look at one thing');
+    await t.press('single'); await t.until(t.screen, 'No API key');
+    const questions = await fakeAi();
+    questions.answers = ['Tomato soup can', 'A can of tomato soup.', 'Platform 4 sign', 'Platform 7 sign', 'Unsure', 'Red cup'];
+    await wait(500); assert.equal(questions.length, 0); // nothing without a press
+    await t.press('single'); await t.until(t.screen, 'Tomato soup can | Move a little');
+    await t.press('single'); await t.until(t.screen, 'SAME | 1: Tomato');
+    assert.equal(questions.length, 2);
+    await t.press('double'); await t.until(t.spoken, 'same. First: Tomato');
+    await t.press('single'); await t.until(t.screen, 'Platform 4'); await t.press('single'); await t.until(t.screen, 'DIFFERENT');
+    await t.shot('app-second-look-different');
+    await t.press('single'); await t.until(t.screen, 'Unsure |'); await t.press('single'); await t.until(t.screen, 'UNSURE');
+    await t.press('long'); await t.until(t.screen, 'Look at one thing');
+    assert.equal(questions.length, 6);
+  },
 };
