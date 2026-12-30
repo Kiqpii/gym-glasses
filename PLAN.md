@@ -35,7 +35,7 @@ Result: 27 of 70 sentences passed before, 70 of 70 after. Of 35 new sentences wr
 | Catch-Up | 4 of 10 | 10 of 10 | 5 of 5 |
 
 ## Part 3: 34 test videos
-- [ ] 3.1 Answer keys, written before running any app
+- [x] 3.1 Answer keys, written before running any app
 - [ ] 3.2 Drawing engine, voices and sounds
 - [ ] 3.3 Clip A and B for 17 apps, every one looked at, weak ones redone
 - [ ] 3.4 "Test videos" menu with the expected result beside the real one
