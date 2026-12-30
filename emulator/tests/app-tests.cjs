@@ -204,4 +204,17 @@ module.exports = {
     await t.say("Where is the car\nHow about pizza tonight\nYou are coming too, right\nCan you hear me\nWho wants coffee\nWhat's your plan");
     await t.until(t.screen, 'Where is the car | +5 more');
   },
+
+  async 'say-again'(t, { calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Nothing heard yet');
+    await t.press('single'); await t.until(t.spoken, 'Can you say it in other words?');
+    await t.say('Then we meet at the station.'); await t.until(t.screen, 'I heard "at the station". What came before that?');
+    await t.shot('app-say-again-heard');
+    await t.press('single'); await t.until(t.spoken, 'I heard "at the station"');
+    await t.press('double'); await t.until(t.screen, 'Did you say: Then we meet at the station?');
+    await t.press('double'); await t.until(t.screen, 'I got "Then we meet", and then');
+    await t.press('single'); await t.until(t.spoken, 'I got "Then we meet"');
+    await t.press('long'); await t.until(t.spoken, 'Could you face me');
+    await t.say('Tomorrow'); await t.until(t.screen, 'Heard: Tomorrow | I heard "Tomorrow"');
+  },
 };

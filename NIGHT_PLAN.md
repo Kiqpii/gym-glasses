@@ -84,7 +84,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: lets normal talk pass and holds questions until you have answered.
   - You see: the open question large, and how many more. Buttons: press = answered, double = bring it back, hold = clear.
   - Video: any conversation. Test: two questions among four lines are held; statements are not.
-- [ ] **14. Say Again** (`say-again`)
+- [x] **14. Say Again** (`say-again`)
   - Complaint: noise makes parts of a sentence disappear. [Hearing Tracker](https://forum.hearingtracker.com/t/smart-glasses-experience/92703)
   - Solves it: instead of "what?", it speaks a question that repeats what you did catch.
   - You see: the sentence it will say. Buttons: press = say it, double = another wording, hold = "please face me".
