@@ -36,16 +36,16 @@ Result: 27 of 70 sentences passed before, 70 of 70 after. Of 35 new sentences wr
 
 ## Part 3: 34 test videos
 - [x] 3.1 Answer keys, written before running any app
-- [ ] 3.2 Drawing engine, voices and sounds
-- [ ] 3.3 Clip A and B for 17 apps, every one looked at, weak ones redone
-- [ ] 3.4 "Test videos" menu with the expected result beside the real one
-- [ ] 3.5 Full suite passes
+- [x] 3.2 Drawing engine, voices and sounds
+- [x] 3.3 Clip A and B for 17 apps, every one looked at, weak ones redone
+- [x] 3.4 "Test videos" menu with the expected result beside the real one
+- [x] 3.5 Full suite passes
 
 ## Part 4: report
-- [ ] 4.1 First run of every app on both clips
-- [ ] 4.2 Real bugs fixed once, second run
-- [ ] 4.3 TEST_REPORT.md with both scores
+- [x] 4.1 First run of every app on both clips
+- [x] 4.2 Real bugs fixed once, second run
+- [x] 4.3 TEST_REPORT.md with both scores
 
 ## Finish
-- [ ] CLAUDE.md updated
-- [ ] DONE.md written
+- [x] CLAUDE.md updated
+- [x] DONE.md written

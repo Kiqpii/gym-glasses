@@ -1,7 +1,7 @@
 // Tests the pure rules of speech recognition: node emulator/tests/speech-rules-test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { speechParts, toChunks, toSentences, createLiveCutter, VAD_FRAME, RATE, MAX_CHUNK } from '../js/speech/segments.js';
+import { speechParts, toChunks, toSentences, createLoopFilter, createLiveCutter, VAD_FRAME, RATE, MAX_CHUNK } from '../js/speech/segments.js';
 import { isInvented } from '../js/speech/recognize.js';
 import { createTimeline } from '../js/speech/timeline.js';
 import { guessLanguage } from '../js/speech/language.js';
@@ -88,4 +88,11 @@ test('guesses the language', () => {
 test('export', () => {
   assert.equal(asText(LINES.slice(0, 1)), '0:01  a\n');
   assert.equal(asSubtitles([{ start: 3661.5, end: 3663, text: 'x' }]), '1\n01:01:01,500 --> 01:01:03,000\nx\n');
+});
+
+test('a sentence that repeats for ever is kept twice, short ones always', () => {
+  const said = (text, ...starts) => starts.map((start) => ({ text, start }));
+  assert.equal(said('She told me the same thing.', 0, 5, 10, 15, 20).filter(createLoopFilter()).length, 2);
+  assert.equal(said('Mind the gap, please, everyone.', 0, 50, 100, 150).filter(createLoopFilter()).length, 4);
+  assert.equal(said('Yes, of course.', 0, 1, 2, 3).filter(createLoopFilter()).length, 4);
 });

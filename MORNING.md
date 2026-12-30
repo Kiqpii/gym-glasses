@@ -1,5 +1,7 @@
 # Good morning
 
+> This is the report of the first night. The newest one is [DONE.md](DONE.md), and its merge link includes everything here.
+
 All 20 new apps and all emulator changes are built, and each one passed its test in a real browser (Chromium). They are on the branch `night-apps`. Nothing is live until you merge.
 
 ## How to merge

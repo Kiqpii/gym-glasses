@@ -1,5 +1,5 @@
 // Checks a picture for blur, darkness and glare the moment it is taken.
-const BLURRED = 0.55; // measured on photos: sharp ones score up to 0.4, blurred ones 0.6 and more
+const BLURRED = 0.5; // measured on 36 photos, sharp and blurred in 5 ways: this limit makes the fewest mistakes
 const DARK = 45;
 const GLARE = 0.25;
 

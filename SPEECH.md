@@ -88,6 +88,8 @@ What was tried on the way:
 - The held-out half was scored twice: with the first version, and with the final one after that fix.
 - **Two clips without speech still get text.** They are recordings of real places, and some seem to hold faint real voices.
 
+- **Strangers in the background are written down too.** In the noisy test videos (a crowd of computer voices) the model wrote sentences of people behind the speaker, and sometimes got stuck repeating one. A third repeat within a minute is now dropped; that rule removes none of 567 sentences from the real recordings. Dropping quiet, uncertain voices as well was tried and **rejected**: errors in long recordings rose from 11.9 to between 13 and 39, because real people far away were lost.
+
 **Automatic language** (held out): English 2.7, French 4.1, Polish 4.2, Arabic 6.4, so nothing is lost against choosing by hand.
 The language named on the page is guessed from the text and can be wrong for very short videos.
 
@@ -134,4 +136,5 @@ The security rules allow only `huggingface.co` and its file servers `*.hf.co`. D
 ## Limits
 
 - Videos above 1.9 GB are refused: the browser must hold the file in memory.
+- In a crowd, strangers' sentences appear in the text. The model cannot tell who is talking to you.
 - Not tested: a real graphics card, Safari, Firefox, a real microphone, and your own videos.

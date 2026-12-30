@@ -4,7 +4,7 @@
 import * as lib from '../../vendor/transformers/speech-lib.js';
 import { HOST, MODELS } from './models.js';
 import { recognize, hear, hearSmall, level, isInvented, createVoiceDetector, UNSURE } from './recognize.js';
-import { RATE, VAD_FRAME, toSentences, createLiveCutter } from './segments.js';
+import { RATE, VAD_FRAME, toSentences, createLoopFilter, createLiveCutter } from './segments.js';
 
 const { env } = lib;
 const VENDOR = new URL('../../vendor/', import.meta.url);
@@ -71,7 +71,7 @@ async function transcribe({ audio, language }) {
     await load({ model: 'accurate', graphics: false });
     result = await run();
   }
-  tell('done', { sentences: toSentences(result.words) });
+  tell('done', { sentences: toSentences(result.words).filter(createLoopFilter()) });
 }
 
 // ---- Live: sound arrives in pieces, text leaves as soon as somebody pauses ----
@@ -83,6 +83,7 @@ function startLive({ language }) {
     language: language || null,
     detect: createVoiceDetector(tools.vad, lib),
     cutter: createLiveCutter(),
+    isNew: createLoopFilter(),
     buffer: new Float32Array(KEEP), // the last 30 seconds, as a ring
     received: 0,
     examined: 0,
@@ -134,7 +135,8 @@ async function listenLive(me) {
     const heard = small ? await hearSmall(tools, lib, audio) : await hear(tools, lib, audio, me.language);
     if (me !== live || isInvented(heard)) continue;
     const words = heard.words.map((w) => ({ ...w, start: w.start + next.from, end: Math.min(next.end, w.end + next.from), unsure: w.sure < UNSURE }));
-    tell('text', { sentences: toSentences(words), end: next.end });
+    const sentences = toSentences(words).filter(me.isNew);
+    if (sentences.length) tell('text', { sentences, end: next.end });
   }
   me.busy = false;
 }

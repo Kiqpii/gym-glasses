@@ -37,7 +37,7 @@ module.exports = {
     await t.until(t.screen, 'C | Up to date', 500);
   },
 
-  async 'link-light'(t, { assert, wait }) {
+  async 'link-light'(t, { assert, wait, video }) {
     await t.load(); await t.until(t.screen, 'LIVE | 0 stops');
     await wait(4500); assert((await t.screen()).includes('LIVE')); // no false alarm
     await t.page.click('#play'); // pausing freezes the camera
@@ -48,6 +48,9 @@ module.exports = {
     await t.page.click('#play'); await t.until(t.screen, 'LIVE');
     await t.press('single'); await t.until(t.spoken, 'working');
     await t.press('double'); await t.until(t.screen, '0 stops');
+    // A camera that freezes inside a compressed video: the copies are not exactly the same.
+    await t.load(await video('testsrc2=s=640x480:r=10:d=9,noise=alls=10:allf=t,loop=loop=100:size=1:start=40', 'anullsrc=d=19'));
+    await t.until(t.screen, 'STOPPED | Picture', 15000); await t.until(t.screen, 'LIVE | 1 stop', 12000);
   },
 
   async 'second-look'(t, { assert, wait, fakeAi, calm }) {
@@ -103,6 +106,7 @@ module.exports = {
     const scene = 'testsrc2=s=640x480:r=5:d=5';
     await press(scene, 'KEEP | Sharp and clear');
     await press(`${scene},gblur=5`, 'RETAKE | Blurred'); await t.shot('app-shot-check-blurred');
+    await press(`${scene},gblur=3`, 'RETAKE | Blurred'); // only a little
     await press(`${scene},avgblur=21:1`, 'RETAKE | Blurred'); // the head moved sideways
     await press(`${scene},lutrgb=r=val/8:g=val/8:b=val/8`, 'RETAKE | Too dark');
     await press(`${scene},drawbox=w=iw/2:h=ih:color=white:t=fill`, 'RETAKE | Too bright');

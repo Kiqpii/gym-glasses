@@ -1,23 +1,32 @@
 // A light that is only green while new pictures and sound really arrive.
 const LATE_MS = 4000; // slower than the slowest camera setting
+const CHANGED = 0.12; // average change of brightness (0 to 255) between two live pictures. Frozen ones: up to 0.08. Dark, calm ones: above 0.17.
 
 export default function (glasses) {
   const { display, button, camera, microphone, speaker, timers } = glasses;
   const started = Date.now();
   let lastPicture = null; // when a picture came that differed from the one before
   let lastSound = null;   // stays empty for a video without sound: that is no failure
-  let fingerprint = null;
+  let before = null;      // some points of the last picture
+  let changes = 0;        // changed pictures in a row
   let stopped = null;     // 'Picture' or 'Sound'
   let stops = 0;
   let warnings = true;
 
   camera.onFrame((picture) => {
-    // A frozen camera repeats exactly the same picture. A live one never does.
+    // A frozen camera repeats the same picture. A live one never does. Compressed
+    // video refreshes a frozen picture now and then, so one change alone is no sign of life.
     const { data } = picture.pixels();
-    let next = 0;
-    for (let i = 0; i < data.length; i += 148) next = (next * 31 + data[i]) >>> 0;
-    if (next !== fingerprint) lastPicture = Date.now();
-    fingerprint = next;
+    const now = new Uint8Array(Math.ceil(data.length / 148));
+    let sum = 0;
+    for (let i = 0; i < now.length; i += 1) {
+      now[i] = data[i * 148];
+      if (before) sum += Math.abs(now[i] - before[i]);
+    }
+    const first = before?.length !== now.length;
+    changes = first || sum / now.length > CHANGED ? changes + 1 : 0;
+    before = now;
+    if (first || changes >= 2) lastPicture = Date.now();
   });
   microphone.onAudio(({ loudness }) => { if (loudness > 0) lastSound = Date.now(); });
 
@@ -31,11 +40,11 @@ export default function (glasses) {
   }
 
   function check() {
-    const before = stopped;
+    const already = stopped;
     if (late(lastPicture ?? started)) stopped = 'Picture';
     else if (lastSound && late(lastSound)) stopped = 'Sound';
     else stopped = null;
-    if (stopped && !before) {
+    if (stopped && !already) {
       stops += 1;
       if (warnings) speaker.speak(sentence());
     }

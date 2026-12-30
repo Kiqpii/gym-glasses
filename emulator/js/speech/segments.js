@@ -74,6 +74,22 @@ function quietest(probabilities, from, to) {
 }
 
 /**
+ * In a crowd the model can get stuck and repeat one sentence for ever.
+ * Returns a function: is this sentence new enough to keep? People do say things
+ * twice, so only the third time within a minute is dropped.
+ */
+export function createLoopFilter() {
+  const heard = new Map();
+  return ({ text, start }) => {
+    const key = text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '');
+    if (key.split(/\s+/).length < 4) return true; // "Yes, yes, yes."
+    const times = (heard.get(key) ?? []).filter((t) => start - t < 60);
+    heard.set(key, [...times, start]);
+    return times.length < 2;
+  };
+}
+
+/**
  * Cuts a live stream into utterances. Give it one probability per frame.
  * Returns { start, end } (in frames) when somebody stops talking.
  */
