@@ -87,7 +87,7 @@ async function open(browser, name) {
       while (Date.now() < end) { last = await get(); if (last.includes(text)) return last; await wait(50); }
       throw new Error(`never saw "${text}". Last: ${last}`);
     },
-    shot: async (file) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${file}.png`) }); },
+    shot: async (file) => { if (SHOTS) await (file.startsWith('app-') ? page.locator('#view') : page).screenshot({ path: path.join(SHOTS, `${file}.png`) }); },
     check: async (what, run) => {
       try { await run(); console.log(`ok    ${name}: ${what}`); } catch (e) {
         failures.push(what);
@@ -383,7 +383,7 @@ const groups = {
     jobs.push([id, async (t) => {
       await t.app(id);
       await t.check('works', () => test(t, { assert, wait, video, calm: () => video('color=0x2b3540:s=640x360:r=10:d=20', 'anullsrc=d=20'), photos: PHOTOS, fakeAi: () => fakeAi(t.page) }));
-      if (SHOTS) await t.page.locator('#view').screenshot({ path: path.join(SHOTS, `app-${id}.png`) });
+      await t.shot(`app-${id}`);
     }]);
   }
   const queue = ONLY ? jobs.filter(([name]) => ONLY.includes(name)) : jobs;

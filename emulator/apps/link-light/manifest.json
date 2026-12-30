@@ -1,0 +1,6 @@
+{
+  "name": "Link Light",
+  "description": "Shows whether new pictures and sound really arrive. Pause the video to try it. Press: say it aloud. Double press: clear the count. Hold: spoken warnings on or off.",
+  "solves": "glasses stop working without saying so",
+  "source": "https://9to5google.com/2024/05/31/brilliant-labs-frame-hands-on/"
+}

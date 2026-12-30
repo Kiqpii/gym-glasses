@@ -29,4 +29,17 @@ module.exports = {
     await t.say('A long line that takes a while to read\nB\nC'); await t.press('long');
     await t.until(t.screen, 'C | Up to date', 500);
   },
+
+  async 'link-light'(t, { assert, wait }) {
+    await t.load(); await t.until(t.screen, 'LIVE | 0 stops');
+    await wait(4500); assert((await t.screen()).includes('LIVE')); // no false alarm
+    await t.page.click('#play'); // pausing freezes the camera
+    await t.until(t.screen, 'STOPPED | Picture 4 s ago | 1 stop', 7000);
+    await t.until(t.spoken, 'The picture stopped 4 seconds ago');
+    await t.shot('app-link-light-stopped');
+    await t.press('long'); await t.until(t.screen, '1 stop, silent');
+    await t.page.click('#play'); await t.until(t.screen, 'LIVE');
+    await t.press('single'); await t.until(t.spoken, 'working');
+    await t.press('double'); await t.until(t.screen, '0 stops');
+  },
 };

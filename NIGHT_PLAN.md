@@ -29,7 +29,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: holds the rush and shows one line at a time at reading speed, with how many wait.
   - You see: one line and "3 waiting". Buttons: press = next now, double = back one, hold = jump to the newest.
   - Video: any conversation. Test: four lines at once show the first with 3 waiting; all four appear in order.
-- [ ] **3. Link Light** (`link-light`)
+- [x] **3. Link Light** (`link-light`)
   - Complaint: glasses fail without saying so. [9to5Google](https://9to5google.com/2024/05/31/brilliant-labs-frame-hands-on/), [AppleVis](https://www.applevis.com/forum/assistive-technology/meta-smart-glasses-hits-misses)
   - Solves it: watches whether new pictures and sound really arrive, and says so when they stop.
   - You see: LIVE, or STOPPED with seconds. Buttons: press = say the state aloud, double = clear the count, hold = sound warnings on or off.
