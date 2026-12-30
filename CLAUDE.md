@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+The owner is not a developer. Make technical decisions yourself and explain things simply.
+
+This repository is a website on GitHub Pages (branch `main`, root folder). There is no build step, framework or server. All paths must be relative, because the site runs in the subfolder `/gym-glasses/`.
+
+- `/` is **Glasses Gym**, a phone app. See `README.md`. Test with `npm test`.
+- `/emulator/` is the **Glasses Emulator**, a computer app that runs smart-glasses apps on a video. The rest of this file is about it.
+
+## Rules
+
+- Never commit videos, recordings or API keys.
+- Never put an API key in code, logs or error messages.
+- An AI call may only follow a press of the glasses button. Do not weaken that check in `emulator/js/ai.js`.
+- `emulator/api/glasses.js` must not know about the emulator. Real glasses will use the same file.
+
+## "Make an app that does X"
+
+1. Create `emulator/apps/<folder>/` (lowercase, words joined with `-`) with two files, `manifest.json` and `app.js`.
+2. Add the folder name to `emulator/apps/index.json`. Without this it does not show up.
+3. Run the test at the bottom, and try the new app in a browser.
+
+`manifest.json`:
+
+```json
+{ "name": "Name in the list", "description": "What it does, and what press, double press and hold do." }
+```
+
+`app.js` has one default function. It gets `glasses`, the only thing an app may use. No imports, `fetch`, `document` or `window`.
+
+```js
+export default function (glasses) {
+  const { display, button } = glasses;
+  let count = 0;
+  function draw() {
+    display.clear();
+    display.text(`Count: ${count}`, 128, 110, { size: 36, align: 'center' });
+    display.show();
+  }
+  button.onSingle(() => { count += 1; draw(); });
+  draw();
+}
+```
+
+Good models to copy: `hello` (button, timer), `object-labels` (camera, detection), `cooking-assistant` (AI, speaker, errors).
+
+## Glasses API
+
+All `on...`, `timers.after` and `timers.every` functions return a function that stops them.
+
+| Call | What it does |
+| --- | --- |
+| `display.clear()` | Starts a new picture. The display is 256 x 256, and black is see-through. |
+| `display.text(text, x, y, { color, size = 24, align = 'left' })` | One line. `x, y` is the top. `align`: `left`, `center`, `right`. |
+| `display.textBox(text, x, y, width, height, { color, size = 24, align = 'center' })` | Wraps, and shrinks to fit. Use it for text of unknown length. |
+| `display.rect(x, y, width, height, { color, fill = false, lineWidth = 2 })` | |
+| `display.circle(x, y, radius, { color, fill = false, lineWidth = 2 })` | |
+| `display.line(x1, y1, x2, y2, { color, lineWidth = 2 })` | |
+| `display.show()` | Shows everything drawn since `clear()`. Nothing appears without it. |
+| `button.onSingle(fn)`, `onDouble(fn)`, `onLong(fn)` | |
+| `await camera.capture()` | The newest picture. Fails after 4 seconds without a video. |
+| `camera.onFrame(fn)` | Every new picture. The next one waits until `fn` is finished, so `fn` may be slow. The picture cannot be used after `fn`. |
+| `picture.width`, `.height`, `.time` | `time` is seconds in the video. |
+| `picture.pixels()` | `{ data, width, height }`, RGBA. |
+| `await picture.toJpeg({ quality, maxSide })` | A JPEG `Blob`. |
+| `await microphone.record(seconds)` | 1 to 30 seconds. `{ samples: Int16Array, sampleRate: 16000, loudness: 0..1 }`. |
+| `microphone.onAudio(fn)` | The same, in pieces of 0.1 second. |
+| `await speaker.speak(text)`, `speaker.stop()` | Text-to-speech. |
+| `timers.after(ms, fn)`, `timers.every(ms, fn)`, `await timers.wait(ms)` | |
+| `await storage.get(key, fallback)`, `storage.set(key, value)`, `storage.remove(key)` | Separate for each app. Survives a restart. |
+| `log(...values)` | Shows in the log panel. |
+| `await ai.ask(picture, question, { maxWords = 25 })` | Costs money. Works **once per button press**, within 15 seconds. |
+| `await ai.detectObjects(picture)` | Free. `[{ label, score, x, y, width, height }]`, best first, positions from 0 to 1. Knows 80 everyday things (COCO), such as person, cup, bowl, knife, spoon, banana, pizza. |
+
+How apps behave:
+
+- An error the app does not catch stops the app and shows in the log. Put `try`/`catch` around `ai.ask` and `camera.capture` and show `error.message`: the messages are written for users.
+- Moving to another place in the video, restarting it or loading another one starts the app again from zero. Only `storage` survives. Pausing does not stop the app: the camera keeps seeing the same picture.
+- An app that does not respond for about 5 seconds is stopped.
+
+Design for the display:
+
+- The real display is **round**. Corners are invisible. Keep text between about x 36 and 220 and y 48 and 208.
+- Use sizes of 24 or more, few words and bright colours. Dark colours are almost invisible.
+
+## How the emulator is put together
+
+| File in `emulator/` | Job |
+| --- | --- |
+| `api/glasses.js` | The API above. Talks to a small "device" object, described at its top. |
+| `js/app-worker.js` | The emulator's device. Each app runs in its own thread. |
+| `js/app-host.js` | Starts, watches and stops that thread. |
+| `js/main.js` | Page, video, settings, and the answers to the app's requests. |
+| `js/display.js`, `camera.js`, `sound.js`, `recorder.js`, `ai.js` | One simulated part each. |
+| `js/detector.js`, `detector-worker.js`, `vendor/mediapipe/` | Object detection: Google MediaPipe with EfficientDet-Lite0 (Apache 2.0). |
+
+To add an API call: add it to `api/glasses.js`, answer it in `services` or `onSend` in `js/main.js`, then document it here and in `emulator/HALO.md`.
+
+The page's Content-Security-Policy in `emulator/index.html` only allows contact with this website and `api.anthropic.com`. A new outside service must be added there.
+
+## Test
+
+```bash
+node emulator/tests/browser-test.cjs
+```
+
+It needs Playwright and ffmpeg, takes under a minute, makes its own test video and uses a fake AI, so it costs nothing. Add a folder as the first argument to get screenshots.

@@ -54,3 +54,7 @@ They are connected in one marked place near the top of `js/app.js`.
 ## Tests
 
 With [Node.js](https://nodejs.org) 22 or newer, run `npm test`. There is nothing to install.
+
+## Also here: the Glasses Emulator
+
+The [emulator](emulator/README.md) runs smart-glasses apps on a video, on your computer.

@@ -42,6 +42,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+  // The glasses emulator is a separate app in the same website.
+  if (request.url.startsWith(`${self.registration.scope}emulator/`)) return;
   event.respondWith(respond(event, request));
 });
 
