@@ -217,4 +217,18 @@ module.exports = {
     await t.press('long'); await t.until(t.spoken, 'Could you face me');
     await t.say('Tomorrow'); await t.until(t.screen, 'Heard: Tomorrow | I heard "Tomorrow"');
   },
+
+  async 'number-lock'(t, { calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Numbers will stay here');
+    await t.say('The train leaves from platform 4 at 9:15.\nOne of us should buy water\nIt is windy today\nI like this station');
+    await t.until(t.screen, 'Display: platform 4 | at 9:15 | I like this station'); // still there three lines later
+    await t.shot('app-number-lock-train');
+    await t.say('That costs $12.50, or 20 percent less\nWe sit in room B12 for thirty minutes');
+    await t.until(t.screen, 'Display: room B12 | for thirty minutes | costs $12.50 | 1 of 6');
+    await t.press('single'); await t.press('single'); await t.until(t.screen, 'for thirty minutes | costs $12.50 | or 20 percent | 3 of 6');
+    await t.press('double'); await t.until(t.screen, 'for thirty minutes | or 20 percent | platform 4 | 3 of 5');
+    await t.say('Platform 4, I said'); await t.until(t.screen, 'Display: Platform 4 | room B12 | for thirty minutes | 1 of 5'); // no double entry
+    await t.press('long'); await t.until(t.screen, 'Numbers will stay here');
+    await t.press('double'); await t.press('single'); await t.until(t.screen, 'Numbers will stay here');
+  },
 };

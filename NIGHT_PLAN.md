@@ -89,7 +89,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: instead of "what?", it speaks a question that repeats what you did catch.
   - You see: the sentence it will say. Buttons: press = say it, double = another wording, hold = "please face me".
   - Video: any conversation. Test: after "we meet at the station" the spoken sentence contains "the station".
-- [ ] **15. Number Lock** (`number-lock`)
+- [x] **15. Number Lock** (`number-lock`)
   - Complaint: text is gone before you can use it. [Engadget](https://www.engadget.com/2268183/new-york-times-cooking-is-coming-to-metas-ai-and-display-glasses/)
   - Solves it: times, prices, platforms and other numbers stay while the talk moves on.
   - You see: up to three numbers, each with its words. Buttons: press = next, double = drop this one, hold = clear.
