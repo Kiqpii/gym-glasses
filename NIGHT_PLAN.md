@@ -74,7 +74,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: like an eye chart: finds which part of the display you see well and the smallest size you can read.
   - You see: a test word in different places and sizes, then your result. Buttons: press = I can read it, double = I cannot, hold = start again.
   - Video: none needed. Test: refusing two places leaves the other three as the result, still there after a restart.
-- [ ] **12. Word for Word** (`word-for-word`) - **AI**
+- [x] **12. Word for Word** (`word-for-word`) - **AI**
   - Complaint: summaries instead of the text. [AppleVis](https://www.applevis.com/forum/assistive-technology/my-thoughts-meta-seleste-glasses)
   - Solves it: asks for the exact words, shows them in pages and marks unreadable words as [?]. Envision reads full pages too; the open gaps are the difference.
   - You see: page 1/3 and the number of gaps. Buttons: press = read, then next page; double = page back; hold = new text.

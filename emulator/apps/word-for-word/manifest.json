@@ -1,0 +1,7 @@
+{
+  "name": "Word for Word",
+  "description": "Reads text exactly instead of summing it up, and marks words it cannot read as [?]. Press: read (one AI question), then next page. Double press: page back. Hold: ready for a new text. Up to 300 words. The AI can still misread. Do not use it for medicine or allergy labels.",
+  "solves": "you get a summary instead of the text",
+  "source": "https://www.applevis.com/forum/assistive-technology/my-thoughts-meta-seleste-glasses",
+  "ai": true
+}

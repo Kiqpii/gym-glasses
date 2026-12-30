@@ -165,4 +165,27 @@ module.exports = {
     for (let i = 0; i < 7; i += 1) await answer('single');
     await answer('double'); await t.until(t.screen, 'middle, top, bottom, left, right | Smallest text: 24');
   },
+
+  async 'word-for-word'(t, { assert, fakeAi, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Look at a text');
+    const questions = await fakeAi();
+    const text = 'Museum open daily from 10 to 18, closed on Mondays.\nThe [?] garden stays open until sunset. Dogs must be kept on a lead at all [?] times, and picnics are only allowed near the lake.';
+    questions.answers = ['NO TEXT.', text];
+    await t.press('single'); await t.until(t.screen, 'No text found');
+    await t.press('single'); await t.until(t.screen, 'Page 1/');
+    await t.shot('app-word-for-word-page');
+    assert(questions[1].messages[0].content[1].text.includes('word for word'));
+    const read = [];
+    for (let page = 1; ; page += 1) {
+      const [, words, count, gaps] = /^Display: (.*) \| Page \d+\/(\d+) \| (.*)$/.exec(await t.until(t.screen, `Page ${page}/`));
+      read.push(words); assert.equal(gaps, '2 words unclear');
+      if (page === Number(count)) break;
+      await t.press('single');
+    }
+    assert(read.length >= 3); assert.equal(read.join(' '), text.replace('\n', ' ')); // not a word lost
+    await t.press('single'); await t.until(t.screen, 'End of the text');
+    await t.press('double'); await t.until(t.screen, `Page ${read.length - 1}/`);
+    assert.equal(questions.length, 2); // turning pages is free
+    await t.press('long'); await t.until(t.screen, 'Look at a text');
+  },
 };
