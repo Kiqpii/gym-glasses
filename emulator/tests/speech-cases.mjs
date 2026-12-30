@@ -1,0 +1,96 @@
+// Ten messy, realistic things people say for each speech app, with what the app
+// should make of them. Written before the apps were improved. Do not change an
+// expectation to make an app pass.
+export const CASES = {
+  // steps: the exact list of steps
+  'told-me': [
+    { say: ['Go down the hall, take the second left, knock on the blue door'], steps: ['Go down the hall', 'Take the second left', 'Knock on the blue door'] },
+    { say: ['add salt, pepper and oil, then stir it for a minute'], steps: ['Add salt, pepper and oil', 'Stir it for a minute'] },
+    { say: ["um okay so first you uh turn off the water, and then you've got to unscrew the cap"], steps: ['Turn off the water', 'Unscrew the cap'] },
+    { say: ['Take the number 9 bus to the station, get off at the last stop and then call me.'], steps: ['Take the number 9 bus to the station', 'Get off at the last stop', 'Call me'] },
+    { say: ['Buy milk, eggs, bread and two lemons.'], steps: ['Buy milk, eggs, bread and two lemons'] },
+    { say: ['Before you open the door, press the green button.'], steps: ['Before you open the door, press the green button'] },
+    { say: ['Preheat the oven to 180 degrees.', 'Chop the onion, the carrot and the celery, put everything in the pan.', "After that, let it cook for twenty minutes, okay?"], steps: ['Preheat the oven to 180 degrees', 'Chop the onion, the carrot and the celery', 'Put everything in the pan', 'Let it cook for twenty minutes'] },
+    { say: ['Go straight on, past the church, until you see a small bakery, then turn right.'], steps: ['Go straight on, past the church, until you see a small bakery', 'Turn right'] },
+    { say: ['Fill in the form and sign it, bring it to desk 4, and wait there.'], steps: ['Fill in the form and sign it', 'Bring it to desk 4', 'Wait there'] },
+    { say: ['If the light is red, wait. Next, hold the button, count to ten, let go.'], steps: ['If the light is red, wait', 'Hold the button', 'Count to ten', 'Let go'] },
+  ],
+  // keeps: every kept number, newest first. Each must contain the text given.
+  'number-lock': [
+    { say: ['My number is 0 6 1 2 3 4 5 6 7 8.'], keeps: ['0 6 1 2 3 4 5 6 7 8'] },
+    { say: ['Call me on +33 6 12 34 56 78 after 6.'], keeps: ['+33 6 12 34 56 78', 'after 6'] },
+    { say: ["it's uh five five five, zero one nine nine"], keeps: ['five five five zero one nine nine'] },
+    { say: ['Your booking code is 482 913 and the train leaves at 9:15 from platform 4.'], keeps: ['482 913', 'at 9:15', 'platform 4'] },
+    { say: ['The population is 1,250,000, more or less.'], keeps: ['1,250,000'] },
+    { say: ['One of them told me that no one was there.'], keeps: [] },
+    { say: ['That will be twelve fifty, please.'], keeps: ['twelve fifty'] },
+    { say: ['Take twenty-five milliliters, not thirty.'], keeps: ['twenty-five milliliters', 'thirty'] },
+    { say: ['Room two hundred and four, second floor.'], keeps: ['Room two hundred and four', 'second floor'] },
+    { say: ['The code is 4 7 1 1 star.', "We meet at half past seven, I'll text you."], keeps: ['half past seven', '4 7 1 1'] },
+  ],
+  // asks: which part is missing (start, end, or none: check the whole). quotes: what it repeats.
+  'say-again': [
+    { say: ['We will meet at the'], asks: 'end', quotes: 'meet at the' },
+    { say: ['Can you pass me the...'], asks: 'end', quotes: 'pass me the' },
+    { say: ['...on the table next to the door.'], asks: 'start', quotes: 'to the door' },
+    { say: ['The train leaves at quarter past'], asks: 'end', quotes: 'at quarter past' },
+    { say: ['I told her that I would'], asks: 'end', quotes: 'that I would' },
+    { say: ['You need to take the pink one twice a day.'], asks: 'none', quotes: 'You need to take the pink one twice a day' },
+    { say: ['Turn left after the bridge and'], asks: 'end', quotes: 'the bridge and' },
+    { say: ['and then your sister called about the party.'], asks: 'start', quotes: 'about the party' },
+    { say: ['Did you see my—'], asks: 'end', quotes: 'you see my' },
+    { say: ['um the shop closes at, uh'], asks: 'end', quotes: 'shop closes at' },
+  ],
+  // spoken: the exact words the glasses say
+  'say-it-right': [
+    { say: ['Flight 5/6 leaves from gate 12.'], spoken: 'Flight 5 slash 6 leaves from gate 12.' },
+    { say: ['add 5/6 cup of sugar'], spoken: 'add five sixths of a cup of sugar' },
+    { say: ['We meet on 1/2 at the office.'], spoken: 'We meet on 1 slash 2 at the office.' },
+    { say: ['Mix in 1/2 of the flour, then 2 1/2 tbsp. of oil'], spoken: 'Mix in one half of the flour, then two and a half tablespoons of oil' },
+    { say: ['Simmer for 10–15 mins at 90°'], spoken: 'Simmer for 10 to 15 minutes at 90 degrees' },
+    { say: ['chop 1/4 onion and 3/4 lb beef'], spoken: 'chop one quarter onion and three quarters of a pound beef' },
+    { say: ['Apartment 3/4, second floor'], spoken: 'Apartment 3 slash 4, second floor' },
+    { say: ['Cut it 1 1/2 inches thick'], spoken: 'Cut it one and a half inches thick' },
+    { say: ['Bake at 350F for 1 hr 20 min'], spoken: 'Bake at 350 degrees Fahrenheit for 1 hour 20 minutes' },
+    { say: ['The score was 3-2 and 5/8 people voted'], spoken: 'The score was 3 to 2 and 5 slash 8 people voted' },
+  ],
+  // open: the questions held, in order
+  'question-catcher': [
+    { say: ['so um what do you want to drink'], open: 1 },
+    { say: ["I don't know what he wants."], open: 0 },
+    { say: ['I got the tickets, do you want to come with us'], open: 1 },
+    { say: ['When I was young we had no phones.'], open: 0 },
+    { say: ['You coming tomorrow?', 'Yeah, I think so.'], open: 1 },
+    { say: ['Anna, can you pass me the bread'], open: 1 },
+    { say: ['What a lovely day.'], open: 0 },
+    { say: ["it's at eight, isn't it", 'Right, at eight.'], open: 1 },
+    { say: ['Which one is yours, the blue or the green one'], open: 1 },
+    { say: ['Is he, uh, is he coming too', 'Have a seat, please.', 'Do it like this.'], open: 1 },
+  ],
+  // large: the text in the big block at the end
+  'turn-lines': [
+    { say: ['The train is late again.', 'Mm-hmm.'], large: 'The train is late again.' },
+    { say: ['Where did you put the keys?', 'Uh...'], large: 'Where did you put the keys?' },
+    { say: ['Did you call the doctor?', 'No.'], large: 'No.' },
+    { say: ['I think we should leave at six.', 'Yeah.', 'Yeah.'], large: 'I think we should leave at six.' },
+    { say: ['   ', 'Dinner is ready.', ''], large: 'Dinner is ready.' },
+    { say: ["Well, you know, I was thinking that maybe, if the weather stays like this, we could all go down to the lake on Sunday and take the kids, and your mother too, if she wants to come along, because she said last week she never gets out."], maxWords: 22, large: 'she never gets out.' },
+    { say: ['Do you want tea?', 'press single', 'Yes please.'], large: 'Yes please.' },
+    { say: ['Shall we go?', 'Sure.', 'press single'], large: 'Shall we go?' },
+    { say: ['[Music]', 'Hello there.'], large: 'Hello there.' },
+    { say: ['Hi.', 'Hello.'], large: 'Hello.' },
+  ],
+  // shown: every line that appears, in order, when all arrive at once
+  'catch-up': [
+    { say: ['Hi.', 'How are you?', 'Come in.'], shown: ['Hi.', 'How are you?', 'Come in.'] },
+    { say: ['', 'Sit down.', '  '], shown: ['Sit down.'] },
+    { say: ['Uh...', 'We need to talk about the rent.'], shown: ['We need to talk about the rent.'] },
+    { say: ['The meeting moved to Thursday.', 'Um.', 'Bring your laptop.'], shown: ['The meeting moved to Thursday.', 'Bring your laptop.'] },
+    { say: ["So the plumber came this morning and he looked at the pipe under the sink, and he said it is not broken but he has to come back on Monday with a new part."], maxWords: 14, joined: true },
+    { say: ['Wait.', 'Wait.', 'Wait.', 'The bus is coming.'], shown: ['Wait.', 'The bus is coming.'] },
+    { say: ['[Music]', 'Welcome back everybody.'], shown: ['Welcome back everybody.'] },
+    { say: ['No.', 'Yes.', 'No.'], shown: ['No.', 'Yes.', 'No.'] },
+    { say: ['Dr. Smith is here.', "It's 3.5 miles."], shown: ['Dr. Smith is here.', "It's 3.5 miles."] },
+    { say: ['Take the red folder, not the blue one, to room twelve before lunch, and please ask Maria to sign both pages at the bottom before you leave.', 'Thanks.'], maxWords: 14, joined: true },
+  ],
+};
