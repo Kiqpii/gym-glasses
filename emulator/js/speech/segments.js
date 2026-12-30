@@ -1,0 +1,140 @@
+// Pure rules for speech: where is somebody talking, and where does a sentence
+// end. No browser and no model in here, so it can be tested on its own.
+export const RATE = 16000;
+export const VAD_FRAME = 512; // samples: 0.032 seconds
+
+const VAD = {
+  start: 0.5,      // a voice begins above this probability
+  end: 0.35,       // and ends below this one
+  minSpeech: 0.2,  // seconds; shorter is a click
+  minSilence: 0.35,
+  pad: 0.3,        // kept around the voice, so no first or last sound is cut
+};
+export const MAX_CHUNK = 28; // seconds the model hears at once
+const JOIN_GAP = 1.6;        // pauses up to this long stay inside a chunk
+
+/** Probabilities per frame -> [{ start, end }] in seconds. */
+export function speechParts(probabilities, length, options = {}) {
+  const o = { ...VAD, ...options };
+  const frame = VAD_FRAME / RATE;
+  const parts = [];
+  let start = -1;
+  let quiet = 0;
+  probabilities.forEach((p, i) => {
+    if (start < 0) {
+      if (p >= o.start) { start = i; quiet = 0; }
+      return;
+    }
+    quiet = p < o.end ? quiet + 1 : 0;
+    if (quiet * frame >= o.minSilence) {
+      parts.push([start, i - quiet + 1]);
+      start = -1;
+    }
+  });
+  if (start >= 0) parts.push([start, probabilities.length - quiet]);
+  return parts
+    .map(([a, b]) => ({ start: a * frame, end: b * frame }))
+    .filter((part) => part.end - part.start >= o.minSpeech)
+    .map(({ start: a, end: b }) => ({ start: Math.max(0, a - o.pad), end: Math.min(length, b + o.pad) }));
+}
+
+/** Joins and cuts the parts into pieces the model can hear at once. */
+export function toChunks(parts, probabilities, max = MAX_CHUNK) {
+  const chunks = [];
+  for (const part of parts) {
+    let { start } = part;
+    while (part.end - start > max) {
+      const cut = quietest(probabilities, start + max * 0.5, start + max);
+      push({ start, end: cut });
+      start = cut;
+    }
+    push({ start, end: part.end });
+  }
+  return chunks;
+
+  function push(next) {
+    const last = chunks.at(-1);
+    if (last && next.start > last.end - 1e-6 && next.start - last.end <= JOIN_GAP && next.end - last.start <= max) last.end = next.end;
+    else if (last && next.start < last.end) { // padding made them overlap
+      if (next.end - last.start <= max) last.end = next.end;
+      else chunks.push({ start: last.end, end: next.end });
+    } else chunks.push({ ...next });
+  }
+}
+
+function quietest(probabilities, from, to) {
+  const frame = VAD_FRAME / RATE;
+  let best = Math.floor(to / frame);
+  let lowest = Infinity;
+  for (let i = Math.floor(from / frame); i < Math.min(probabilities.length - 2, Math.floor(to / frame)); i += 1) {
+    const sum = probabilities[i] + probabilities[i + 1] + probabilities[i + 2];
+    if (sum <= lowest) { lowest = sum; best = i + 1; }
+  }
+  return best * frame;
+}
+
+/**
+ * Cuts a live stream into utterances. Give it one probability per frame.
+ * Returns { start, end } (in frames) when somebody stops talking.
+ */
+export function createLiveCutter({ silence = 0.5, longest = 10 } = {}) {
+  const frame = VAD_FRAME / RATE;
+  let index = 0;
+  let start = -1;
+  let quiet = 0;
+  let voiced = 0;
+  return {
+    get talking() { return start >= 0; },
+    next(p) {
+      const i = index;
+      index += 1;
+      if (start < 0) {
+        if (p < VAD.start) return null;
+        start = i;
+        quiet = 0;
+        voiced = 0;
+      }
+      if (p < VAD.end) quiet += 1; else { quiet = 0; voiced += 1; }
+      const long = (i - start) * frame >= longest;
+      // After a while, a short pause is enough: the text must not wait for ever.
+      const needed = (i - start) * frame >= longest * 0.6 ? 0.2 : silence;
+      if (quiet * frame < needed && !long) return null;
+      const part = { start, end: i - quiet + 1 };
+      const isVoice = voiced * frame >= VAD.minSpeech;
+      start = -1;
+      return isVoice ? part : null;
+    },
+  };
+}
+
+const ENDS = /[.!?\u2026\u061f\u3002]["'\u201d\u2019\u00bb)\]]*$/;
+const NOT_THE_END = /(?:^|\s)(?:mr|mrs|ms|dr|prof|st|vs|e\.g|i\.e|[a-z])\.$/i;
+const LONG_PAUSE = 1.2;  // seconds of silence that end a sentence without a full stop
+const TOO_LONG = 14;     // seconds: then a shorter pause or a comma is enough
+
+/** Words [{ text, start, end, sure }] -> sentences [{ start, end, text, words }]. */
+export function toSentences(words) {
+  const sentences = [];
+  let open = [];
+  const close = () => {
+    if (open.length) {
+      sentences.push({
+        start: open[0].start,
+        end: open.at(-1).end,
+        text: open.map((w) => w.text).join(' '),
+        words: open,
+      });
+    }
+    open = [];
+  };
+  words.forEach((word, i) => {
+    open.push(word);
+    const next = words[i + 1];
+    const pause = next ? next.start - word.end : Infinity;
+    const length = word.end - open[0].start;
+    const fullStop = ENDS.test(word.text) && !(NOT_THE_END.test(word.text) && pause < 0.5);
+    if (fullStop || pause >= LONG_PAUSE || (length > TOO_LONG && (pause > 0.35 || /[,;:]$/.test(word.text)))) close();
+  });
+  close();
+  return sentences;
+}

@@ -70,6 +70,7 @@ async function open(browser, name) {
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   await page.goto(`http://localhost:${server.address().port}/gym-glasses/emulator/`);
+  await page.waitForSelector('html[data-ready]', { state: 'attached' }); // the first visit can load twice
   const t = {
     page,
     problems,

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- The browser itself blocks this page from sending anything anywhere except the AI service. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<!-- The browser itself blocks this page from contacting anything except the AI service, and Hugging Face for the speech model. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' blob: https://api.anthropic.com https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
 <title>Glasses Emulator</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
@@ -62,6 +62,31 @@
       <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
       <span id="script-info" class="soft" role="status"></span>
     </div>
+
+    <section id="speech-panel" aria-label="Speech in the video">
+      <div class="row wrap">
+        <span class="label">Speech</span>
+        <select id="speech-mode" aria-label="How speech becomes text">
+          <option value="accurate">Accurate: before playing</option>
+          <option value="small">Live: small model, English</option>
+          <option value="live">Live: accurate model</option>
+          <option value="off">Off</option>
+        </select>
+        <select id="speech-language" aria-label="Language of the speech"><option value="">Any language</option></select>
+        <button id="speech-go" class="btn btn-small btn-main" hidden></button>
+        <button id="speech-again" class="btn btn-small" hidden>Transcribe again</button>
+        <button id="speech-cancel" class="btn btn-small" hidden>Cancel</button>
+      </div>
+      <progress id="speech-bar" max="1" value="0" hidden></progress>
+      <p id="speech-state" class="soft" role="status"></p>
+      <p id="speech-only" class="soft" hidden></p>
+      <ol id="transcript" tabindex="0" aria-label="Transcript" hidden></ol>
+      <div id="transcript-tools" class="row wrap" hidden>
+        <button id="export-text" class="btn btn-small">Save as text</button>
+        <button id="export-subtitles" class="btn btn-small">Save as subtitles</button>
+        <span class="soft"><mark>Marked words</mark> are uncertain.</span>
+      </div>
+    </section>
 
     <div id="speech-in">
       <label class="label" for="heard">Someone says</label>
@@ -152,10 +177,13 @@
     <label>AI model <select id="model"></select></label>
     <p>AI questions so far: <strong id="usage-detail"></strong></p>
     <label class="check"><input id="round" type="checkbox"> Round display, like the real Halo</label>
+    <label class="check"><input id="speech-graphics" type="checkbox" checked> Use the graphics card for speech. Turn this off if the text is nonsense.</label>
     <div class="row wrap">
       <button type="button" id="reset-place" class="btn">Reset display position</button>
       <button type="button" id="reset-usage" class="btn">Reset AI counter</button>
       <button type="button" id="clear-storage" class="btn">Clear saved app data</button>
+      <button type="button" id="clear-transcripts" class="btn">Delete transcripts</button>
+      <button type="button" id="delete-model" class="btn">Delete speech model</button>
       <button type="button" id="forget-key" class="btn">Delete my key</button>
     </div>
     <div class="row end">

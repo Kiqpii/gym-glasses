@@ -58,6 +58,21 @@ textarea { display: block; resize: vertical; }
 #record-presses[aria-pressed=true] { background: #c62828; color: #fff; }
 #speech-in { margin-top: 10px; }
 #speech-in .row { margin-top: 4px; }
+#speech-panel { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--control); }
+#speech-panel select { width: auto; min-height: 32px; padding: 3px 8px; }
+#speech-panel p { margin: 6px 0; font-variant-numeric: tabular-nums; }
+#speech-panel p.is-bad { color: var(--bad); }
+#speech-bar { width: 100%; height: 8px; accent-color: var(--accent); }
+#transcript { position: relative; max-height: 220px; margin: 8px 0; padding: 6px; overflow: auto; list-style: none; border-radius: 9px; background: var(--panel); }
+#transcript li { display: flex; align-items: baseline; gap: 8px; padding: 3px 6px; border-radius: 6px; }
+#transcript li.is-now { background: var(--control); }
+#transcript .said { flex: 1; overflow-wrap: anywhere; }
+#transcript input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); }
+#transcript button { padding: 2px 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+#transcript .time { color: var(--accent); font-variant-numeric: tabular-nums; }
+#transcript .edit, #transcript .delay { color: var(--soft); font-size: 13px; white-space: nowrap; }
+#transcript button:hover { background: var(--control); }
+mark { padding: 0 2px; border-radius: 3px; background: none; color: inherit; text-decoration: underline dotted var(--bad) 2px; text-underline-offset: 3px; }
 #paste summary { padding: 6px 0; cursor: pointer; }
 #code { margin-bottom: 8px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 

@@ -2,5 +2,9 @@
   "name": "Question Catcher",
   "description": "Lets normal talk pass and holds every question until you have answered it. Press: answered. Double press: bring the last one back. Hold: clear all. It works for English and cannot know who a question is for.",
   "solves": "in a group you lose what was asked",
-  "source": "https://forum.hearingtracker.com/t/what-are-the-best-caption-reading-glasses/104215"
+  "source": "https://forum.hearingtracker.com/t/what-are-the-best-caption-reading-glasses/104215",
+  "speech": true,
+  "languages": [
+    "en"
+  ]
 }

@@ -6,6 +6,12 @@ import { createRecorder } from './recorder.js';
 import { createAi, MODELS } from './ai.js';
 import { createAppHost } from './app-host.js';
 import { detectObjects } from './detector.js';
+import { createSpeech } from './speech/index.js';
+import { deleteModels } from './speech/engine.js';
+import { deleteAllTranscripts } from './speech/library.js';
+import { prepareWebsite } from './offline.js';
+
+await prepareWebsite();
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -131,6 +137,7 @@ const host = createAppHost({
   },
 
   onStop() {
+    speech.appStopped();
     streaming = false;
     frameBusy = false;
     stopAudio?.();
@@ -142,7 +149,10 @@ const host = createAppHost({
     $('display').setAttribute('aria-label', 'Display: empty');
   },
 
-  onStarted: () => beginReplay(),
+  onStarted() {
+    speech.appReady();
+    beginReplay();
+  },
 
   onCrash(message, line) {
     const file = prefs.app === PASTED ? 'pasted code' : 'app.js';
@@ -165,6 +175,29 @@ async function startAudio(run) {
 
 // ---- Apps ----
 const apps = new Map();
+
+const speech = createSpeech({
+  video,
+  sound,
+  say,
+  deliver(text) {
+    if (!host.running) return;
+    say(`Heard: ${text}`);
+    host.emit('speech.text', text);
+  },
+  getApp() {
+    if (prefs.app === PASTED) return { speech: /\bspeech\b/.test(pastedCode()) };
+    return apps.get(prefs.app) ?? {};
+  },
+  hold() { video.pause(); enablePlayer(false); },
+  /** After transcribing, the video starts again so that the app hears all of it. */
+  release(restart) {
+    if ($('stage').hidden) return;
+    enablePlayer(true);
+    if (restart) { video.currentTime = 0; resetForJump(); }
+    video.play().catch(() => {});
+  },
+});
 
 function appState(text, bad = false) {
   $('app-state').textContent = text;
@@ -213,6 +246,7 @@ $('run-code').addEventListener('click', () => {
   prefs.app = PASTED;
   savePrefs();
   startApp();
+  speech.appChanged();
 });
 
 function stopApp() {
@@ -231,13 +265,14 @@ function startApp(reason) {
   if (source) $('app-source').href = source;
   appState('Running');
   say(`${name} started${reason ? ` (${reason})` : ''}.`);
+  speech.jumped(video.currentTime);
   // The number makes the browser fetch the newest version of the app.
   host.start(prefs.app === PASTED
     ? { code: pastedCode() }
     : { url: new URL(`${prefs.app}/app.js?v=${Date.now()}`, APPS_FOLDER).href });
 }
 
-$('app').addEventListener('change', () => { prefs.app = $('app').value; savePrefs(); startApp(); });
+$('app').addEventListener('change', () => { prefs.app = $('app').value; savePrefs(); startApp(); speech.appChanged(); });
 $('restart-app').addEventListener('click', () => startApp('restarted'));
 
 // ---- Clean reset when the video jumps ----
@@ -265,6 +300,7 @@ let webcam = null;
 function closeSource() {
   recorder.stop();
   stopReplay('another video was opened');
+  speech.closed();
   endRecordingPresses();
   stopApp();
   camera.reset();
@@ -287,7 +323,7 @@ function waitFor(...events) {
 }
 
 let loadNumber = 0;
-async function openSource(attach, failure) {
+async function openSource(attach, failure, file = null) {
   const mine = ++loadNumber;
   notice('');
   sound.unlock().catch(() => {});
@@ -325,7 +361,8 @@ async function openSource(attach, failure) {
   enablePlayer(true);
   layout();
   startApp('new video');
-  video.play().catch(() => {});
+  const wait = await speech.opened({ file, webcam: Boolean(webcam) });
+  if (mine === loadNumber && !wait) video.play().catch(() => {});
 }
 
 function enablePlayer(on) {
@@ -340,7 +377,7 @@ function openFile(file) {
   openSource(() => {
     fileUrl = URL.createObjectURL(file);
     video.src = fileUrl;
-  }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`);
+  }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`, file);
 }
 
 $('file').addEventListener('change', () => {
@@ -373,6 +410,9 @@ document.addEventListener('drop', (e) => {
   const [file] = e.dataTransfer.files;
   if (file) openFile(file);
 });
+
+$('clear-transcripts').addEventListener('click', async () => { await deleteAllTranscripts(); say('Saved transcripts were deleted from this browser.'); });
+$('delete-model').addEventListener('click', async () => { await deleteModels(); say('The speech model was deleted from this browser.'); });
 
 function togglePlay() {
   if ($('play').disabled) return;
@@ -725,6 +765,7 @@ place();
 try {
   await loadApps();
   startApp();
+  document.documentElement.dataset.ready = 'yes';
 } catch (error) {
   log('error', error.message);
   notice(`The list of apps could not be loaded: ${error.message}`);
