@@ -109,7 +109,7 @@ Problems and links come from `RESEARCH.md`. A box is ticked only after a test pa
   - Solves it: counts how long the display was lit, then switches it off for a while. General comfort, not medical advice. A 20-20-20 research prototype exists (Tiger, 2019); this one counts lit time only.
   - You see: lit time, then an empty display. Buttons: press = display on or off, double = change the limit, hold = reset.
   - Video: any. Test: with a short limit the display goes empty by itself and returns; time off is not counted.
-- [ ] **19. Told Me** (`told-me`)
+- [x] **19. Told Me** (`told-me`)
   - Complaint: long instructions are hard to remember. [ACM study](https://dl.acm.org/doi/10.1145/3797867.3829018)
   - Solves it: cuts spoken directions into steps that stay until you press.
   - You see: "Step 2 of 4" and the step. Buttons: press = done, double = back, hold = forget.

@@ -282,4 +282,18 @@ module.exports = {
     await t.until(t.screen, '0:00 | Rest after 10 s | 1 rest', 5000);
     await t.press('long'); await t.until(t.screen, '0 rests');
   },
+
+  async 'told-me'(t, { calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Tell me what to do');
+    await t.say('First turn off the water, then open the blue valve, after that wait five minutes and finally close the lid and the door.');
+    await t.until(t.screen, 'Step 1 of 4 | Turn off the water');
+    await t.press('single'); await t.until(t.screen, 'Step 2 of 4 | Open the blue valve'); await t.shot('app-told-me-step');
+    await t.press('single'); await t.until(t.screen, 'Step 3 of 4 | Wait five minutes');
+    await t.page.click('#restart-app'); await t.until(t.log, '(restarted)'); await t.until(t.screen, 'Step 3 of 4 | Wait five minutes');
+    await t.press('double'); await t.until(t.screen, 'Step 2 of 4'); await t.press('single');
+    await t.say('You need to call Sam. Next, lock up'); await t.until(t.screen, 'Step 3 of 6');
+    for (const step of ['Close the lid and the door', 'Call Sam', 'Lock up', 'All done']) { await t.press('single'); await t.until(t.screen, step); }
+    await t.press('long'); await t.until(t.screen, 'Tell me');
+    await t.say('Water the plants'); await t.until(t.screen, 'Step 1 of 1 | Water the plants');
+  },
 };
