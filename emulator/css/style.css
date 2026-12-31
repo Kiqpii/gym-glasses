@@ -143,12 +143,12 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: 
 #record.is-on .unseen { position: static; width: auto; height: auto; clip-path: none; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 #buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-#buttons button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 8px; min-height: 72px; padding: 10px 20px; border-radius: 26px; background: var(--panel); text-align: left; transition: background .12s; }
+#buttons button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 8px; min-height: 72px; padding: 10px 20px; border-radius: 26px; background: var(--panel); text-align: left; }
 #buttons button:hover { background: var(--control); }
 #buttons strong { grid-area: 1 / 1; font-size: 18px; line-height: 1.25; }
 #buttons span { grid-area: 2 / 1; color: var(--soft); font-size: 15px; line-height: 1.25; }
 #buttons kbd { grid-area: 1 / 2 / 3; align-self: center; }
-#buttons button.is-pressed { background: var(--accent); color: var(--on-accent); transition: none; }
+#buttons button.is-pressed { background: var(--accent); color: var(--on-accent); }
 #buttons .is-pressed span { color: inherit; }
 #buttons .is-pressed kbd { background: rgb(27 13 5 / .16); }
 
