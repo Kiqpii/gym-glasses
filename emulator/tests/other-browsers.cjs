@@ -9,7 +9,7 @@ const { spawn, execFileSync } = require('child_process');
 
 const [name, SHOTS] = process.argv.slice(2);
 const ROOT = path.join(__dirname, '../..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 const server = http.createServer((req, res) => {
@@ -73,21 +73,28 @@ async function withSafari() {
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
   const run = (script) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${script} })()`, args: [] });
-  let taps = 0;
-  /** A finger: the simulator ignores the clicks of a mouse. */
+  /** A finger: the simulator ignores the clicks of a mouse, and can miss by the height of a bar. So measure, and correct. */
+  const off = [0, 0];
   async function tap(selector) {
-    const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
-      e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
-      const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
-      window.lastTap = 'nothing'; document.addEventListener('click', (c) => { window.lastTap = c.target.id || c.target.tagName; }, { once: true, capture: true });
-      return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
-    if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
-    const finger = (type, more = {}) => ({ type, button: 0, ...more });
-    await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
-      finger('pointerMove', { x, y, duration: 0, origin: 'viewport' }), finger('pointerDown'), { type: 'pause', duration: 80 }, finger('pointerUp'),
-    ] }] });
-    await wait(600);
-    if ((taps += 1) <= 3) console.log(`      tapped ${selector} at ${x},${y}; the page felt: ${await run('return window.lastTap')}`);
+    for (let i = 0; i < 4; i += 1) {
+      const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
+        e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 400));
+        const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
+        window.felt = null; window.clicked = false; document.addEventListener('touchstart', (t) => { window.felt = [t.touches[0].clientX, t.touches[0].clientY]; }, { once: true, capture: true });
+        e.addEventListener('click', () => { window.clicked = true; }, { once: true, capture: true });
+        return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
+      if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
+      const finger = (type, more = {}) => ({ type, button: 0, ...more });
+      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
+        finger('pointerMove', { x: x + off[0], y: y + off[1], duration: 0, origin: 'viewport' }), finger('pointerDown'), finger('pointerUp'),
+      ] }] });
+      await wait(700);
+      const [felt, clicked] = await run('return [window.felt, window.clicked]');
+      if (clicked) return;
+      console.log(`      tapped ${selector} at ${x},${y} plus ${off}; felt at ${felt}`);
+      if (felt) { off[0] += Math.round(x - felt[0]); off[1] += Math.round(y - felt[1]); }
+    }
+    throw new Error(`${selector} did not feel the taps`);
   }
   return {
     errors: [],
@@ -123,8 +130,9 @@ async function withSafari() {
   const app = async (id) => { await b.click('#browse'); await b.click(`[data-app="${id}"]`); };
   /** Opens a clip as if it were the user's own file. */
   const own = async (clip) => {
-    await b.run(`const r = await fetch('test-videos/clips/${clip}.webm'); const d = new DataTransfer();
-      d.items.add(new File([await r.blob()], 'own.webm', { type: 'video/webm' }));
+    await b.run(`const type = document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"') ? 'webm' : 'mp4';
+      const r = await fetch('test-videos/clips/${clip}.' + type); const d = new DataTransfer();
+      d.items.add(new File([await r.blob()], 'own.' + type, { type: 'video/' + type }));
       const f = document.getElementById('file'); f.files = d.files; f.dispatchEvent(new Event('change')); return true;`);
     await until(source, 'file');
   };
@@ -143,18 +151,6 @@ async function withSafari() {
     await until(() => b.run("return document.documentElement.dataset.ready ?? ''"), 'yes', 30);
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
-  const snap = (label) => { const { execSync } = require('child_process'); execSync('xcrun simctl io booted screenshot --type=jpeg /tmp/s.jpg && sips -Z 700 -s formatOptions 45 /tmp/s.jpg', { stdio: 'ignore' }); console.log(`PIC ${label} ${fs.readFileSync('/tmp/s.jpg').toString('base64')}`); };
-  if (name === 'iphone') {
-    snap('start');
-    console.log('ok    DIAG ' + await b.run(`const out = {}; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (const wired of [false, true]) { const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.src = 'test-videos/clips/told-me-a.webm'; document.body.append(v);
-        let ctx; if (wired) { ctx = new AudioContext(); ctx.createMediaElementSource(v).connect(ctx.destination); }
-        let said = 'waiting'; v.play().then(() => { said = 'playing'; }, (e) => { said = e.name; }); await sleep(5000);
-        out[wired ? 'wired' : 'plain'] = [said, v.readyState, v.networkState, v.currentTime, v.error?.message, ctx?.state].join(' '); v.remove(); }
-      const b = await (await fetch('test-videos/clips/told-me-a.webm')).blob(); const w = document.createElement('video'); w.playsInline = true; w.muted = true; w.src = URL.createObjectURL(b); document.body.append(w); let said = 'waiting'; w.play().then(() => { said = 'playing'; }, (e) => { said = e.name; }); await sleep(5000); out.blob = [said, w.readyState, w.currentTime, w.error?.message].join(' '); w.remove();
-      out.webm = document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"'); out.size = [innerWidth, innerHeight, visualViewport.scale]; return JSON.stringify(out);`));
-    await b.click('#start-demo').catch(() => {}); snap('after');
-  }
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
   // Most virtual Macs at GitHub have broken graphics: there not even a red square can be
   // drawn. The page then says so, and the steps that need camera pictures prove nothing.

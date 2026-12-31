@@ -6,7 +6,7 @@
 <!-- The browser itself blocks this page from contacting anything except the AI service, and Hugging Face for the speech model. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' blob: https://api.anthropic.com https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
 <title>Glasses Emulator</title>
-<meta name="description" content="Try smart glasses apps on any video, in your browser. 24 apps with one-click demos. Your videos stay on your computer.">
+<meta name="description" content="Try smart glasses apps on any video, in your browser. 24 apps with one-click demos. Your videos stay on your device.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -64,7 +64,7 @@
             <label class="btn" for="file">Use my own video</label>
             <button id="start-webcam" class="btn">Use my webcam</button>
           </div>
-          <p class="soft">Your videos stay on your computer.</p>
+          <p class="soft">Your videos stay on your device.</p>
         </div>
         <img id="poster" src="img/welcome.webp" alt="An example: a woman on a street gives directions, and the glasses show “Turn left at the bakery”." width="1280" height="720">
       </div>

@@ -15,3 +15,4 @@ node_modules/
 
 # Except the drawn test clips, which are made by code in this repository
 !emulator/test-videos/clips/*.webm
+!emulator/test-videos/clips/*.mp4

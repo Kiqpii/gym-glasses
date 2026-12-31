@@ -712,6 +712,13 @@ const groups = {
       await t.until(() => other.getAttribute('#display', 'aria-label'), 'Step 1 of', 30000);
       assert.equal(await other.evaluate(() => document.getElementById('video').muted), false); await other.close();
     });
+    await check('a browser without WebM gets the demos as MP4', async () => {
+      const other = await page.context().newPage();
+      await other.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = (type) => (type.includes('webm') ? '' : 'probably'); });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      const [request] = await Promise.all([other.waitForRequest(/clips\/.*\.(webm|mp4)$/), other.click('#start-demo')]);
+      assert(request.url().endsWith('.mp4'), request.url()); await other.close();
+    });
     await check('a browser that blocks saved data gets an explanation', async () => {
       const other = await page.context().newPage();
       await other.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
@@ -732,6 +739,8 @@ const groups = {
       for (const { id, seconds, checks } of clips) {
         const { size } = fs.statSync(path.join(folder, `${id}.webm`));
         assert(size < 3e6 && size > 1e5, `${id} ${size}`);
+        const mp4 = fs.statSync(path.join(folder, `${id}.mp4`)).size; // for iPhones without WebM
+        assert(mp4 < 6e6 && mp4 > 1e5, `${id}.mp4 ${mp4}`);
         assert(seconds >= 20 && seconds <= 40 && checks.length, id);
       }
       await page.click('#tab-tests');
