@@ -1,5 +1,6 @@
 // Records the video with the glasses display on top.
 import { DISPLAY_SIZE } from './display.js';
+import { drawOn } from './canvas.js';
 
 const MAX_SIDE = 1920;
 const TYPES = [
@@ -17,7 +18,7 @@ export function createRecorder({ video, display, getPlace, getShade, getAudioTra
     const canvas = document.createElement('canvas');
     canvas.width = Math.round((video.videoWidth * scale) / 2) * 2; // MP4 needs even sizes
     canvas.height = Math.round((video.videoHeight * scale) / 2) * 2;
-    const ctx = canvas.getContext('2d');
+    const ctx = drawOn(canvas);
 
     function draw() {
       ctx.globalCompositeOperation = 'source-over';

@@ -672,6 +672,26 @@ const groups = {
       await t.load(); await page.click('#full'); await t.until(() => page.evaluate(() => document.fullscreenElement?.id ?? ''), 'view');
       await page.keyboard.press('f'); await page.waitForFunction(() => !document.fullscreenElement);
     });
+    await check('where the graphics card cannot draw, the processor does', async () => {
+      const other = await page.context().newPage();
+      // As Safari does on a virtual Mac: such a canvas stays empty, and reading it fails.
+      await other.addInitScript(() => {
+        for (const type of [HTMLCanvasElement, OffscreenCanvas]) {
+          const original = type.prototype.getContext;
+          type.prototype.getContext = function getContext(kind, options) {
+            const context = original.call(this, kind, options);
+            if (kind === '2d' && !options?.willReadFrequently) {
+              context.drawImage = () => {}; context.fillRect = () => {}; context.fillText = () => {};
+              context.getImageData = () => { throw new DOMException('broken', 'InvalidStateError'); };
+            }
+            return context;
+          };
+        }
+      });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      await other.click('#browse'); await other.click('[data-app="object-labels"]');
+      await t.until(() => other.getAttribute('#display', 'aria-label'), 'laptop', 30000); await other.close();
+    });
     await check('a browser that blocks saved data gets an explanation', async () => {
       const other = await page.context().newPage();
       await other.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });

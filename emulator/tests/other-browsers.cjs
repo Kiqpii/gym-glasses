@@ -59,7 +59,7 @@ async function withSafari() {
     if (value?.error) throw new Error(`${value.error}: ${value.message}`);
     return value;
   };
-  await wait(2000);
+  for (let i = 0; i < 60; i += 1) { await wait(1000); if (await fetch('http://localhost:4567/status').catch(() => null)) break; }
   const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: name === 'iphone'
     ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...device }
     : { browserName: 'safari' } } });

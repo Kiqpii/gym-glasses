@@ -1,5 +1,6 @@
 // Draws what the app asked for on the 256x256 display. Black is transparent.
 import { eachDot, pixelText } from './pixel-font.js';
+import { drawOn } from './canvas.js';
 
 export const DISPLAY_SIZE = 256;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -10,7 +11,7 @@ const LINE = 1.2;
 export function createDisplay(canvas) {
   canvas.width = DISPLAY_SIZE;
   canvas.height = DISPLAY_SIZE;
-  const ctx = canvas.getContext('2d');
+  const ctx = drawOn(canvas);
   let shapes = [];
   let round = true;
   let pixel = false;

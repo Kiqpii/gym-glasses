@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [safari]
+        browser: [safari, iphone]
         try: [1]
         include:
           - { browser: safari, try: 2 }

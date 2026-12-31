@@ -1,5 +1,6 @@
 // Connects the page, the video and the running app.
 import { createDisplay } from './display.js';
+import { slowDrawing } from './canvas.js';
 import { createCamera } from './camera.js';
 import { createSound, MIC_RATE } from './sound.js';
 import { createRecorder } from './recorder.js';
@@ -966,6 +967,7 @@ function applyRound() {
 }
 
 // ---- Start ----
+if (slowDrawing) say('The graphics card cannot draw here. The processor does it, which is slower.');
 const NEED_APPS = ['browse', 'start-demo', 'watch-demo', 'restart-app', 'run-code']; // disabled in index.html until then
 applyRound();
 showUsage(ai.usage());

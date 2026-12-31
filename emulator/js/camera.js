@@ -1,5 +1,7 @@
 // The simulated glasses camera: takes pictures from the video at the chosen
 // size and speed, and delivers them late if a delay is set.
+import { drawOn } from './canvas.js';
+
 const MAX_WAITING = 60;
 
 export function createCamera(video, preview, onPicture) {
@@ -8,7 +10,7 @@ export function createCamera(video, preview, onPicture) {
   let current = null;
   let lastTaken = -Infinity;
   let canvas = null;
-  const screen = preview.getContext('2d');
+  const screen = drawOn(preview);
 
   function take(now) {
     const { videoWidth: vw, videoHeight: vh } = video;
@@ -19,7 +21,7 @@ export function createCamera(video, preview, onPicture) {
     const scale = Math.max(width / vw, height / vh);
     const sw = width / scale;
     const sh = height / scale;
-    canvas.getContext('2d').drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, width, height);
+    drawOn(canvas).drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, width, height);
     waiting.push({
       bitmap: canvas.transferToImageBitmap(),
       time: video.currentTime,
