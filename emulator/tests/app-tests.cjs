@@ -181,7 +181,8 @@ module.exports = {
 
   async 'still-saver'(t, { assert, wait, video }) {
     const percent = async () => { await t.until(t.screen, 'Skipped'); await wait(2500); return Number(/(\d+)%/.exec(await t.screen())[1]); };
-    await t.load(await video('testsrc2=s=640x480:r=10:d=8,hue=b=if(gte(mod(n\\,2)\\,1)\\,5\\,-3)', 'anullsrc=d=8'));
+    // Changes 30 times a second. At 10, as fast as the camera, the camera could see each picture twice.
+    await t.load(await video('testsrc2=s=640x480:r=30:d=8,hue=b=mod(n*3\\,8)-3', 'anullsrc=d=8'));
     const busy = await percent(); assert(busy < 50, `changing picture: ${busy}%`);
     await t.load(await video('testsrc2=s=640x480:r=1:d=1,trim=end_frame=1,loop=80:1,setpts=N/10/TB,noise=alls=8:allf=t', 'anullsrc=d=8'));
     const still = await percent(); assert(still > 80, `still picture with noise: ${still}%`);
