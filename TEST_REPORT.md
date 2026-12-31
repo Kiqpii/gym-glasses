@@ -6,7 +6,7 @@ Two kinds of videos: **drawn** ones that I made, and **real** first-person recor
 | --- | --- | --- |
 | **Drawn clips where everything passed** | 31 of 34 | **36 of 36** |
 | Checks on drawn clips | 87 of 91 | 103 of 103 |
-| **Checks on real recordings** | 50 of 68 | **58 of 68** |
+| **Checks on real recordings** | 50 of 68 | **59 of 68** |
 
 The real recordings are the better guide. No answer key and no test was weakened to get a pass.
 
@@ -34,7 +34,7 @@ A complete run before this one used the small Quick model by mistake: my test br
 
 | App | First run | Now |
 | --- | --- | --- |
-| Last Seen | 2 of 4 | 2 of 4 |
+| Last Seen | 2 of 4 | 3 of 4 |
 | Object labels | 8 of 10 | 9 of 10 |
 | Shot Check | 10 of 12 | 11 of 12 |
 | Still Saver | 2 of 2 | 2 of 2 |
@@ -61,7 +61,6 @@ The run before this one gave 56 of 68. The extra pass is in Shot Check, which wa
 | factory, Shot Check | 13.9–18 s | “RETAKE” | KEEP / Sharp and clear |
 | dishes, Too Loud? | 5–38 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
 | drink, Last Seen | 5–25 s | “cup” and “in view now” and “in the middle” | bowl / 4 s ago / in the middle / 1 of 3 |
-| room-turns, Last Seen | 19–22.6 s | “tv” and “s ago” | tv / in view now / on the right / 2 of 7 |
 | room-tv, Shot Check | 13.9–17.5 s | “RETAKE” and “blurred” | KEEP / Sharp and clear |
 | supermarket, Too Loud? | 5–28 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
 | talk-books, Catch-Up | 19.7–30 s | “blue fish” | Then I saw them. / 1 waiting |
@@ -69,9 +68,10 @@ The run before this one gave 56 of 68. The extra pass is in Shot Check, which wa
 | talk-guess, Question Catcher | 10.1–13.5 s | “no open question” | Um, so is mine alive? / Um, |
 | talk-recipe, Told Me | 32.1–33.6 s | “olive oil” | All done / Hold to forget |
 
-**Looked at once more, after a full new run (57) and one general fix in Told Me (58).** Two checks sit on the border and change from run to run: the knife in "chopping" passed this time, the picture in "factory" did not.
+**Looked at once more, after a full new run (57) and one general fix each in Told Me (58) and Last Seen (59).** Two checks sit on the border and change from run to run: the knife in "chopping" passed this time, the picture in "factory" did not.
 
 - **Told Me, fixed:** it did not know "the way you do it is you …", and it took "yes or no" for a correction.
+- **Last Seen, fixed:** it said "in view now" for 3 seconds after a thing had gone, even when newer pictures no longer showed it. Now it stops after a second and three pictures without it. Tested in `emulator/tests/last-seen-test.mjs`.
 - **Shot Check, not changed:** measured on 21 real clips, with pictures labelled by how fast the head moved, a stricter limit rejects more sharp pictures than it catches blurred ones. In half of the clips, kept apart for checking, the present limit catches 90% of the smeared pictures and wrongly rejects 4% of the still ones. Very soft video is its weak spot: it rejects most still pictures from "drink" and many from "bedroom".
 - **Too Loud?, not changed:** its limits come from measured caption errors, not from these two clips.
 - **The rest:** misheard words, a cup taken for a bowl, and keys that expected other words. In "talk-recipe" the app does show the olive oil, but in one step with the baking.
