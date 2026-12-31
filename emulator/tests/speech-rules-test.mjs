@@ -1,7 +1,7 @@
 // Tests the pure rules of speech recognition: node emulator/tests/speech-rules-test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { speechParts, toChunks, toSentences, createLoopFilter, createLiveCutter, VAD_FRAME, RATE, MAX_CHUNK } from '../js/speech/segments.js';
+import { speechParts, toChunks, toSentences, createLoopFilter, createLiveCutter, loudness, strangers, VAD_FRAME, RATE, MAX_CHUNK } from '../js/speech/segments.js';
 import { isInvented } from '../js/speech/recognize.js';
 import { createTimeline } from '../js/speech/timeline.js';
 import { guessLanguage } from '../js/speech/language.js';
@@ -95,4 +95,33 @@ test('a sentence that repeats for ever is kept twice, short ones always', () => 
   assert.equal(said('She told me the same thing.', 0, 5, 10, 15, 20).filter(createLoopFilter()).length, 2);
   assert.equal(said('Mind the gap, please, everyone.', 0, 50, 100, 150).filter(createLoopFilter()).length, 4);
   assert.equal(said('Yes, of course.', 0, 1, 2, 3).filter(createLoopFilter()).length, 4);
+});
+
+// A scene of 40 seconds: Ann talks close by from 5 to 9, somebody else says something from 20 to 23.
+// around: loudness (dB) of the place. other: how loud the second person is. babble: are there voices all the time?
+function scene({ around = -40, ann = -20, other = -35, sure = 0.7, babble = true, seconds = 40 }) {
+  const talks = (t) => (t >= 5 && t < 9 ? ann : t >= 20 && t < 23 ? other : null);
+  const levels = Array.from({ length: seconds * 10 }, (_, i) => (i % 5 === 0 ? around : talks(i / 10) ?? around + (i % 3)));
+  const voices = Array.from({ length: Math.ceil(seconds / FRAME) }, (_, i) => (babble || talks(i * FRAME) !== null ? 0.9 : 0.02));
+  const say = (text, start, p) => ({ text, start, end: start + 3, words: words(text, { start }).map((w) => ({ ...w, sure: p })) });
+  const sentences = [say('Ann says something to you', 5, 0.95), say('Somebody else says this', 20, sure)];
+  return strangers(sentences, levels, voices).map((s) => s.text);
+}
+test('in a crowd, a sentence that hides in the babble is dropped', () => assert.deepEqual(scene({}), ['Somebody else says this']));
+test('a distant voice stays when it stands out, when there are pauses, or when nobody was louder', () => {
+  assert.deepEqual(scene({ around: -60 }), []); // 25 dB above the sound around it
+  assert.deepEqual(scene({ babble: false }), []);
+  assert.deepEqual(scene({ ann: -33 }), []);
+});
+test('babble that the model was unsure about is dropped without a louder voice', () => {
+  assert.deepEqual(scene({ ann: -24, other: -32, sure: 0.4 }), ['Somebody else says this']);
+});
+test('a very short recording cannot show a crowd', () => {
+  const short = [{ start: 1, end: 3, words: [{ sure: 0.1 }] }];
+  assert.deepEqual(strangers(short, Array(100).fill(-40), Array(320).fill(0.9)), []);
+  assert.deepEqual(strangers([], [], []), []);
+});
+test('loudness: half as loud is 6 dB less', () => {
+  const [a, b, c] = loudness(Float32Array.from({ length: 4800 }, (_, i) => (i < 1600 ? 0.5 : i < 3200 ? 0.25 : 0)));
+  near(a, -6.02); near(a - b, 6.02); assert.equal(c, -100);
 });

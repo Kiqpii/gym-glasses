@@ -89,6 +89,72 @@ export function createLoopFilter() {
   };
 }
 
+const CROWD = {
+  around: 30,    // seconds before and after a sentence that show whether this is a crowd
+  shortest: 15,  // seconds. A shorter recording cannot show that
+  voiced: 0.6,   // a crowd: even the quietest quarter of that time holds voices
+  above: 10,     // dB. Somebody near you stands further above the sound around than this
+  unsure: 0.6,   // such a sentence, and the model was this unsure: nobody was talking to you
+  closer: 9,     // dB. Or somebody else is this much louder ...
+  samePlace: 5,  // dB. ... while the sound around is about the same
+  within: 60,    // seconds
+};
+const PIECE = 0.1; // seconds of one loudness value
+
+/** Loudness in dB of every 0.1 second. */
+export function loudness(audio) {
+  const size = RATE * PIECE;
+  return Array.from({ length: Math.floor(audio.length / size) }, (_, i) => {
+    let sum = 0;
+    for (let k = i * size; k < (i + 1) * size; k += 1) sum += audio[k] * audio[k];
+    return 20 * Math.log10(Math.max(1e-5, Math.sqrt(sum / size)));
+  });
+}
+
+/** The value that this share (0 to 1) of the list stays below. */
+function share(list, part) {
+  const sorted = [...list].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * part;
+  const low = Math.floor(at);
+  return sorted[low] + (at - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low]);
+}
+
+/**
+ * Finds the sentences of strangers in a crowd. Each of them is hidden in the
+ * babble; somebody who talks to you stands out of it, even from far away.
+ * Where there are pauses without voices, nothing is dropped. Give it the sentences, loudness()
+ * of the untouched sound and the voice probabilities per frame.
+ */
+export function strangers(sentences, levels, probabilities) {
+  if (levels.length * PIECE < CROWD.shortest) return [];
+  const around = ([from, to], seconds) => [Math.max(0, from - seconds / PIECE), Math.min(levels.length, to + seconds / PIECE)];
+  const voice = (piece) => probabilities[Math.min(probabilities.length - 1, Math.floor(((piece + 0.5) * PIECE * RATE) / VAD_FRAME))];
+  const known = sentences.map((sentence) => {
+    const { start, end, words } = sentence;
+    const from = Math.max(0, Math.min(Math.floor(start / PIECE), levels.length - 3));
+    const span = [from, Math.min(levels.length, Math.max(from + 3, Math.ceil(end / PIECE)))];
+    const own = levels.slice(...span);
+    const level = share(own, 0.8);
+    const floor = share(levels.slice(...around(span, 5)), 0.1);
+    const [a, b] = around(span, CROWD.around);
+    const quiet = share(levels.slice(a, b), 0.25);
+    let sum = 0;
+    let count = 0;
+    for (let i = a; i < b; i += 1) if (levels[i] <= quiet) { sum += voice(i); count += 1; }
+    return {
+      sentence, start, level, floor,
+      above: level - Math.min(floor, share(own, 0.1)),
+      voiced: sum / count,
+      sure: words.reduce((total, w) => total + w.sure, 0) / words.length,
+    };
+  });
+  return known.filter((one) => {
+    if (one.voiced < CROWD.voiced || one.above >= CROWD.above) return false;
+    return one.sure < CROWD.unsure || known.some((other) => other.sure >= 0.8 && other.level - one.level >= CROWD.closer
+      && Math.abs(other.floor - one.floor) <= CROWD.samePlace && Math.abs(other.start - one.start) <= CROWD.within);
+  }).map(({ sentence }) => sentence);
+}
+
 /**
  * Cuts a live stream into utterances. Give it one probability per frame.
  * Returns { start, end } (in frames) when somebody stops talking.

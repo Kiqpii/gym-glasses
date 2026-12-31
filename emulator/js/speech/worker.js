@@ -63,7 +63,7 @@ async function load({ model: name, graphics }) {
 }
 
 async function transcribe({ audio, language }) {
-  const run = () => recognize(tools, audio, { language, ...(small && SMALL), onProgress: (part) => tell('progress', { part }) });
+  const run = () => recognize(tools, audio, { language, ...(small ? SMALL : { nearbyOnly: true }), onProgress: (part) => tell('progress', { part }) });
   let result;
   try {
     result = await run();

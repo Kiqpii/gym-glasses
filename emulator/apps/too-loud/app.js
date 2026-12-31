@@ -1,21 +1,36 @@
 // Judges the background noise: the quiet moments between words, not the words.
+//
+// The two limits are measured, not guessed. Real voices at normal loudness (0.06)
+// were mixed with real places and with crowds of real voices, and the emulator's
+// own captions were compared with what was said:
+//   GOOD_BELOW  above this, 5 more words in 100 are wrong than without noise
+//   LOUD_FROM   above this, 25 or more words in 100 are wrong
+// Checked with other voices and noises, wrong words in 100 were: GOOD 9, MOVE CLOSER 16,
+// TOO LOUD 75, and 5 without noise. These are averages: single places differ a lot.
 const PIECES = 40; // about 4 seconds
 const GOOD_BELOW = 0.02;
-const LOUD_FROM = 0.08;
+const LOUD_FROM = 0.035;
+// Another microphone gives other numbers for the same place. So the wearer can teach
+// the app a place where captions worked: up to a little above that is GOOD as well.
+const A_LITTLE = 1.25;
 
-export default function (glasses) {
-  const { display, button, microphone, speaker, timers } = glasses;
+export default async function (glasses) {
+  const { display, button, microphone, speaker, storage, timers } = glasses;
   const recent = [];
-  let spots = []; // background noise of each remembered place
+  const spots = []; // background noise of each remembered place
+  let learned = 0;  // background noise where captions worked, 0 = nothing taught
+  let note = '';
 
   /** The level that a fifth of the pieces stay below. */
   const background = () => recent.toSorted((a, b) => a - b)[Math.floor(recent.length * 0.2)];
   const ready = () => recent.length >= PIECES / 2;
+  const goodBelow = () => Math.max(GOOD_BELOW, learned * A_LITTLE);
+  const loudFrom = () => goodBelow() * (LOUD_FROM / GOOD_BELOW);
 
   function verdict() {
     const noise = background();
-    if (noise < GOOD_BELOW) return { text: 'GOOD', advice: 'Captions should work', color: '#53e08a' };
-    if (noise < LOUD_FROM) return { text: 'MOVE CLOSER', advice: 'Sit near the speaker', color: '#ffd400' };
+    if (noise < goodBelow()) return { text: 'GOOD', advice: 'Captions should work', color: '#53e08a' };
+    if (noise < loudFrom()) return { text: 'MOVE CLOSER', advice: 'Sit near the speaker', color: '#ffd400' };
     return { text: 'TOO LOUD', advice: 'Try another spot', color: '#ff5a4d' };
   }
 
@@ -39,10 +54,20 @@ export default function (glasses) {
       display.textBox(text, 32, 52, 192, 56, { size: 36, color });
       display.rect(48, 114, 160, 16, { color: '#a0a0a0' });
       display.rect(48, 114, 160 * barLength(background()), 16, { color, fill: true });
+      const limit = 48 + 160 * barLength(goodBelow()); // GOOD is left of this line
+      display.line(limit, 110, limit, 134, { color: '#ffffff', lineWidth: 3 });
       display.textBox(advice, 40, 136, 176, 32, { size: 22 });
-      if (spots.length) display.textBox(compare(), 48, 172, 160, 32, { size: 20, color: '#4da3ff' });
+      if (note || spots.length) display.textBox(note || compare(), 48, 172, 160, 32, { size: 20, color: '#4da3ff' });
     }
     display.show();
+  }
+
+  let stopNote = () => {};
+  function tell(text) {
+    note = text;
+    stopNote();
+    stopNote = timers.after(3000, () => { note = ''; draw(); });
+    draw();
   }
 
   microphone.onAudio(({ loudness }) => {
@@ -53,10 +78,16 @@ export default function (glasses) {
     if (ready()) spots.push(background());
     draw();
   });
-  button.onDouble(() => { spots = []; draw(); });
+  button.onDouble(() => {
+    if (!ready()) return;
+    learned = learned ? 0 : background();
+    storage.set('learned', learned);
+    tell(learned ? 'Learned: works here' : 'Forgot what I learned');
+  });
   button.onLong(() => {
     if (ready()) speaker.speak(`${verdict().text.toLowerCase()}. ${verdict().advice}. ${compare()}`);
   });
   timers.every(500, draw);
   draw();
+  learned = await storage.get('learned', 0);
 }

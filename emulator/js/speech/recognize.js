@@ -1,6 +1,6 @@
 // Sound in, words out. Used by the browser worker and by the measuring script
 // in tests/, so that the published numbers are about this code.
-import { RATE, VAD_FRAME, MAX_CHUNK, speechParts, toChunks } from './segments.js';
+import { RATE, VAD_FRAME, MAX_CHUNK, speechParts, toChunks, toSentences, loudness, strangers } from './segments.js';
 
 const LEVEL = 0.06;       // loudness (RMS) the model gets
 const MOST_GAIN = 12;     // more would only make noise louder
@@ -171,9 +171,13 @@ function secondOpinion(processor, tensor) {
 /**
  * The whole sound. tools: { model, processor, vad, lib }
  * listen: which model hears a piece (hear or hearSmall). longest: seconds of one piece.
+ * nearbyOnly: in a crowd, leave out sentences of strangers. In new mixtures of real voices it
+ * removed 29% of the strangers' words and cost nothing in 13 other groups of recordings (at most
+ * 0.04 more wrong words in 100), but it helped in only 1 of the 6 crowded test videos. Measured
+ * with the accurate model only, so the page does not use it for the small one.
  * Returns { words, parts } with times in seconds.
  */
-export async function recognize(tools, audio, { language = null, onProgress = () => {}, listen = hear, longest = MAX_CHUNK } = {}) {
+export async function recognize(tools, audio, { language = null, onProgress = () => {}, listen = hear, longest = MAX_CHUNK, nearbyOnly = false } = {}) {
   const { lib, vad } = tools;
   const seconds = audio.length / RATE;
   const even = evenOut(audio);
@@ -193,7 +197,9 @@ export async function recognize(tools, audio, { language = null, onProgress = ()
     onProgress(0.08 + 0.92 * (done / total));
   }
   onProgress(1);
-  return { words, parts };
+  if (!nearbyOnly) return { words, parts };
+  const drop = new Set(strangers(toSentences(words), loudness(audio), probabilities).flatMap((s) => s.words));
+  return { words: words.filter((w) => !drop.has(w)), parts };
 }
 
 /** Text the model made up from noise or music: it is unsure, or its second listener heard nothing. */
