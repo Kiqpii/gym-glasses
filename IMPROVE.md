@@ -26,7 +26,7 @@ Answer keys are never changed. A clip that does not show what its key says may b
 | # | Result | |
 | --- | --- | --- |
 | 1 | Passed | No photo without a yes or a second press. A late "no" deletes the photo for 12 seconds. Four languages, 81 tests. |
-| 2 | Passed | 68 checks on 44 runs with real recordings. First 50 passed, now 57 (one of them by chance). No gym and no café among them. |
+| 2 | Passed | 68 checks on 44 runs with real recordings. First 50 passed, now 58 (one of them by chance). No gym and no café among them. |
 | 3 | Passed | Merges without conflicts, works from a clean copy, green on GitHub. The merge itself is the owner's click. |
 | 4 | Passed | 300 random workouts behave exactly like the phone app. Both gym clips pass. |
 | 5 | Passed | Realistic Halo delays speech by 4.5 seconds. |
@@ -61,7 +61,7 @@ The one miss: "The bike used to cost 890 dollars, but now it's 640 dollars." Num
 
 Told Me's perfect score has some luck in it: the last practice batch says about 1 in 25 difficult new sentences still goes wrong (Number Lock before set 5: about 1 in 75 ordinary ones, 1 in 20 unusual ones). The marking change made before set 5 did not matter: the score is 30 of 30 with the old marking too. When the apps were frozen for set 4, one older Told Me test was failing ("Set your watch forward an hour, no, sorry, back an hour"). It was repaired after the exam with one small rule.
 
-The misses were then fixed where the fix was general. All 5025 sentences are now permanent tests (`emulator/tests/exams/`); 25 are still wrong and are listed as known gaps. The biggest helps were a much wider list of verbs, taken from WordNet and the Brown Corpus, and a reader that finds several steps said in one breath. On the recordings of real people both apps scored the same as before: Number Lock 8 of 8, Told Me 2 of 4.
+The misses were then fixed where the fix was general. All 5035 sentences are now permanent tests (`emulator/tests/exams/`); 25 are still wrong and are listed as known gaps. The biggest helps were a much wider list of verbs, taken from WordNet and the Brown Corpus, and a reader that finds several steps said in one breath. On the recordings of real people both apps scored the same as before: Number Lock 8 of 8, Told Me 2 of 4.
 
 **Would a small language model do better? No.** Both that I tried were much worse, on the same 50 sealed sentences for each app. The rules' numbers are their first tries on the two sealed sets. The models got 12 examples and one plain instruction, without further tuning:
 

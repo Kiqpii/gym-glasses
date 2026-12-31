@@ -143,4 +143,4 @@ node --test emulator/tests/*.mjs
 
 GitHub runs all of these on every push (`.github/workflows/test.yml`; see the Actions tab). `glasses-gym` must keep the same rules as the phone app: `glasses-gym-test.mjs` compares them.
 
-Speech apps have messy example sentences in `emulator/tests/speech-cases.mjs`. Write new ones **before** changing such an app. Told Me and Number Lock also have 5025 sentences in `emulator/tests/exams/` (`exam-test.mjs`); the ones listed as known there are still wrong, so never remove them. How the speech models were chosen and measured is in `SPEECH.md`; the results of all apps on the test clips are in `TEST_REPORT.md`.
+Speech apps have messy example sentences in `emulator/tests/speech-cases.mjs`. Write new ones **before** changing such an app. Told Me and Number Lock also have 5035 sentences in `emulator/tests/exams/` (`exam-test.mjs`); the ones listed as known there are still wrong, so never remove them. How the speech models were chosen and measured is in `SPEECH.md`; the results of all apps on the test clips are in `TEST_REPORT.md`.

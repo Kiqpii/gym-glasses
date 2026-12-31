@@ -6,7 +6,7 @@ Two kinds of videos: **drawn** ones that I made, and **real** first-person recor
 | --- | --- | --- |
 | **Drawn clips where everything passed** | 31 of 34 | **36 of 36** |
 | Checks on drawn clips | 87 of 91 | 103 of 103 |
-| **Checks on real recordings** | 50 of 68 | **57 of 68** |
+| **Checks on real recordings** | 50 of 68 | **58 of 68** |
 
 The real recordings are the better guide. No answer key and no test was weakened to get a pass.
 
@@ -46,7 +46,7 @@ A complete run before this one used the small Quick model by mistake: my test br
 | Catch-Up | 2 of 3 | 2 of 3 |
 | Question Catcher | 1 of 5 | 4 of 5 |
 | Turn Lines | 6 of 7 | 6 of 7 |
-| Told Me | 2 of 4 | 2 of 4 |
+| Told Me | 2 of 4 | 3 of 4 |
 
 What was changed after the first run: Aim Assist no longer aims at your own arms, Link Light accepts a slow camera, Told Me ignores small talk such as "Ah, okay", and Question Catcher also shows the newest question. A second run in between, on a busy computer, gave 50 of 68, with three checks that could not be measured at all.
 
@@ -58,7 +58,7 @@ The run before this one gave 56 of 68. The extra pass is in Shot Check, which wa
 
 | Recording and app | Time | Expected | Seen |
 | --- | --- | --- | --- |
-| chopping, Object labels | 14–21 s | “knife” | person |
+| factory, Shot Check | 13.9–18 s | “RETAKE” | KEEP / Sharp and clear |
 | dishes, Too Loud? | 5–38 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
 | drink, Last Seen | 5–25 s | “cup” and “in view now” and “in the middle” | bowl / 4 s ago / in the middle / 1 of 3 |
 | room-turns, Last Seen | 19–22.6 s | “tv” and “s ago” | tv / in view now / on the right / 2 of 7 |
@@ -68,7 +68,13 @@ The run before this one gave 56 of 68. The extra pass is in Shot Check, which wa
 | talk-books, Turn Lines | 15.4–20 s | “fast-paced” or “fast paced” | …though, if you read like Around the World in 80 Days and 20,000 Leagues Under the Sea, same author, drastically different theme. / …super, like it's fun, fasci |
 | talk-guess, Question Catcher | 10.1–13.5 s | “no open question” | Um, so is mine alive? / Um, |
 | talk-recipe, Told Me | 32.1–33.6 s | “olive oil” | All done / Hold to forget |
-| talk-rules, Told Me | 31.6–36.5 s | “yes or no” | Tell me what to do |
+
+**Looked at once more, after a full new run (57) and one general fix in Told Me (58).** Two checks sit on the border and change from run to run: the knife in "chopping" passed this time, the picture in "factory" did not.
+
+- **Told Me, fixed:** it did not know "the way you do it is you …", and it took "yes or no" for a correction.
+- **Shot Check, not changed:** measured on 21 real clips, with pictures labelled by how fast the head moved, a stricter limit rejects more sharp pictures than it catches blurred ones. In half of the clips, kept apart for checking, the present limit catches 90% of the smeared pictures and wrongly rejects 4% of the still ones. Very soft video is its weak spot: it rejects most still pictures from "drink" and many from "bedroom".
+- **Too Loud?, not changed:** its limits come from measured caption errors, not from these two clips.
+- **The rest:** misheard words, a cup taken for a bowl, and keys that expected other words. In "talk-recipe" the app does show the olive oil, but in one step with the baking.
 
 Some of these are not the app's fault. When I looked again, five of the first 18 failures came from a wrong key of mine, and two from a key that nobody can prove (how loud a room "is"). They still count as failures.
 

@@ -2268,5 +2268,17 @@
 {"say": ["When the kettle boils, fill the teapot.", "Oh, I've been looking forward to this all day."], "steps": ["When the kettle boils, fill the teapot"]},
 {"say": ["They got married in a castle in Scotland.", "Even the dog had a little bow tie."], "steps": []},
 {"say": ["Can you close the curtains and, uh, dim the lights?"], "steps": ["Close the curtains", "Dim the lights"]}
+],
+"the way you do it": [
+{"say": ["The way you open it is you press both sides."], "steps": ["Press both sides"]},
+{"say": ["So the way to clean it is to soak it overnight."], "steps": ["Soak it overnight"]},
+{"say": ["The way you guess is you ask a question, it's yes or no."], "steps": ["Ask a question, it's yes or no"]},
+{"say": ["The way we do it here is you ring the bell and wait outside."], "steps": ["Ring the bell", "Wait outside"]},
+{"say": ["Okay, the way it works is you put the coin in and turn the handle."], "steps": ["Put the coin in", "Turn the handle"]},
+{"say": ["But the way you win is you collect the most cards."], "steps": ["Collect the most cards"]},
+{"say": ["The way he does it is really weird."], "steps": []},
+{"say": ["The way you look at me is so sweet."], "steps": []},
+{"say": ["I love the way you cook the fish."], "steps": []},
+{"say": ["The way things are going is not good."], "steps": []}
 ]
 }
