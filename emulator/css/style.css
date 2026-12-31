@@ -121,11 +121,6 @@ dialog { width: min(560px, calc(100vw - 32px)); padding: 22px; border: 0; border
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 dialog h2 { font-size: 19px; }
 
-@media (max-width: 960px) {
-  main { grid-template-columns: minmax(0, 1fr); }
-  #view { height: 56vh; }
-}
-
 /* ---- Test videos ---- */
 #tests select { width: auto; min-height: 32px; padding: 3px 8px; }
 #tests p { margin: 6px 0; }
@@ -145,3 +140,14 @@ dialog h2 { font-size: 19px; }
 [role=tab]:hover { color: var(--text); }
 [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
 [role=tabpanel] { min-height: 210px; padding-top: 10px; }
+
+@media (max-width: 960px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  #view { height: 56vh; }
+}
+@media (max-width: 560px) {
+  #player { flex-wrap: wrap; }
+  #seek { order: 1; flex-basis: 100%; }
+  [role=tab] { flex: 1; padding: 6px 4px; }
+  #tests .btn { max-width: 100%; white-space: normal; text-align: left; }
+}

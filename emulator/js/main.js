@@ -217,6 +217,7 @@ const tests = createTestVideos({
   press,
   needsSpeech: () => speech.needed,
   hasSpeech: () => speech.transcribed,
+  isLate: () => prefs.realistic,
   open(clip, file) {
     prefs.app = clip.app;
     $('app').value = clip.app;

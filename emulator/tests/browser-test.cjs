@@ -406,8 +406,17 @@ const groups = {
     if (PHOTOS) await check('after a jump it sees the new scene', async () => {
       await page.click('#play'); await page.fill('#seek', '800'); await t.until(t.screen, 'cat', 15000); await t.shot('10-cat');
     });
-    await t.page.setViewportSize({ width: 420, height: 800 }); await wait(200);
-    await check('fits a narrow window', async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+    await check('fits a narrow window, in every tab and with a wide font', async () => {
+      for (const width of [420, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => { document.body.style.fontFamily = 'DejaVu Sans, Verdana'; });
+        for (const tab of ['speech', 'tests', 'script']) {
+          await page.click(`#tab-${tab}`); await wait(100);
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+          assert(wide <= width, `${tab}: ${wide} in ${width}`);
+        }
+      }
+    });
   },
   speech: async (t) => {
     const { page } = t;

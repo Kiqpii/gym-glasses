@@ -10,8 +10,9 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
  * open(clip, file)  chooses the app and loads the clip
  * press(kind)       presses the glasses button
  * needsSpeech(), hasSpeech()
+ * isLate()          do pictures and speech arrive late (Realistic Halo)?
  */
-export function createTestVideos({ video, display, open, press, needsSpeech, hasSpeech, onEnd }) {
+export function createTestVideos({ video, display, open, press, needsSpeech, hasSpeech, isLate, onEnd }) {
   let clips = [];
   let clip = null;    // the clip that is loaded now
   let loading = null;
@@ -82,7 +83,7 @@ export function createTestVideos({ video, display, open, press, needsSpeech, has
   }
   const waiting = () => (needsSpeech() && !hasSpeech()
     ? 'This app needs the speech as text first. If nothing happens, press the button under “Speech in the video”.'
-    : 'Ready. Press Play.');
+    : `Ready. Press Play.${isLate() ? ' Realistic Halo is on: everything comes later than the answer key expects, so some checks can fail.' : ''}`);
 
   function light() {
     const { width, height } = display.canvas;
