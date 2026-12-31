@@ -51,6 +51,8 @@ Somebody else wrote the sentences and locked them. Each sealed set was run once,
 | Sealed set 3, after 1080 more practice sentences | **28 of 30** | **29 of 30** |
 | For comparison: last practice batch, also a first try | 264 of 300 | 233 of 240 |
 
+**Pass mark for the next exam, set by the owner before it was written: 30 of 30 for each app, run once.** Every exam that is run is listed here, also the failed ones.
+
 No set was perfect, and no pass mark had been written down beforehand, so this is not called a clean pass. The larger practice batch was a little harder for Told Me (88%), so expect about 1 in 10 difficult new sentences to go wrong there.
 
 The misses were then fixed where the fix was general. All 1515 sentences are now permanent tests (`emulator/tests/exams/`); 12 are still wrong and are listed as known gaps. The biggest help was a much wider list of verbs, taken from WordNet and the Brown Corpus. On the recordings of real people both apps scored the same as before: Number Lock 8 of 8, Told Me 2 of 4.
