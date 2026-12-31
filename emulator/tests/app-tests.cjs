@@ -236,7 +236,7 @@ module.exports = {
   async 'question-catcher'(t, { assert, calm }) {
     await t.load(await calm()); await t.until(t.screen, 'No open question');
     await t.say('The train was late again\nDo you want some tea\nWe had such a nice walk\nSo, what time are you leaving?');
-    await t.until(t.screen, 'Do you want some tea | +1 more | We had such a nice walk'); await t.shot('app-question-catcher-two');
+    await t.until(t.screen, 'Do you want some tea | So, what time are you leaving? | +1 more | We had such a nice walk'); await t.shot('app-question-catcher-two');
     await t.press('single'); await t.until(t.screen, 'Display: So, what time are you leaving?');
     await t.press('single'); await t.until(t.screen, 'No open question');
     await t.press('double'); await t.until(t.screen, 'Display: So, what time');
@@ -246,7 +246,7 @@ module.exports = {
     assert.equal(await t.until(t.screen, 'Last one'), 'Display: No open question | Last one');
     // All of these are, without a question mark.
     await t.say("Where is the car\nHow about pizza tonight\nYou are coming too, right\nCan you hear me\nWho wants coffee\nWhat's your plan");
-    await t.until(t.screen, 'Where is the car | +5 more');
+    await t.until(t.screen, "Where is the car | What's your plan | +5 more");
   },
 
   async 'say-again'(t, { calm }) {

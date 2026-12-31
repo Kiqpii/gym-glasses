@@ -43,8 +43,12 @@ export default function (glasses) {
     display.clear();
     if (flash) display.circle(128, 128, 122, { color: '#ffd400', lineWidth: 8 });
     if (open.length) {
-      display.textBox(open[0], 32, 52, 192, 106, { size: 32, color: '#ffd400' });
-      if (open.length > 1) display.textBox(`+${open.length - 1} more`, 68, 162, 120, 26, { size: 20 });
+      const several = open.length > 1;
+      display.textBox(open[0], 32, 50, 192, several ? 72 : 106, { size: 32, color: '#ffd400' });
+      if (several) { // the newest one is what people wait for now
+        display.textBox(open.at(-1), 36, 124, 184, 42, { size: 22 });
+        display.textBox(`+${open.length - 1} more`, 68, 166, 120, 24, { size: 20, color: '#a0a0a0' });
+      }
     } else {
       display.textBox('No open question', 48, 76, 160, 72, { size: 26, color: '#a0a0a0' });
     }
