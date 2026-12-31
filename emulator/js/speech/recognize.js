@@ -1,6 +1,6 @@
 // Sound in, words out. Used by the browser worker and by the measuring script
 // in tests/, so that the published numbers are about this code.
-import { RATE, VAD_FRAME, speechParts, toChunks } from './segments.js';
+import { RATE, VAD_FRAME, MAX_CHUNK, speechParts, toChunks } from './segments.js';
 
 const LEVEL = 0.06;       // loudness (RMS) the model gets
 const MOST_GAIN = 12;     // more would only make noise louder
@@ -170,21 +170,22 @@ function secondOpinion(processor, tensor) {
 
 /**
  * The whole sound. tools: { model, processor, vad, lib }
- * Returns { words, language, speech } with times in seconds.
+ * listen: which model hears a piece (hear or hearSmall). longest: seconds of one piece.
+ * Returns { words, parts } with times in seconds.
  */
-export async function recognize(tools, audio, { language = null, onProgress = () => {}} = {}) {
+export async function recognize(tools, audio, { language = null, onProgress = () => {}, listen = hear, longest = MAX_CHUNK } = {}) {
   const { lib, vad } = tools;
   const seconds = audio.length / RATE;
   const even = evenOut(audio);
   const probabilities = await voiceProbabilities(vad, lib, even, (p) => onProgress(p * 0.08));
   const parts = speechParts(probabilities, seconds);
-  const chunks = toChunks(parts, probabilities);
+  const chunks = toChunks(parts, probabilities, longest);
   const total = chunks.reduce((sum, c) => sum + c.end - c.start, 0);
   const words = [];
   let done = 0;
   for (const chunk of chunks) {
     const piece = even.slice(Math.round(chunk.start * RATE), Math.round(chunk.end * RATE));
-    const heard = await hear(tools, lib, piece, language);
+    const heard = await listen(tools, lib, piece, language);
     if (!isInvented(heard)) {
       for (const w of heard.words) words.push({ ...w, start: w.start + chunk.start, end: w.end + chunk.start, unsure: w.sure < UNSURE });
     }

@@ -1,5 +1,6 @@
 {
   "name": "Catch-Up",
+  "group": "Favourites",
   "description": "When many lines arrive at once, it shows them one by one at reading speed. Press: next line now. Double press: one back. Hold: jump to the newest.",
   "solves": "captions stall, then all come at once",
   "source": "https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368",

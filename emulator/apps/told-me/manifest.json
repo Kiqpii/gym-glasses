@@ -1,5 +1,6 @@
 {
   "name": "Told Me",
+  "group": "Favourites",
   "description": "Cuts spoken directions into steps, and shows one step until you are done with it. Press: done, next step. Double press: one step back. Hold: forget them. It remembers your place when the app restarts. More directions are added at the end.",
   "solves": "long instructions are hard to remember",
   "source": "https://dl.acm.org/doi/10.1145/3797867.3829018",

@@ -11,6 +11,7 @@ import { deleteModels } from './speech/engine.js';
 import { deleteAllTranscripts } from './speech/library.js';
 import { prepareWebsite } from './offline.js';
 import { createTestVideos } from './test-videos.js';
+import { createTabs } from './tabs.js';
 
 await prepareWebsite();
 
@@ -22,6 +23,7 @@ const PASTED_KEY = 'glasses-emulator:pasted';
 const PRESSES_KEY = 'glasses-emulator:presses';
 const PASTED = 'pasted'; // stands for the pasted code in the list of apps
 const APPS_FOLDER = new URL('../apps/', import.meta.url);
+const REALISTIC_SPEECH_DELAY = 4.5; // seconds
 const DEFAULT_PLACE = { x: 0.36, y: 0.25, size: 0.28 }; // parts of the video's width / height / width
 
 let prefs = { place: DEFAULT_PLACE, round: true, app: null, realistic: false };
@@ -43,6 +45,7 @@ function log(kind, text) {
   if (atEnd) list.scrollTop = list.scrollHeight;
 }
 const say = (text) => log('emulator', text);
+const tabs = createTabs(document.querySelector('[role=tablist]'));
 
 function notice(text) {
   $('notice').textContent = text;
@@ -191,6 +194,8 @@ const speech = createSpeech({
     say(`Heard: ${text}`);
     host.emit('speech.text', text);
   },
+  /** On real glasses the text of a voice comes late. Measured with the accurate model, see SPEECH.md. */
+  lag: () => (prefs.realistic ? REALISTIC_SPEECH_DELAY : 0),
   getApp() {
     if (prefs.app === PASTED) return { speech: /\bspeech\b/.test(pastedCode()) };
     return apps.get(prefs.app) ?? {};
@@ -201,6 +206,7 @@ const speech = createSpeech({
     if ($('stage').hidden) return;
     enablePlayer(true);
     if (restart) { video.currentTime = 0; resetForJump(); }
+    if (restart && tests.active) tabs.show('tests');
     video.play().catch(() => {});
   },
 });
@@ -244,7 +250,16 @@ async function loadApps() {
       log('error', error.message);
     }
   }));
-  for (const [folder, { name, solves }] of apps) $('app').append(new Option(solves ? `${name}: ${solves}` : name, folder));
+  const groups = new Map(); // in the order of index.json
+  for (const [folder, { name, solves, group = 'Other' }] of apps) {
+    if (!groups.has(group)) {
+      const box = document.createElement('optgroup');
+      box.label = group;
+      groups.set(group, box);
+      $('app').append(box);
+    }
+    groups.get(group).append(new Option(solves ? `${name}: ${solves}` : name, folder));
+  }
   if (localStorage.getItem(PASTED_KEY)) addPasted();
   if (!apps.has(prefs.app)) prefs.app = apps.keys().next().value;
   $('app').value = prefs.app;
@@ -388,7 +403,9 @@ async function openSource(attach, failure, file = null) {
   layout();
   startApp('new video');
   const wait = await speech.opened({ file, webcam: Boolean(webcam) });
-  if (mine === loadNumber && !wait && !tests.mustWait) video.play().catch(() => {});
+  if (mine !== loadNumber) return;
+  if (tests.mustWait) tabs.show('speech'); // there is the button, or the progress
+  else if (!wait) video.play().catch(() => {});
 }
 
 function enablePlayer(on) {
@@ -660,7 +677,7 @@ function configureCamera() {
   $('cam-delay').disabled = full || realistic;
   $('cam-note').hidden = !full && !realistic;
   $('cam-note').textContent = realistic
-    ? '640 × 480, 1 picture per second, 1 second late, pixel letters. The speed is an estimate: Brilliant Labs does not publish it. The letters are similar to the real ones, not the same.'
+    ? `640 × 480, 1 picture per second, 1 second late, pixel letters. Speech reaches the app ${REALISTIC_SPEECH_DELAY} seconds late. The camera speed is an estimate: Brilliant Labs does not publish it. The letters are similar to the real ones, not the same.`
     : 'Full quality sends the whole video picture at full speed, without delay.';
   if (realistic) { camera.configure({ width: 640, height: 480, full: false, fps: 1, delay: 1000 }); return; }
   const [width, height] = full ? [640, 480] : size.split('x').map(Number);

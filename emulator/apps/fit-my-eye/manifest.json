@@ -1,5 +1,6 @@
 {
   "name": "Fit My Eye",
+  "group": "Glasses and comfort",
   "description": "Finds which part of the display you see well, and the smallest text you can read. Press: I can read the word. Double press: I cannot. Hold: start again. The result is remembered. It is not an eye test.",
   "solves": "the text is only visible in some places",
   "source": "https://forum.hearingtracker.com/t/even-realities-review/111040"

@@ -1,5 +1,6 @@
 {
   "name": "Second Look",
+  "group": "Camera with AI, paid",
   "description": "Asks the AI twice, from two angles, and shows whether both answers agree. Press: look (one AI question). Double press: say the result. Hold: start again. Agreeing answers can still be wrong. Not for medicine or food safety.",
   "solves": "wrong AI answers sound as sure as right ones",
   "source": "https://www.applevis.com/comment/167831",

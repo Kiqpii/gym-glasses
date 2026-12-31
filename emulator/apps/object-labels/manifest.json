@@ -1,4 +1,5 @@
 {
   "name": "Object labels",
+  "group": "Camera, free",
   "description": "Names the objects it sees. Free, runs on this computer. Press to switch between a list and boxes."
 }

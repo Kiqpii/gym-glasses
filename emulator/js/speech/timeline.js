@@ -1,7 +1,8 @@
 // Decides when a sentence of a finished transcript reaches the app: at the
 // moment it ends in the video, once, and never one that was over before the
 // last jump. Knows nothing about the page, so it can be tested alone.
-export function createTimeline(deliver) {
+// lag() is how many seconds later than the voice the text comes.
+export function createTimeline(deliver, lag = () => 0) {
   let sentences = [];
   let next = 0;
 
@@ -15,14 +16,14 @@ export function createTimeline(deliver) {
     },
     /** Call this often while the video plays. */
     reach(seconds) {
-      while (next < sentences.length && sentences[next].end <= seconds) {
+      while (next < sentences.length && sentences[next].end + lag() <= seconds) {
         next += 1;
         deliver(sentences[next - 1]);
       }
     },
-    /** The video is over: a last word can end a moment after the last picture. */
-    finish(duration) {
-      while (next < sentences.length && sentences[next].start < duration) {
+    /** The video is over, since `secondsAgo`: a last word can end a moment after the last picture. */
+    finish(duration, secondsAgo = Infinity) {
+      while (next < sentences.length && sentences[next].start < duration && Math.min(sentences[next].end, duration) + lag() <= duration + secondsAgo) {
         next += 1;
         deliver(sentences[next - 1]);
       }

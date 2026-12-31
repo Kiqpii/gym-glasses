@@ -56,61 +56,67 @@
       <button class="btn btn-main" data-press="long">Hold <kbd>3</kbd></button>
     </div>
 
-    <div id="script" class="row wrap">
-      <span class="label">Repeat a test</span>
-      <button id="record-presses" class="btn btn-small" disabled aria-pressed="false">Record presses</button>
-      <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
-      <span id="script-info" class="soft" role="status"></span>
-    </div>
-
-    <section id="tests" aria-label="Test videos">
-      <div class="row wrap">
-        <span class="label">Test videos</span>
-        <select id="test-app" aria-label="App to test"></select>
-        <button id="test-a" class="btn btn-small" disabled></button>
-        <button id="test-b" class="btn btn-small" disabled></button>
+    <div id="more">
+      <div role="tablist" aria-label="More">
+        <button role="tab" id="tab-speech" aria-controls="speech-panel">Speech</button>
+        <button role="tab" id="tab-tests" aria-controls="tests">Test videos</button>
+        <button role="tab" id="tab-script" aria-controls="script">Repeat presses</button>
       </div>
-      <p id="test-state" class="soft" role="status"></p>
-      <div id="test-result" hidden>
-        <p id="test-about" class="soft"></p>
-        <table>
-          <thead><tr><th>Time</th><th>Expected</th><th>What it did</th><th>Result</th></tr></thead>
-          <tbody id="test-rows"></tbody>
-        </table>
-        <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free. <button id="test-close" class="btn btn-small">Close test</button></p>
+      <div id="speech-panel" role="tabpanel" aria-labelledby="tab-speech" tabindex="0">
+        <div class="row wrap">
+          <select id="speech-mode" aria-label="How speech becomes text">
+            <option value="accurate">Accurate: before playing</option>
+            <option value="quick">Quick: small model, English</option>
+            <option value="small">Live: small model, English</option>
+            <option value="live">Live: accurate model</option>
+            <option value="off">Off</option>
+          </select>
+          <select id="speech-language" aria-label="Language of the speech"><option value="">Any language</option></select>
+          <button id="speech-go" class="btn btn-small btn-main" hidden></button>
+          <button id="speech-quick" class="btn btn-small" hidden></button>
+          <button id="speech-again" class="btn btn-small" hidden>Transcribe again</button>
+          <button id="speech-cancel" class="btn btn-small" hidden>Cancel</button>
+        </div>
+        <progress id="speech-bar" max="1" value="0" hidden></progress>
+        <p id="speech-state" class="soft" role="status"></p>
+        <p id="speech-only" class="soft" hidden></p>
+        <ol id="transcript" tabindex="0" aria-label="Transcript" hidden></ol>
+        <div id="transcript-tools" class="row wrap" hidden>
+          <button id="export-text" class="btn btn-small">Save as text</button>
+          <button id="export-subtitles" class="btn btn-small">Save as subtitles</button>
+          <span class="soft"><mark>Marked words</mark> are uncertain.</span>
+        </div>
+        <div id="speech-in">
+          <label class="label" for="heard">Someone says</label>
+          <div class="row">
+            <textarea id="heard" rows="2" placeholder="Type what a person near you says. One sentence per line."></textarea>
+            <button id="say" class="btn">Say it</button>
+          </div>
+        </div>
       </div>
-    </section>
-
-    <section id="speech-panel" aria-label="Speech in the video">
-      <div class="row wrap">
-        <span class="label">Speech</span>
-        <select id="speech-mode" aria-label="How speech becomes text">
-          <option value="accurate">Accurate: before playing</option>
-          <option value="small">Live: small model, English</option>
-          <option value="live">Live: accurate model</option>
-          <option value="off">Off</option>
-        </select>
-        <select id="speech-language" aria-label="Language of the speech"><option value="">Any language</option></select>
-        <button id="speech-go" class="btn btn-small btn-main" hidden></button>
-        <button id="speech-again" class="btn btn-small" hidden>Transcribe again</button>
-        <button id="speech-cancel" class="btn btn-small" hidden>Cancel</button>
+      <div id="tests" role="tabpanel" aria-labelledby="tab-tests" tabindex="0">
+        <div class="row wrap">
+          <select id="test-app" aria-label="App to test"></select>
+          <button id="test-a" class="btn btn-small" disabled></button>
+          <button id="test-b" class="btn btn-small" disabled></button>
+        </div>
+        <p id="test-state" class="soft" role="status"></p>
+        <div id="test-result" hidden>
+          <p id="test-about" class="soft"></p>
+          <table>
+            <thead><tr><th>Time</th><th>Expected</th><th>What it did</th><th>Result</th></tr></thead>
+            <tbody id="test-rows"></tbody>
+          </table>
+          <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free. <button id="test-close" class="btn btn-small">Close test</button></p>
+        </div>
       </div>
-      <progress id="speech-bar" max="1" value="0" hidden></progress>
-      <p id="speech-state" class="soft" role="status"></p>
-      <p id="speech-only" class="soft" hidden></p>
-      <ol id="transcript" tabindex="0" aria-label="Transcript" hidden></ol>
-      <div id="transcript-tools" class="row wrap" hidden>
-        <button id="export-text" class="btn btn-small">Save as text</button>
-        <button id="export-subtitles" class="btn btn-small">Save as subtitles</button>
-        <span class="soft"><mark>Marked words</mark> are uncertain.</span>
-      </div>
-    </section>
-
-    <div id="speech-in">
-      <label class="label" for="heard">Someone says</label>
-      <div class="row">
-        <textarea id="heard" rows="2" placeholder="Type what a person near you says. One sentence per line."></textarea>
-        <button id="say" class="btn">Say it</button>
+      <div id="script" role="tabpanel" aria-labelledby="tab-script" tabindex="0">
+        <div class="row wrap">
+          <button id="record-presses" class="btn btn-small" disabled aria-pressed="false">Record presses</button>
+          <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
+          <span id="script-info" class="soft" role="status"></span>
+        </div>
+        <p class="soft">Record your button presses once, then repeat them on the same video, for example after an app was changed.</p>
       </div>
     </div>
   </section>

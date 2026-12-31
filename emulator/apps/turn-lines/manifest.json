@@ -1,5 +1,6 @@
 {
   "name": "Turn Lines",
+  "group": "Conversation",
   "description": "Every spoken turn gets its own block. Press: that was me, so it moves out of the way. Double press: undo. Hold: clear.",
   "solves": "captions of all voices run together",
   "source": "https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368",

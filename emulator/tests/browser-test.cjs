@@ -99,7 +99,7 @@ async function open(browser, name) {
     app: (id) => page.selectOption('#app', id),
     press: (kind) => page.click(`[data-press=${kind}]`),
     load: async (file = VIDEO) => { await page.setInputFiles('#file', file); await page.waitForSelector('#stage:not([hidden])'); },
-    say: async (text) => { await page.fill('#heard', text); await page.click('#say'); },
+    say: async (text) => { await page.click('#tab-speech'); await page.fill('#heard', text); await page.click('#say'); },
     spoken: () => page.innerText('#spoken'),
     until: async (get, text, ms = 8000) => {
       const end = Date.now() + ms;
@@ -149,8 +149,24 @@ const groups = {
       if (!(await page.locator('#code').isVisible())) await page.click('#paste summary');
       await page.fill('#code', code); await page.click('#run-code');
     };
+    await check('apps are in groups, favourites first', async () => {
+      const groupsShown = await page.locator('#app optgroup').evaluateAll((all) => all.map((g) => [g.label, g.children.length]));
+      assert.deepEqual(groupsShown[0], ['Favourites', 5]);
+      assert.equal(new Set(groupsShown.map(([label]) => label)).size, groupsShown.length);
+    });
+    await check('tabs work by mouse and keyboard, one at a time', async () => {
+      const open = () => page.locator('[role=tabpanel]:visible').evaluateAll((all) => all.map((p) => p.id).join());
+      assert.equal(await open(), 'speech-panel');
+      await page.click('#tab-tests'); assert.equal(await open(), 'tests');
+      await page.keyboard.press('ArrowRight'); assert.equal(await open(), 'script');
+      await page.keyboard.press('ArrowRight'); assert.equal(await open(), 'speech-panel');
+      await page.keyboard.press('End'); assert.equal(await open(), 'script');
+      await page.keyboard.press('Home'); assert.equal(await open(), 'speech-panel');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-speech');
+    });
     await check('each app that solves a complaint shows it, with a source', async () => {
       for (const id of Object.keys(APP_TESTS)) {
+        if (id === 'glasses-gym') continue; // the owner's own idea
         await t.app(id);
         assert((await page.innerText('#app-complaint')).length > 10, id);
         assert((await page.getAttribute('#app-source', 'href')).startsWith('https://'), id);
@@ -185,8 +201,9 @@ const groups = {
       assert(!(await t.screen()).includes('P')); await page.fill('#heard', '');
     });
     await check('presses are recorded and replayed at their time', async () => {
+      await page.click('#tab-script');
       await page.click('#restart'); await t.until(t.state, 'Running');
-      await page.click('#record-presses'); await wait(900); await t.press('single'); await wait(500); await t.say('Hi'); await wait(300);
+      await page.click('#record-presses'); await wait(900); await t.press('single'); await wait(500); await t.say('Hi'); await wait(300); await page.click('#tab-script');
       await page.click('#record-presses');
       const saved = await page.evaluate(() => JSON.parse(localStorage['glasses-emulator:presses']));
       assert.deepEqual(saved.map((e) => e.kind), ['single', 'speech']);
@@ -201,14 +218,14 @@ const groups = {
       await t.until(t.screen, 'P/Hi'); await t.until(t.log, 'Replay finished');
     });
     await check('a replay shows possible AI questions, and a cancel does nothing', async () => {
-      await t.app('cooking-assistant'); await t.until(t.screen, 'Press for');
+      await t.app('cooking-assistant'); await t.until(t.screen, 'Press for'); await page.click('#tab-script');
       await page.click('#replay-presses');
       assert((await page.innerText('#replay-ai')).includes('up to 1'));
       await page.click('#replay button[value=cancel]'); assert.equal(await page.innerText('#replay-presses'), 'Replay presses');
     });
     await check('moving the video stops a replay', async () => {
       await page.evaluate(() => { localStorage['glasses-emulator:presses'] = '[{"time":9,"kind":"single"}]'; });
-      await page.reload(); await t.app('hello'); await t.load(); await t.until(t.state, 'Running');
+      await page.reload(); await t.app('hello'); await t.load(); await t.until(t.state, 'Running'); await page.click('#tab-script');
       await page.click('#replay-presses'); await page.click('#start-replay'); await t.until(() => page.innerText('#script-info'), 'Replaying');
       await wait(900); await page.fill('#seek', '500'); await t.until(t.log, 'Replay stopped: the video was moved');
     });
@@ -228,7 +245,7 @@ const groups = {
 
   async player(t) {
     const { page, check } = t;
-    await check('starts without a video', async () => { await t.until(t.screen, 'Hello!'); await t.shot('1-empty'); });
+    await check('starts without a video', async () => { await t.until(t.screen, 'Squat'); await t.app('hello'); await t.until(t.screen, 'Hello!'); await t.shot('1-empty'); });
     await check('loads and plays', async () => {
       await t.load(); await wait(700);
       assert(await currentTime(page) > 0.2);
@@ -459,8 +476,28 @@ const groups = {
     await t.check('warns when an app knows only English', async () => {
       await t.app('told-me'); await page.selectOption('#speech-language', 'fr');
       await t.until(() => page.innerText('#speech-only'), 'only English, but this is French');
+      await t.app('ask-first'); await t.until(() => page.innerText('#speech-only'), 'only English, French, Polish, and Arabic');
       await t.app('catch-up');
       assert(await page.locator('#speech-only').isHidden());
+    });
+    await t.check('Quick: the small model, and Accurate does not take its text', async () => {
+      await page.selectOption('#speech-language', ''); await page.click('#mute');
+      await t.load(await video('color=0x2b3540:s=640x360:r=10:d=9', 'sine=f=300:d=9'));
+      await t.until(state, '546 MB'); assert.equal(await page.innerText('#speech-quick'), 'Quick try: 101 MB, English');
+      await page.click('#speech-quick'); await t.until(state, 'Made by the quick model');
+      assert((await t.log()).includes('Moonshine Base is ready')); assert(await page.locator('#speech-quick').isHidden());
+      await page.selectOption('#speech-mode', 'accurate'); await t.until(state, 'Not transcribed yet');
+      assert(await page.locator('#transcript').isHidden());
+      await page.selectOption('#speech-mode', 'quick'); await t.until(state, 'Made by the quick model');
+    });
+    await t.check('Realistic Halo: the text comes 4.5 seconds late', async () => {
+      await page.check('#realistic'); await page.click('#clear-log'); await page.click('#restart');
+      await wait(3500); assert.equal(await heard(), '');
+      await t.until(heard, 'First', 4000); const at = await currentTime(page); assert(at >= 6 && at < 7, `${at}`);
+      await t.until(heard, 'First Second Third Fourth', 9000); // the last one after the video has ended
+      assert(await page.evaluate(() => document.querySelector('video').ended));
+      await page.uncheck('#realistic'); await page.click('#clear-log'); await page.click('#restart');
+      await t.until(heard, 'First'); assert(await currentTime(page) < 2.2);
     });
     await t.check('typing still works', async () => { await page.click('#clear-log'); await t.say('typed words'); await t.until(t.screen, 'typed'); });
   },
@@ -493,17 +530,18 @@ const groups = {
     const results = () => page.locator('#test-rows tr').evaluateAll((rows) => rows.map((r) => r.dataset.result ?? ''));
     const asked = [];
     page.on('request', (r) => { if (r.url().includes('anthropic')) asked.push(r.url()); });
-    await check('17 apps have a clip A and B, each below 3 MB', async () => {
+    await check('18 apps have a clip A and B, each below 3 MB', async () => {
       const folder = path.join(ROOT, 'emulator/test-videos/clips');
       const clips = JSON.parse(fs.readFileSync(path.join(folder, 'clips.json')));
-      assert.equal(clips.length, 34);
+      assert.equal(clips.length, 36);
       for (const { id, seconds, checks } of clips) {
         const { size } = fs.statSync(path.join(folder, `${id}.webm`));
         assert(size < 3e6 && size > 1e5, `${id} ${size}`);
         assert(seconds >= 20 && seconds <= 40 && checks.length, id);
       }
+      await page.click('#tab-tests');
       const apps = await page.locator('#test-app option').evaluateAll((all) => all.map((o) => o.value));
-      assert.equal(apps.length, 17);
+      assert.equal(apps.length, 18);
       for (const app of apps) {
         await page.selectOption('#test-app', app);
         assert(await page.isEnabled('#test-a') && await page.isEnabled('#test-b'), app);
@@ -530,9 +568,10 @@ const groups = {
     });
     await check('a speech app waits for the text, and a wrong result is a fail', async () => {
       await page.selectOption('#test-app', 'told-me'); await page.click('#test-b');
-      await t.until(state, 'needs the speech');
+      await page.waitForSelector('#speech-panel:not([hidden])'); // goes to the button by itself
+      assert((await page.textContent('#test-state')).includes('needs the speech'));
       await wait(700); assert(await page.evaluate(() => document.getElementById('video').paused));
-      await page.click('#speech-go'); await t.until(state, 'Testing', 15000); // the pretend speech model hears something else
+      await page.click('#speech-go'); await page.waitForSelector('#tests:not([hidden])', { timeout: 15000 }); await t.until(state, 'Testing', 15000); // the pretend speech model hears something else
       await t.until(async () => (await results())[0], 'fail', 30000);
       await t.shot('test-videos');
     });

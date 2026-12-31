@@ -13,10 +13,11 @@ const VERSION = 1; // a higher number makes old transcripts be made again
 
 /**
  * deliver(text)            the app hears this sentence
+ * lag()                    how many seconds later than the voice the text comes
  * getApp()                 { name, speech, languages }
  * hold(), release(restart) stop the video while it is transcribed, and go on
  */
-export function createSpeech({ video, sound, deliver, getApp, hold, release, say }) {
+export function createSpeech({ video, sound, deliver, lag, getApp, hold, release, say }) {
   let prefs = { mode: 'accurate', liveMode: 'small', language: '', graphics: true };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { /* first visit */ }
   const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -27,12 +28,17 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
   let ready = false;  // can the app receive a sentence?
   let detected = null;
 
-  const timeline = createTimeline((sentence) => { if (sentence.text) deliver(sentence.text); });
+  const timeline = createTimeline((sentence) => { if (sentence.text) deliver(sentence.text); }, lag);
   const panel = createPanel({
     jump(seconds) { if (!source?.webcam) video.currentTime = seconds; },
     corrected: save,
   });
   const mode = () => (source?.webcam ? prefs.liveMode : prefs.mode);
+  const isWhole = () => mode() === 'accurate' || mode() === 'quick'; // before playing
+  const isLive = () => mode() === 'small' || mode() === 'live';
+  const modelName = () => (mode() === 'quick' || mode() === 'small' ? 'small' : 'accurate');
+  /** A quick transcript is not good enough for somebody who asks for the accurate one. */
+  const fits = (transcript) => Boolean(transcript) && !(transcript.quick && mode() === 'accurate');
 
   // ---- What the panel says ----
   function show(text, { bad = false, bar = null, button = null, cancel = false } = {}) {
@@ -43,34 +49,40 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     $('speech-go').hidden = !button;
     if (button) $('speech-go').textContent = button;
     $('speech-cancel').hidden = !cancel;
+    $('speech-quick').hidden = true;
   }
 
   function showLanguage() {
     const { speech, languages } = getApp();
-    const english = speech && languages?.length === 1 && languages[0] === 'en';
+    const limited = Boolean(speech && languages?.length);
     const other = prefs.language || detected;
-    $('speech-only').hidden = !english;
-    $('speech-only').textContent = english && other && other !== 'en'
-      ? `This app understands only English, but this is ${LANGUAGES[other]}. It will not work well.`
-      : 'This app understands only English.';
-    $('speech-only').classList.toggle('is-bad', english && Boolean(other) && other !== 'en');
+    const wrong = limited && Boolean(other) && !languages.includes(other);
+    const only = limited ? `This app understands only ${new Intl.ListFormat('en').format(languages.map((l) => LANGUAGES[l]))}` : '';
+    $('speech-only').hidden = !limited;
+    $('speech-only').textContent = wrong ? `${only}, but this is ${LANGUAGES[other]}. It will not work well.` : `${only}.`;
+    $('speech-only').classList.toggle('is-bad', wrong);
   }
 
   async function idle() {
     if (engine || live) return;
     $('speech-again').hidden = !source?.transcript;
+    $('speech-quick').hidden = true;
     if (!source) { show('Load a video, and its speech can be turned into text on this computer.'); return; }
     if (mode() === 'off') { show('Off. You can still type below.'); return; }
-    const model = MODELS[mode() === 'accurate' ? 'accurate' : liveModel()];
+    const model = MODELS[modelName()];
     const mine = source;
-    const here = await isDownloaded(mode() === 'accurate' ? 'accurate' : liveModel());
+    const here = await isDownloaded(modelName());
     if (mine !== source || engine || live) return;
     const size = here ? '' : ` The first time downloads ${model.megabytes} MB. After that it also works offline.`;
     if (isLive()) show(`Not listening yet.${mode() === 'small' ? ' This model knows only English.' : ''}${size}`, { button: 'Start listening' });
     else if (source.transcript) {
       const { sentences, language } = source.transcript;
-      show(sentences.length ? `${sentences.length} sentences, ${LANGUAGES[language] ?? 'language unknown'}. Saved in this browser.` : 'No speech was found in this video.');
-    } else show(`Not transcribed yet.${size}`, { button: here ? 'Transcribe' : `Download and transcribe` });
+      show(sentences.length ? `${sentences.length} sentences, ${LANGUAGES[language] ?? 'language unknown'}. Saved in this browser.${source.transcript.quick ? ' Made by the quick model, so expect more mistakes.' : ''}` : 'No speech was found in this video.');
+    } else {
+      show(`Not transcribed yet.${mode() === 'quick' ? ' This model knows only English and makes more mistakes.' : ''}${size}`, { button: here ? 'Transcribe' : 'Download and transcribe' });
+      $('speech-quick').hidden = here || mode() === 'quick';
+      $('speech-quick').textContent = `Quick try: ${MODELS.small.megabytes} MB, English`;
+    }
   }
 
   // ---- A whole video before it plays ----
@@ -81,6 +93,12 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     timeline.set(transcript.sentences);
     timeline.from(video.currentTime);
     showLanguage();
+  }
+
+  /** Uses the transcript that this browser kept, if it is good enough. */
+  async function findSaved(mine) {
+    const saved = mine?.key ? await findTranscript(mine.key) : null;
+    if (mine === source && !engine && isWhole() && saved?.version === VERSION && fits(saved)) useTranscript(saved);
   }
 
   function save() {
@@ -102,11 +120,12 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     if (mine !== source || !engine) return;
     if (!audio) { fail('This video has no sound that the browser can read.'); return; }
     const seconds = audio.length / 16000;
-    const model = MODELS.accurate;
-    const language = prefs.language || null;
+    const name = modelName();
+    const model = MODELS[name];
+    const language = name === 'small' ? 'en' : prefs.language || null;
     let began = 0;
     engine = startEngine({
-      model: 'accurate',
+      model: name,
       graphics: prefs.graphics,
       on: {
         download: ({ loaded, total }) => show(`Loading the speech model: ${Math.round(loaded / 1e6)} of ${Math.round(total / 1e6)} MB`, { bar: loaded / total, cancel: true }),
@@ -128,6 +147,7 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
           end();
           useTranscript({
             version: VERSION,
+            quick: name === 'small',
             name: mine.file.name,
             language: language ?? guessLanguage(sentences.map((s) => s.text).join(' ')),
             sentences,
@@ -146,9 +166,6 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
   }
 
   // ---- Live ----
-  const isLive = () => mode() === 'small' || mode() === 'live';
-  const liveModel = () => (mode() === 'small' ? 'small' : 'accurate');
-
   function stopLive() {
     if (!live) return;
     live.engine.stop();
@@ -162,7 +179,7 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     const me = { engine: null, stopSound: null, sentences: [], delays: [], base: Infinity, on: false, generation: 0 };
     live = me;
     panel.show(me.sentences);
-    const model = MODELS[liveModel()];
+    const model = MODELS[modelName()];
     const fail = (message) => { stopLive(); show(message, { bad: true, button: 'Try again' }); };
     const state = (text) => show(text, { cancel: true });
     /** Starts a new, empty stream of sound. Late text of the old one is dropped. */
@@ -173,7 +190,7 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
       me.engine.send({ type: 'live', language: prefs.language });
     };
     me.engine = startEngine({
-      model: liveModel(),
+      model: modelName(),
       graphics: prefs.graphics,
       on: {
         download: ({ loaded, total }) => show(`Loading the live model: ${Math.round(loaded / 1e6)} of ${Math.round(total / 1e6)} MB`, { bar: loaded / total, cancel: true }),
@@ -221,14 +238,14 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
   }
 
   // ---- Controls ----
-  $('speech-mode').addEventListener('change', () => {
+  $('speech-mode').addEventListener('change', async () => {
     if (source?.webcam) prefs.liveMode = $('speech-mode').value; else prefs.mode = $('speech-mode').value;
     savePrefs();
     cancel();
-    const saved = mode() === 'accurate' ? source?.transcript?.sentences ?? [] : [];
-    panel.show(saved);
-    timeline.set(saved);
-    timeline.from(video.currentTime);
+    panel.show([]);
+    timeline.set([]);
+    if (source) source.transcript = null;
+    if (isWhole()) await findSaved(source).catch(() => {});
     idle();
   });
   $('speech-language').append(...Object.entries(LANGUAGES).map(([code, name]) => new Option(name, code)));
@@ -236,7 +253,13 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
   $('speech-language').addEventListener('change', () => { prefs.language = $('speech-language').value; savePrefs(); showLanguage(); live?.reset?.(); });
   $('speech-graphics').checked = prefs.graphics;
   $('speech-graphics').addEventListener('change', () => { prefs.graphics = $('speech-graphics').checked; savePrefs(); });
-  $('speech-go').addEventListener('click', () => { sound.unlock().catch(() => {}); if (mode() === 'accurate') transcribe(); else startLive(); });
+  $('speech-go').addEventListener('click', () => { sound.unlock().catch(() => {}); if (isWhole()) transcribe(); else startLive(); });
+  $('speech-quick').addEventListener('click', () => {
+    prefs.mode = 'quick';
+    $('speech-mode').value = 'quick';
+    savePrefs();
+    transcribe();
+  });
   $('speech-again').addEventListener('click', () => {
     if (!source.transcript?.sentences.some((s) => s.corrected) || window.confirm('Your corrections to this transcript will be lost. Transcribe again?')) transcribe();
   });
@@ -262,11 +285,13 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
   $('export-text').addEventListener('click', () => download(asText(lines()), 'txt', 'text/plain'));
   $('export-subtitles').addEventListener('click', () => download(asSubtitles(lines()), 'srt', 'application/x-subrip'));
 
+  let endedAt = 0;
   setInterval(() => {
-    if (!source || engine || mode() !== 'accurate' || !source.transcript || video.seeking) return;
+    if (!video.ended) endedAt = performance.now();
+    if (!source || engine || !isWhole() || !source.transcript || video.seeking) return;
     panel.follow(video.currentTime);
     if (!ready) return;
-    if (video.ended) timeline.finish(video.duration);
+    if (video.ended) timeline.finish(video.duration, (performance.now() - endedAt) / 1000);
     else timeline.reach(video.currentTime);
   }, 50);
 
@@ -277,7 +302,7 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
       source = { ...next, transcript: null };
       const mine = source;
       detected = null;
-      $('speech-mode').querySelector('[value=accurate]').disabled = Boolean(next.webcam);
+      for (const whole of ['accurate', 'quick']) $('speech-mode').querySelector(`[value=${whole}]`).disabled = Boolean(next.webcam);
       $('speech-mode').value = mode();
       panel.show([]);
       timeline.set([]);
@@ -285,9 +310,8 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
       if (next.file) {
         try {
           mine.key = await fingerprint(next.file);
-          const saved = await findTranscript(mine.key);
+          await findSaved(mine);
           if (mine !== source) return true;
-          if (saved?.version === VERSION) useTranscript(saved);
         } catch { say('Saved transcripts cannot be used in this browser window.'); }
       }
       idle();
@@ -305,9 +329,9 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     /** Another app: does it need the speech, and is the model already here? */
     async appChanged() {
       showLanguage();
-      if (!source?.file || source.transcript || engine || mode() !== 'accurate' || !getApp().speech) return Boolean(engine);
+      if (!source?.file || source.transcript || engine || !isWhole() || !getApp().speech) return Boolean(engine);
       const mine = source;
-      if (!(await isDownloaded('accurate')) || mine !== source || engine) return Boolean(engine);
+      if (!(await isDownloaded(modelName())) || mine !== source || engine) return Boolean(engine);
       transcribe();
       return true;
     },
@@ -317,7 +341,7 @@ export function createSpeech({ video, sound, deliver, getApp, hold, release, say
     appReady() { ready = true; },
     /** Does the app wait for sentences of this video? */
     get needed() { return Boolean(getApp().speech); },
-    get transcribed() { return Boolean(source?.transcript) && mode() === 'accurate'; },
+    get transcribed() { return Boolean(source?.transcript) && isWhole(); },
     get busy() { return Boolean(engine); },
   };
 }

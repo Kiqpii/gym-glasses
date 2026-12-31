@@ -114,18 +114,38 @@ module.exports = {
     await t.press('long'); await t.until(t.screen, '1 good of 1 taken');
   },
 
+  async 'glasses-gym'(t, { assert, wait, calm }) {
+    await t.load(await calm()); await t.until(t.screen, 'Squat | Set 1/3 | 8 reps | GO'); await t.shot('app-glasses-gym-go');
+    await t.press('single'); await t.until(t.screen, 'Squat | Next: set 2/3 | 8 reps | 1:2'); await t.shot('app-glasses-gym-rest');
+    await t.page.click('#restart-app'); await wait(800); await t.until(t.screen, 'Next: set 2/3 | 8 reps | 1:2'); // survives a restart
+    await t.press('single'); await t.until(t.screen, 'Set 2/3 | 8 reps | GO');
+    await t.press('double'); await t.until(t.screen, 'Next: set 2/3');
+    await t.press('long'); await t.until(t.screen, 'Bench press | Set 1/3 | 10 reps | GO');
+    // A rest that ends by itself: move its end to two seconds from now.
+    await t.press('single'); await t.until(t.screen, 'Next: set 2/3 | 10 reps');
+    await t.page.evaluate(() => { const k = 'glasses-emulator:app:glasses-gym:workout'; const w = JSON.parse(localStorage.getItem(k)); w.restEnds = Date.now() + 2500; localStorage.setItem(k, JSON.stringify(w)); });
+    await t.page.click('#restart-app'); await t.until(t.screen, 'Set 2/3 | 10 reps | GO'); await t.until(t.spoken, 'Rest is over. Bench press, set 2.');
+    await wait(1000); await t.press('long'); await t.press('long'); await t.until(t.screen, 'DONE! | 2/9 sets');
+    assert((await t.state()).includes('Running'));
+  },
   async 'ask-first'(t, { assert, wait, calm }) {
     await t.load(await calm()); await t.until(t.screen, 'CAMERA OFF | Press to ask | 0 photos');
     await t.press('single'); await t.until(t.screen, 'ASKING'); await t.until(t.spoken, 'I would like to take a photo');
-    await t.until(t.screen, 'Photo in 3', 12000); await t.shot('app-ask-first-countdown');
+    await wait(1500); await t.say('That is a nice notebook'); await wait(300); assert((await t.screen()).includes('ASKING'));
+    await t.say('Sure, go ahead!'); await t.until(t.screen, 'Photo in 3', 12000); await t.shot('app-ask-first-countdown');
     assert((await t.screen()).includes('0 photos')); // the words came before the picture
-    await t.until(t.screen, 'Photo taken | 1 photo', 5000);
-    await t.press('single'); await t.until(t.screen, 'Photo in 2', 12000); await t.press('single');
-    await t.until(t.screen, 'Cancelled | 1 photo'); await wait(2500); assert((await t.screen()).includes('1 photo'));
-    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.say('That is a nice notebook'); await t.say("I'd rather not");
-    await t.until(t.screen, 'They said no | 1 photo'); await t.until(t.spoken, 'No photo was taken');
+    await t.until(t.screen, 'PHOTO TAKEN | No = delete it | 1 photo', 5000); await t.shot('app-ask-first-taken');
+    await wait(4000); await t.say('No, please delete that'); // speech that comes late
+    await t.until(t.screen, 'They said no | 0 photos'); await t.until(t.spoken, 'The photo was deleted');
+    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.press('single'); await t.until(t.screen, 'Photo in 2', 5000); await t.press('double');
+    await t.until(t.screen, 'Cancelled | 0 photos'); await wait(2500); assert((await t.screen()).includes('0 photos'));
+    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.say("I'd rather not");
+    await t.until(t.screen, 'They said no | 0 photos'); await t.until(t.spoken, 'No photo was taken');
+    await t.press('single'); await t.until(t.screen, 'No answer, no photo | 0 photos', 25000);
+    await t.press('single'); await t.until(t.screen, 'ASKING'); await t.press('single'); await t.until(t.screen, '1 photo', 8000);
     await t.press('double'); await t.until(t.screen, 'Last one deleted | 0 photos');
   },
+
 
   async 'button-coach'(t, { calm }) {
     await t.load(await calm());

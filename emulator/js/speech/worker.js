@@ -23,6 +23,8 @@ const tell = (type, data = {}) => self.postMessage({ type, ...data });
 let tools = null;
 let device = 'wasm';
 let small = false;
+// The small model hears short pieces, because it gives no times: a word is then at most a few seconds off.
+const SMALL = { listen: (parts, _, piece) => hearSmall(parts, lib, piece), longest: 8 };
 
 async function hasGraphicsCard() {
   try {
@@ -61,14 +63,14 @@ async function load({ model: name, graphics }) {
 }
 
 async function transcribe({ audio, language }) {
-  const run = () => recognize(tools, audio, { language, onProgress: (part) => tell('progress', { part }) });
+  const run = () => recognize(tools, audio, { language, ...(small && SMALL), onProgress: (part) => tell('progress', { part }) });
   let result;
   try {
     result = await run();
   } catch (error) {
     if (device !== 'webgpu') throw error;
     tell('note', { text: `The graphics card failed (${error.message}). Trying again with the processor, which is slower.` });
-    await load({ model: 'accurate', graphics: false });
+    await load({ model: small ? 'small' : 'accurate', graphics: false });
     result = await run();
   }
   tell('done', { sentences: toSentences(result.words).filter(createLoopFilter()) });
