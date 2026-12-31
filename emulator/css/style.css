@@ -98,7 +98,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: 
 #left, aside { display: grid; gap: 14px; }
 .card { display: grid; gap: 12px; padding: 20px; border-radius: 26px; background: var(--panel); }
 
-#view { position: relative; display: grid; place-items: center; height: calc(100vh - 262px); height: calc(100dvh - 262px); min-height: 300px; border-radius: 26px; background: #000; overflow: hidden; }
+#view { position: relative; display: grid; place-items: center; height: calc(100vh - 262px); height: calc(100dvh - 262px); min-height: 300px; border-radius: 26px; background: #000; overflow: hidden; opacity: .999; } /* The opacity makes Chrome round the corners of the video too. */
 #view:has(~ #demo:not([hidden])) { height: calc(100vh - 336px); height: calc(100dvh - 336px); }
 #view.is-drop { outline: 4px dashed var(--accent); outline-offset: -10px; }
 #view:fullscreen { height: 100%; border-radius: 0; }
@@ -266,7 +266,7 @@ body:not(.has-tools) [role=tablist], .has-tools #speech-title { display: none; }
   #app-card { order: 1; }
   #more { order: 2; }
   aside > :not(#app-card) { order: 3; }
-  #view, #view:has(~ #demo:not([hidden])) { height: 56vw; max-height: 60vh; }
+  #view, #view:has(~ #demo:not([hidden])) { height: calc((100vw - 28px) * 9 / 16); max-height: 60vh; }
   #view:has(#empty:not([hidden])) { height: auto; max-height: none; }
 }
 @media (max-width: 720px) {
