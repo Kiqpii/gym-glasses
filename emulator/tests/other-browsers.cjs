@@ -78,37 +78,28 @@ async function withSafari() {
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
   const run = (script) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${script} })()`, args: [] });
-  /** A finger: the simulator ignores the clicks of a mouse, and can miss by the height of a bar. So measure, and correct. */
-  const off = [0, 0];
+  /** A finger. The driver of the simulator forgets to lift it, on any page, so that is a second command. If no click follows, a script clicks. */
+  let scripted = 0;
   async function tap(selector) {
-    for (let i = 0; i < 4; i += 1) {
-      const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
-        e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 400));
-        const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
-        window.felt = null; window.clicked = false; document.addEventListener('touchstart', (t) => { window.felt = [t.touches[0].clientX, t.touches[0].clientY]; }, { once: true, capture: true });
-        e.addEventListener('click', () => { window.clicked = true; }, { once: true, capture: true });
-        return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
-      if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
-      const finger = (type, more = {}) => ({ type, button: 0, ...more });
-      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
-        finger('pointerMove', { x: x + off[0], y: y + off[1], duration: 0, origin: 'viewport' }), finger('pointerDown'), finger('pointerUp'),
-      ] }] });
-      await wait(700);
-      const [felt, clicked] = await run('return [window.felt, window.clicked]');
-      if (clicked) return;
-      console.log(`      tapped ${selector} at ${x},${y} plus ${off}; felt at ${felt}`);
-      if (felt) { off[0] += Math.round(x - felt[0]); off[1] += Math.round(y - felt[1]); }
-    }
-    throw new Error(`${selector} did not feel the taps`);
+    const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
+      e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
+      const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
+      window.clicked = false; e.addEventListener('click', () => { window.clicked = true; }, { once: true, capture: true });
+      return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
+    if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
+    const finger = (type, more = {}) => ({ type, ...more });
+    await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [finger('pointerMove', { x, y, duration: 0, origin: 'viewport' }), finger('pointerDown', { button: 0 })] }] });
+    await call('DELETE', `${at}/actions`);
+    await wait(700);
+    if (await run('return window.clicked')) return;
+    scripted += 1;
+    if (scripted === 1) console.log('      the simulator does not pass on taps, so a script clicks');
+    await run(`document.querySelector(${JSON.stringify(selector)}).click(); return 1;`);
+    await wait(300);
   }
   return {
     errors: [],
     version: capabilities.browserVersion,
-    async raw(how) {
-      const [x, y] = await run("const r = document.getElementById('start-demo').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]");
-      if (how === 'mouse') { const found = await call('POST', `${at}/element`, { using: 'css selector', value: '#start-demo' }); await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {}); return; }
-      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', x, y, duration: 0, origin: 'viewport' }, { type: 'pointerDown', button: 0 }, ...(how === 'held' ? [{ type: 'pause', duration: 60 }] : []), { type: 'pointerUp', button: 0 }] }] });
-    },
     goto: (url) => call('POST', `${at}/url`, { url }),
     run: (code) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${code} })()`, args: [] }),
     async click(selector) {
@@ -155,16 +146,6 @@ async function withSafari() {
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${name}-${what.replace(/\W+/g, '-')}.png`), await b.picture()); }
   };
 
-  if (name === 'iphone') {
-    const log = `window.ev = []; const t0 = performance.now(); for (const k of ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointercancel','mousedown','click','contextmenu','selectstart','scroll']) document.addEventListener(k, (e) => window.ev.push(k + ' ' + Math.round(performance.now() - t0) + ' ' + (e.target.id || e.target.nodeName)), true); return 1;`;
-    for (const page of ['control', 'emulator']) for (const how of ['tap', 'mouse', 'held']) {
-      await b.goto('http://localhost:8399/gym-glasses/emulator/' + (page === 'control' ? 'licences.html' : '')); await wait(5000);
-      if (page === 'control') await b.run(`document.body.innerHTML = '<div><br><br><br><br><br><br></div><button id="start-demo">Press this button</button>'; return 1;`);
-      await b.run(log); let e = ''; try { await b.raw(how); } catch (x) { e = x.message.slice(0, 100); }
-      await wait(6000); console.log('ok    DIAG ' + page + ' ' + how + ' ' + e + ' ' + JSON.stringify(await b.run('return window.ev')));
-    }
-    process.exit(1);
-  }
   await step('the page opens', async () => {
     await b.goto('http://localhost:8399/gym-glasses/emulator/');
     await wait(3000); // the first visit can load twice
