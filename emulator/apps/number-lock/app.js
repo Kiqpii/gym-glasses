@@ -1,61 +1,224 @@
 // Holds on to numbers, each with the words around it that give it meaning.
-const NUMBER = /^[+$€£]?[a-z]?\d+(?:[.:,/-]\d+)*(?:[a-z]{1,2}|%|°)?[$€£]?$/i; // 9:15, 12.50, B12, 3rd, 20%
-const DIGITS = /^\+?\d{1,4}$/; // a piece of a long number, such as 482 913
-const SMALL = 'zero|oh|one|two|three|four|five|six|seven|eight|nine';
-const LARGE = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million';
+const word = (list) => new RegExp(`^(?:${list.trim().replace(/ /g, '|')})$`, 'i');
+
+const DIGITS = /^\+?\d{1,6}$/; // a piece of a long number, such as 482 913
+const NUMBER = /^[+$\u20ac\u00a3]?[a-z]{0,2}\d+(?:[.:,/-]\d+)*(?:[a-z]{1,2}|%|\u00b0[cf]?)?[$\u20ac\u00a3]?$/i; // 9:15, 12.50, B12, 3rd, 20%
+const CODE = /^(?=.*\d)[a-z0-9]+(?:-[a-z0-9]+)*$/i; // X7K2, 9h15, 555-0142
+const MIXED = /^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{2,4}$/;
+const SMALL = 'zero|nil|oh|one|two|three|four|five|six|seven|eight|nine';
+const LARGE = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen';
 const SPELLED = new RegExp(`^(?:${SMALL}|${LARGE}|double|triple)(?:-(?:${SMALL}))?$`, 'i');
 const LARGE_WORD = new RegExp(`^(?:${LARGE})(?:-|$)`, 'i');
-const ORDINAL = /^(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)$/i;
-const ORDINAL_AFTER = /^(?:floor|street|avenue|exit|door|left|right|aisle|row|stop|platform)$/i;
+const ZERO = word('oh o zero double triple');
+const ORDINAL = /^(?:(?:twenty|thirty)[- ]?)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|thirtieth|\d+(?:st|nd|rd|th))$/i;
+const ORDINAL_AFTER = word('floor street avenue exit door left right aisle row stop platform');
+const MONTH = word('january february march april may june july august september october november december jan feb mar apr jun jul aug sept? oct nov dec');
+
 // "Platform four" matters; "one of them" does not.
-const PLACE = /^(?:platform|gate|room|floor|line|bus|train|track|table|seat|number|exit|terminal|aisle|page|code|flight|row|desk|step)$/i;
-const LABEL = /^(?:at|until|before|after|by|in|costs?|for)$/i;
-const AFTER = /^(?:minutes?|mins?|hours?|days?|weeks?|months?|years?|euros?|dollars?|pounds?|cents?|percent|people|am|pm|a\.m|p\.m|o'?clock|meters?|metres?|miles?|kilometers?|kilometres?|km|kg|grams?|milliliters?|millilitres?|ml|liters?|litres?|cups?|degrees|left|right|street|avenue|floor|times|pieces|star|tablets?|pills?)$/i;
-const NO_MEANING = /^(?:is|are|was|were|be|the|a|an|uh|um|er|and|of|to|that|this|it|it's|not|like|about|said|on|with)$/i;
+const PLACE = word('platform gate room floor line bus train tram track table seat number exit terminal aisle page code flight row desk step stop bay lane level unit apartment flat locker ward zone junction route chapter section extension pin password passcode postcode zip press dial order ticket size channel mark minus negative');
+const LABEL = word("at until till before after by in costs? for around about to from past");
+const LOOSE_LABEL = word('in for about to from past'); // "in two bags" is not worth keeping
+const UNIT = word("minutes? mins? hours? hrs? seconds secs days? weeks? months? years? euros? dollars? bucks? pounds? quid pence cents? percent people am pm a\\.m p\\.m o'?clock meters? metres? miles? kilometers? kilometres? km kms kg kilos? kilograms? lbs? ounces? oz grams? g milliliters? millilitres? ml liters? litres? pints? cups? tablespoons? teaspoons? tbsp tsp inch inches feet foot ft yards? stone degrees left right street avenue floor times pieces star tablets? pills? drops? sets? reps? rounds? laps? each \u20ac \\$ \u00a3 % \u00b0c?");
+const VAGUE = word('seconds? secs minutes? days? times people left right each star pieces'); // after "one"
+// "5 dollars 40", "2 hours and 15 minutes", "6 foot 2", "3 sets of 12"
+const PAIRS = [['euros? dollars? pounds? quid bucks?', 'cents? pence p'], ['hours? hrs?', 'minutes? mins?'], ['feet foot ft', 'inch inches'], ['pounds? lbs?', 'ounces? oz'], ['minutes? mins?', 'seconds? secs?']].map((pair) => pair.map(word));
+const SETS = word('sets? rounds?');
+const NO_MEANING = /^(?:is|are|was|were|be|the|a|an|uh|um|er|and|of|to|that|this|it|not|no|like|about|said|on|with|i|you|he|she|we|they|do|can|just|so|from|sorry|actually|mean|then|only|paid|than|my|your|his|her|our|their|.+'(?:s|re|ll|ve|d|m))$/i;
+// Numbers that mean something else.
+const IDIOM = /\b(?:24\/7|catch[- ]22|(?:in |of )?two minds|(?:a|one in a|thanks a) million(?! (?:pounds|dollars|euros|people))|a (?:hundred|thousand|million) times|two cents|(?:back to )?square one|ten out of ten|nine times out of ten|fifty[- ]fifty|cloud nine|sixes and sevens|two birds with one stone|high five|give me five|take five|two of a kind|number one fan|a second|one (?:second|minute|moment|day|thing|sec)|day one|once or twice|one or two|one by one|one at a time|one two three|dressed to the nines|the whole nine yards|two left feet)\b/gi;
+// Between a wrong number and the right one: "fifteen, no sorry, fifty".
+// "It used to be 40, now it's 50" is treated the same way.
+const TAKEN_BACK = /\b(?:sorry|i mean|i meant|make that|correction|scratch that|no wait|wait no|actually|or rather)\b|^\W*(?:oh )?no\b(?!\s+(?:one|more|less|later))/i;
+const MOVED = /\b(?:moved|moving|changed|changes|up|down|increased|dropped|rescheduled|switched|cut|raised|pushed)\b/i;
 const KEEP = 12;
 const ROWS = 3;
 
+/** Finds the numbers: [{ label, value, unit }], in the order of the text. */
 function findNumbers(text) {
-  const words = text.replace(/\u2019/g, "'").split(/\s+/).filter(Boolean)
-    .map((w) => ({ word: w.replace(/^["'(]+|[.,!?;:"')]+$/g, ''), stop: /[.,!?;:]["')]*$/.test(w) }));
+  const words = text.replace(/\u2019/g, "'").replace(IDIOM, (idiom) => idiom.replace(/\S+/g, '~')).split(/\s+/).filter(Boolean)
+    .map((w) => ({ word: w.replace(/^["'(]+|[.,!?;:"')]+$/g, '').replace(/[()]/g, ''), stop: /[.,!?;:]["')]*$/.test(w) && !/^[ap]\.m\.$/i.test(w) }));
   const at = (i) => words[i]?.word ?? '';
+  const stop = (i) => !words[i] || words[i].stop;
   const isDigits = (i) => DIGITS.test(at(i));
   const isSpelled = (i) => SPELLED.test(at(i));
-  /** Where the row of words that belong to the same number ends. */
-  const rowEnd = (start, belongs) => {
-    let end = start;
-    while (!words[end].stop && belongs(end + 1)) end += 1;
-    return end;
-  };
+  const isOrdinal = (i) => ORDINAL.test(at(i));
+  const digitsIn = (from, to) => words.slice(from, to + 1).map((w) => w.word).join('').replace(/\D/g, '');
+
+  /** The last word of the plain number that starts here, or -1. */
+  function numberEnd(start) {
+    if (!isDigits(start) && !isSpelled(start)) {
+      if (!NUMBER.test(at(start)) && !CODE.test(at(start))) return -1;
+      return MIXED.test(at(start)) && (MIXED.test(at(start + 1)) || /^[A-Z]{3}$/.test(at(start + 1))) && !stop(start) ? start + 1 : start; // "NW1 6XE", "LK21 XYZ"
+    }
+    const belongs = isDigits(start) ? isDigits : isSpelled;
+    const row = (from) => {
+      let end = from;
+      while (!stop(end) && (belongs(end + 1) || ZERO.test(at(end + 1)) || (ZERO.test(at(end)) && isDigits(end + 1)))) end += 1;
+      return end;
+    };
+    let end = row(start);
+    // A pause inside a phone number: "five five five, zero one nine nine", "077, 912, 456"
+    for (;;) {
+      if (!stop(end) || !belongs(end + 1)) break;
+      const next = row(end + 1);
+      const long = belongs === isDigits
+        ? /^(?:0|\+)/.test(at(start)) && digitsIn(start, end).length >= 3 && digitsIn(end + 1, next).length >= 2
+        : end - start >= 2 && next - end >= (ZERO.test(at(start)) ? 2 : 3);
+      if (!long) break;
+      end = next;
+    }
+    if (stop(end)) return end;
+    // "two hundred and four", "two point five", "five and a half"
+    if (/^(?:hundred|thousand)$/i.test(at(end)) && /^and$/i.test(at(end + 1)) && belongs(end + 2)) end = row(end + 2);
+    if (/^point$/i.test(at(end + 1)) && belongs(end + 2)) end = row(end + 2);
+    const half = words.slice(end + 1, end + 5).map((w) => w.word).join(' ').match(/^and (?:a (?:half|quarter)|three quarters)\b/i);
+    return half ? end + half[0].split(' ').length : end;
+  }
+
+  /** The number that starts here with all that belongs to it: { to, unitAt, sure } or null. */
+  function readNumber(i) {
+    if (/^(?:noon|midday|midnight)$/i.test(at(i)) && LABEL.test(at(i - 1))) return { to: i, sure: true };
+    // "an hour and a half", "three quarters of an hour"
+    const ahead = words.slice(i, i + 5).map((w) => w.word).join(' ');
+    const [amount, unit] = ahead.match(/^an? (\S+) and (?:a half|a quarter|three quarters)\b|^three quarters of an? (\S+)/i) ?? [];
+    if (amount && UNIT.test(unit ?? at(i + 4))) return { to: i + amount.split(' ').length - 1, sure: true };
+    // "half past seven", "quarter to nine", "half ten", "half an hour"
+    if (/^(?:half|quarter)$/i.test(at(i)) && !stop(i)) {
+      if (/^(?:past|to|after)$/i.test(at(i + 1)) && numberEnd(i + 2) >= 0) return { to: numberEnd(i + 2), sure: true };
+      if (/^half$/i.test(at(i)) && LABEL.test(at(i - 1)) && (isSpelled(i + 1) || isDigits(i + 1))) return { to: i + 1, sure: true };
+      const [part, whole] = ahead.match(/^\S+ (?:of )?an? (\S+)/) ?? [];
+      return UNIT.test(whole) ? { to: i + part.split(' ').length - 1, sure: true } : null;
+    }
+    // "the twenty-first of May nineteen eighty-four"
+    const ordinalEnd = isOrdinal(i) ? i : /^(?:twenty|thirty)$/i.test(at(i)) && isOrdinal(i + 1) ? i + 1 : -1;
+    if (ordinalEnd >= 0) {
+      let to = ordinalEnd;
+      const month = /^of$/i.test(at(to + 1)) ? to + 2 : to + 1;
+      if (!stop(to) && MONTH.test(at(month))) {
+        const year = stop(month) ? -1 : numberEnd(month + 1);
+        return { to: year >= 0 && !UNIT.test(at(year + 1)) ? year : month, sure: true };
+      }
+      if (!stop(to) && ORDINAL_AFTER.test(at(to + 1))) to += 1;
+      return { to, sure: to > ordinalEnd || /\d|^(?:twenty|thirty)/i.test(at(i)) || MONTH.test(at(i - 1)) };
+    }
+    let to = numberEnd(i);
+    if (to < 0) return null;
+    let sure = !isSpelled(i) || to > i || LARGE_WORD.test(at(i)) || PLACE.test(at(i - 1)) || words.length === 1;
+    // "25 to 30", "nine to five", "ten past six", "two or three"
+    const second = !stop(to) && /^(?:to|till|until|through|or|past|and)$/i.test(at(to + 1)) ? numberEnd(to + 2) : -1;
+    if (second >= 0 && (!/^(?:and|or)$/i.test(at(to + 1)) || (/^and$/i.test(at(to + 1)) ? /^between$/i.test(at(i - 1)) : UNIT.test(at(second + 1))))) {
+      to = second;
+      sure = true;
+    }
+    if (!stop(to) && /^out$/i.test(at(to + 1)) && /^of$/i.test(at(to + 2)) && numberEnd(to + 3) >= 0) to = numberEnd(to + 3); // "7 out of 10"
+    // "two for £7"
+    const price = i === to && !stop(to) && /^for$/i.test(at(to + 1)) && /^(?:\d|[a-z]+)$/i.test(at(i)) ? numberEnd(to + 2) : -1;
+    if (price >= 0 && !(UNIT.test(at(price + 1)) || /^(?:to|or|and)$/i.test(at(price + 1)))) {
+      to = price;
+      sure = true;
+    }
+    let unitAt = -1;
+    if (!stop(to) && MONTH.test(at(to + 1)) && !/^(?:may|march)$/.test(at(to + 1))) {
+      to += 1;
+      sure = true;
+    } else if (!stop(to) && UNIT.test(at(to + 1))) {
+      to += 1;
+      unitAt = to;
+      sure ||= !/^one$/i.test(at(i)) || !VAGUE.test(at(to));
+      const unit = at(to);
+      const joined = /^(?:and|of)$/i.test(at(to + 1)) ? to + 2 : to + 1;
+      const rest = stop(to) ? -1 : numberEnd(joined);
+      const pair = PAIRS.find(([big, small]) => big.test(unit) && (small.test(at(rest + 1)) || (joined === to + 1 && !UNIT.test(at(rest + 1)))));
+      if (rest >= 0 && !stop(rest) && pair?.[1].test(at(rest + 1))) to = rest + 1;
+      else if (rest >= 0 && (pair || (SETS.test(unit) && /^of$/i.test(at(to + 1))))) to = rest;
+    } else if (PLACE.test(at(i - 1)) && !stop(to) && /^[A-Z]$/.test(at(to + 1)) && at(to + 1) !== 'I') to += 1; // "Room 12 B"
+    if (!/^one$/i.test(at(i)) && LABEL.test(at(i - 1)) && (stop(to) || !words[to + 1] || !LOOSE_LABEL.test(at(i - 1)))) sure = true;
+    return { to, unitAt, sure };
+  }
+
+  /** The words before a number that say what it is: "platform", "code", "at". */
+  function labelOf(i) {
+    if (!i || stop(i - 1)) return { label: '', from: i };
+    let from = i;
+    while (from > 0 && !stop(from - 1) && /^[A-Z]{1,3}$/.test(at(from - 1)) && !/^(?:I|OK)$/.test(at(from - 1))) from -= 1; // "Gate B 14"
+    const letters = words.slice(from, i).map((w) => w.word);
+    let near = from - 1;
+    if (letters.length === 0 || PLACE.test(at(near))) {
+      // "the code for the door is 4711"
+      for (let k = near; k >= 0 && k > near - 5 && !stop(k); k -= 1) {
+        if (PLACE.test(at(k)) && (k === near || /^is$/i.test(at(near)))) return { label: [at(k), ...letters].join(' '), from: k };
+        if (/\d/.test(at(k))) break;
+      }
+      if (near >= 0 && !stop(near) && !NO_MEANING.test(at(near)) && at(near) !== '~') return { label: [at(near), ...letters].join(' '), from: near };
+    }
+    return { label: letters.join(' '), from };
+  }
 
   const found = [];
+  let last = -1; // the last word of the number before
   for (let i = 0; i < words.length; i += 1) {
-    const from = i;
-    let end = -1;
-    let sure = true;
-    if (/^(?:half|quarter)$/i.test(at(i)) && /^(?:past|to)$/i.test(at(i + 1)) && (isSpelled(i + 2) || isDigits(i + 2))) {
-      end = i + 2;
-    } else if (isDigits(i) || isSpelled(i)) {
-      const belongs = isDigits(i) ? isDigits : isSpelled;
-      end = rowEnd(i, belongs);
-      // "two hundred and four"
-      if (!words[end].stop && /^(?:hundred|thousand)$/i.test(at(end)) && /^and$/i.test(at(end + 1)) && isSpelled(end + 2)) end = rowEnd(end + 2, belongs);
-      // A pause inside a phone number: "five five five, zero one nine nine"
-      while (end - i >= 2 && words[end].stop && belongs(end + 1) && rowEnd(end + 1, belongs) - end >= 3) end = rowEnd(end + 1, belongs);
-      sure = isDigits(i) || end > i || LARGE_WORD.test(at(i)) || PLACE.test(at(i - 1))
-        || (!/^one$/i.test(at(i)) && !words[i].stop && AFTER.test(at(i + 1))) || (!/^one$/i.test(at(i)) && LABEL.test(at(i - 1)));
-    } else if (NUMBER.test(at(i))) {
-      end = i;
-    } else if (ORDINAL.test(at(i)) && ORDINAL_AFTER.test(at(i + 1))) {
-      end = i;
+    const between = words.slice(last + 1, i).map((w) => w.word).join(' ');
+    const better = found.length > 0 && i - last <= 8
+      && (TAKEN_BACK.test(between) || (/\bnow\b/i.test(between) && /\b(?:used to|was|were)\b/i.test(words.slice(0, last).map((w) => w.word).join(' '))));
+    let number = readNumber(i);
+    if (!number || !(number.sure || (better && isSpelled(i)))) continue;
+    let start = i;
+    let moved = false;
+    // "moved from 2:30 to 4:15": only the new one counts.
+    const to = words.slice(i, number.to + 1).findIndex((w) => /^to$/i.test(w.word));
+    if (to > 0 && /^from$/i.test(at(i - 1)) && MOVED.test(words.slice(Math.max(0, i - 6), i).map((w) => w.word).join(' '))) {
+      start = i + to + 1;
+      number = { ...readNumber(start), sure: true };
+      moved = true;
     }
-    if (end < 0 || !sure) continue;
-    const before = i && !words[i - 1].stop && !NO_MEANING.test(at(i - 1)) ? at(i - 1) : '';
-    const usesAfter = !words[end].stop && (AFTER.test(at(end + 1)) || ORDINAL.test(at(i)));
-    found.push([before, ...words.slice(from, end + 1).map((w) => w.word), usesAfter ? at(end + 1) : ''].filter(Boolean).join(' '));
-    i = usesAfter ? end + 1 : end;
+    const { unitAt = -1 } = number;
+    const hasUnit = unitAt >= 0;
+    const item = {
+      label: moved ? '' : labelOf(i).label,
+      value: words.slice(start, (hasUnit ? unitAt : number.to + 1)).map((w) => w.word).join(' '),
+      unit: hasUnit ? words.slice(unitAt, number.to + 1).map((w) => w.word).join(' ') : '',
+    };
+    const old = found.at(-1);
+    if (better && sameKind(old, item)) {
+      found.pop();
+      if (!isPlace(item)) item.label = old.label;
+      item.unit ||= old.unit;
+    }
+    if (!found.some((f) => sameNumber(f, item))) found.push(item);
+    last = number.to;
+    i = number.to;
   }
   return found;
+}
+
+const isPlace = ({ label }) => PLACE.test(label.split(' ')[0]);
+const isTime = ({ label, value, unit }) => /^(?:[ap]\.?m|o'?clock)/i.test(unit)
+  || (!unit && (/^\d{1,2}:\d\d$|\b(?:past|half|quarter)\b/i.test(value) || /^(?:at|until|till|by|before|after)$/i.test(label)));
+/** Can the second be a correction of the first? "Room 12, sorry, at 3:30" is not. */
+function sameKind(a, b) {
+  const same = (x, y) => x.toLowerCase().replace(/s$/, '') === y.toLowerCase().replace(/s$/, '');
+  if (isPlace(b)) return same(a.label.split(' ')[0], b.label.split(' ')[0]) || !(isPlace(a) || isTime(a) || a.unit);
+  if (isTime(b)) return isTime(a) || !(isPlace(a) || a.unit);
+  if (b.unit) return a.unit ? same(a.unit, b.unit) : !isPlace(a) && !isTime(a);
+  return true;
+}
+/** The same number said again, perhaps with less around it. */
+function sameNumber(a, b) {
+  const same = (x, y) => x.toLowerCase() === y.toLowerCase();
+  return same(a.value, b.value) && same(a.unit, b.unit) && (same(a.label, b.label) || !isPlace(a) || !isPlace(b));
+}
+
+const show = ({ label, value, unit }) => [label, value, unit].filter(Boolean).join(' ');
+
+/** A long number needs more than one row to stay readable. */
+const rowsOf = (item, isLarge) => (show(item).length > 48 ? 3 : show(item).length > (isLarge ? 16 : 18) ? 2 : 1);
+
+/** The last words of a line, as many as fit. */
+function ending(text, most = 19) {
+  const words = text.trim().split(/\s+/);
+  let from = words.length - 1;
+  while (from > 0 && words.slice(from - 1).join(' ').length <= most) from -= 1;
+  return words.slice(from).join(' ');
 }
 
 export default function (glasses) {
@@ -64,27 +227,41 @@ export default function (glasses) {
   let chosen = 0;
   let latest = '';
 
+  /** The chosen number, and as many of its neighbours as there is room for. */
+  function inView() {
+    const view = [chosen];
+    let free = ROWS - rowsOf(items[chosen], true);
+    for (const i of [chosen - 1, chosen + 1, chosen + 2, chosen - 2]) {
+      const isNext = view.includes(i - 1) || view.includes(i + 1);
+      if (!items[i] || !isNext || rowsOf(items[i]) > free) continue;
+      view.push(i);
+      free -= rowsOf(items[i]);
+    }
+    return view.sort((a, b) => a - b);
+  }
+
   function draw() {
     display.clear();
     if (!items.length) {
       display.textBox('Numbers will stay here', 40, 78, 176, 92, { size: 28, color: '#a0a0a0' });
     } else {
-      const top = Math.min(Math.max(0, chosen - 1), Math.max(0, items.length - ROWS));
-      items.slice(top, top + ROWS).forEach((item, row) => {
-        const isChosen = top + row === chosen;
-        display.textBox(item, 30, 46 + row * 44, 196, 40, { size: isChosen ? 32 : 24, color: isChosen ? '#ffd400' : '#ffffff' });
-      });
-      if (items.length > ROWS) display.textBox(`${chosen + 1} of ${items.length}`, 78, 180, 100, 22, { size: 18, color: '#a0a0a0' });
+      let y = 48;
+      for (const i of inView()) {
+        const height = rowsOf(items[i], i === chosen) * 39;
+        display.textBox(show(items[i]), 36, y, 184, height, { size: i === chosen ? 32 : 24, color: i === chosen ? '#ffd400' : '#ffffff' });
+        y += height;
+      }
+      if (items.length > inView().length) display.textBox(`${chosen + 1} of ${items.length}`, 78, 163, 100, 24, { size: 20, color: '#a0a0a0' });
     }
-    if (latest) display.textBox(latest, 60, 204, 136, 24, { size: 14, color: '#a0a0a0' });
+    if (latest) display.textBox(latest, 36, 184, 184, 24, { size: 20, color: '#a0a0a0' });
     display.show();
   }
 
   speech.onText((text) => {
-    latest = text;
+    latest = ending(text);
     const found = findNumbers(text);
     if (found.length) {
-      const old = items.filter((item) => !found.some((f) => f.toLowerCase() === item.toLowerCase()));
+      const old = items.filter((item) => !found.some((f) => sameNumber(f, item)));
       items = [...found, ...old].slice(0, KEEP);
       chosen = 0;
     }
