@@ -10,7 +10,7 @@ Each point is done only when its exam is passed. The exams were written before t
 | 4 | No gym app in the emulator | "Glasses Gym" app: same rules as the phone app, survives a restart, clips A and B pass. |
 | 5 | Speech arrives too early | "Realistic Halo" delays speech by the measured time. Tested. |
 | 6 | Strangers in a crowd are written down | Fewer background sentences in the crowd clips, and no more than 0.3 points extra word errors on any held-out group of real recordings. |
-| 7 | **Nearly** | The gym app, Ask First and Catch-Up pass. On 30 new sentences each, Told Me got 28 right at the first try and Number Lock 29. Not perfect. See below. |
+| 7 | **Nearly** | The gym app, Ask First and Catch-Up pass. Mark set beforehand: 30 of 30 new sentences, one try. Told Me got 30 and passes; Number Lock got 29 and misses it by one. See below. |
 | 8 | 546 MB first download | A "Quick" choice of 101 MB for loaded videos, tested in a real browser, with its weaker accuracy stated. |
 | 9 | Too Loud uses guesses | Limits come from measured caption errors in real noise, and the owner can calibrate a place. |
 | 10 | Tests run only by hand | GitHub runs all tests on every push, and the run is green. |
@@ -31,7 +31,7 @@ Answer keys are never changed. A clip that does not show what its key says may b
 | 4 | Passed | 300 random workouts behave exactly like the phone app. Both gym clips pass. |
 | 5 | Passed | Realistic Halo delays speech by 4.5 seconds. |
 | 6 | Passed, still weak | 34% fewer strangers' words in 28 new mixtures of real voices, and real speech lost almost nothing (at most 0.04 points, 0.3 allowed). The crowd clips have fewer background sentences, and Catch-Up B now passes. One or two people talking nearby are still written down. |
-| 7 | **Nearly** | The gym app, Ask First and Catch-Up pass. On 30 new sentences each, Told Me got 28 right at the first try and Number Lock 29. Not perfect. See below. |
+| 7 | **Nearly** | The gym app, Ask First and Catch-Up pass. Mark set beforehand: 30 of 30 new sentences, one try. Told Me got 30 and passes; Number Lock got 29 and misses it by one. See below. |
 | 8 | Passed | Quick: 101 MB, English. It makes at least twice as many mistakes, and the page says so. |
 | 9 | Passed, with a doubt | Limits come from measured caption errors, and a double press calibrates a place. On two real recordings it says GOOD where I expected worse. |
 | 10 | Passed | Every push is tested on GitHub. |
@@ -49,13 +49,17 @@ Somebody else wrote the sentences and locked them. Each sealed set was run once,
 | Sealed set 1 | 16 of 20 | 17 of 20 |
 | Sealed set 2 | 25 of 30 | 26 of 30 |
 | Sealed set 3, after 1080 more practice sentences | **28 of 30** | **29 of 30** |
-| For comparison: last practice batch, also a first try | 264 of 300 | 233 of 240 |
+| Sealed set 4, after 2070 more practice sentences, mark 30 of 30 | **30 of 30, passed** | **29 of 30, missed** |
+| For comparison: last practice batch before set 3 | 264 of 300 | 233 of 240 |
+| Last practice batch before set 4, also a first try | 433 of 450 | 228 of 240 |
 
 **Pass mark for the next exam, set by the owner before it was written: 30 of 30 for each app, run once.** Every exam that is run is listed here, also the failed ones. Fourth sealed exam, fixed before it was run (sha256): Told Me `55d8c606f905…`, Number Lock `efff92aa16fa…`.
 
-No set was perfect, and no pass mark had been written down beforehand, so this is not called a clean pass. The larger practice batch was a little harder for Told Me (88%), so expect about 1 in 10 difficult new sentences to go wrong there.
+The one miss: "The bike used to cost 890 dollars, but now it's 640 dollars." Number Lock treated the old price as a mistake and showed only the new one. That is fixed now, but the first try counts, so the 29 stays.
 
-The misses were then fixed where the fix was general. All 1515 sentences are now permanent tests (`emulator/tests/exams/`); 12 are still wrong and are listed as known gaps. The biggest help was a much wider list of verbs, taken from WordNet and the Brown Corpus. On the recordings of real people both apps scored the same as before: Number Lock 8 of 8, Told Me 2 of 4.
+Told Me's perfect score has some luck in it: the last practice batch says about 1 in 25 difficult new sentences still goes wrong (Number Lock: 1 in 20). When the apps were frozen for set 4, one older Told Me test was failing ("Set your watch forward an hour, no, sorry, back an hour"). It was repaired after the exam with one small rule.
+
+The misses were then fixed where the fix was general. All 3645 sentences are now permanent tests (`emulator/tests/exams/`); 22 are still wrong and are listed as known gaps. The biggest helps were a much wider list of verbs, taken from WordNet and the Brown Corpus, and a reader that finds several steps said in one breath. On the recordings of real people both apps scored the same as before: Number Lock 8 of 8, Told Me 2 of 4.
 
 **Would a small language model do better? No.** Both that I tried were much worse, on the same 50 sealed sentences for each app. The rules' numbers are their first tries on the two sealed sets. The models got 12 examples and one plain instruction, without further tuning:
 

@@ -213,6 +213,7 @@ function breathe(sentence, bold) {
   const thing = (i) => DETERMINER.test(at(i)) || PRONOUN.test(at(i)) || A_NUMBER.test(at(i));
   const starts = (i) => {
     if (!canBe(i) || !at(i + 1) || /^(?:is|are|was|were|of|has|had|and|or|that|which|who|where)$/i.test(at(i + 1))) return false;
+    if (/^forward$/i.test(at(i)) && /^an?$/i.test(at(i + 1))) return false; // "set your watch forward an hour"
     if (ONLY_VERB.test(at(i))) return true;
     if (thing(i + 1)) return A_VERB.test(at(i)) || !TELLING.test(at(start));
     if (!bold || !A_VERB.test(at(i))) return bold && PARTICLE.test(at(i + 1)) && thing(i + 2);
