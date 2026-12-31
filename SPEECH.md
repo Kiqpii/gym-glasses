@@ -7,6 +7,7 @@ model was chosen, how it was measured, and how good it really is.
 
 - Accurate mode uses **Cohere Transcribe 2 Nano** (546 MB, once). On clear speech about 2 to 4 words in 100 are wrong. In a meeting recorded from across the room it is about 17.
 - Live mode offers a small quick model (**Moonshine Base**, 101 MB, English) or the accurate one with more delay.
+- **Quick** mode uses the small model for loaded videos. It makes two to ten times as many mistakes, depending on the noise.
 - Automatic language works for English, French, Polish and Arabic, as well as choosing it by hand.
 - Speaker separation was tried and **left out**. It was wrong too often.
 
@@ -88,13 +89,48 @@ What was tried on the way:
 - The held-out half was scored twice: with the first version, and with the final one after that fix.
 - **Two clips without speech still get text.** They are recordings of real places, and some seem to hold faint real voices.
 
-- **Strangers in the background are written down too.** In the noisy test videos (a crowd of computer voices) the model wrote sentences of people behind the speaker, and sometimes got stuck repeating one. A third repeat within a minute is now dropped; that rule removes none of 567 sentences from the real recordings. Dropping quiet, uncertain voices as well was tried and **rejected**: errors in long recordings rose from 11.9 to between 13 and 39, because real people far away were lost.
+- **Strangers in the background are written down too**: see [the crowd filter](#strangers-in-a-crowd).
 
 **Automatic language** (held out): English 2.7, French 4.1, Polish 4.2, Arabic 6.4, so nothing is lost against choosing by hand.
 The language named on the page is guessed from the text and can be wrong for very short videos.
 
 **Uncertain words:** 6.6% of words are marked, and 30% of those are really wrong, against 5% of all
 words. The marks find 37% of the mistakes, so **an unmarked word can still be wrong**.
+
+## Quick mode
+
+For somebody who does not want to download 546 MB at once. It uses the small model (101 MB, English only)
+on the whole video. The same held-out recordings, WER in %:
+
+| | quiet | noisy | fast | accented | overlap | chat | long | meeting |
+|---|---|---|---|---|---|---|---|---|
+| Quick, 101 MB | 6.4 | 15.5 | 20.4 | 16.9 | 20.9 | 32.4 | 25.5 | 44.9 |
+| Accurate, 546 MB | 3.3 | 1.5 | 8.7 | 12.9 | 12.4 | 10.7 | 11.9 | 17.3 |
+
+It is good enough to see how an app works with a clear voice. Do not judge an app by it: use Accurate for that.
+
+## Strangers in a crowd
+
+The model writes down everybody it can hear. Two rules now take out part of that:
+
+1. The third repeat of a sentence within a minute is dropped: in babble the model can get stuck. This rule removes none of 567 sentences of real recordings.
+2. In a crowd without pauses, a sentence is dropped if it barely stands above the noise around it **and** the model was unsure or somebody else was clearly closer.
+
+Measured once on recordings that were not used to make the rule:
+
+| | before | after |
+|---|---|---|
+| strangers' words in new mixtures of real voices | 532 | 377 (29% fewer) |
+| ... with 12 voices behind the speaker | 77 | 37 |
+| ... with 6 voices | 254 | 146 |
+| ... with 3 voices | 137 | 130 |
+| ... with 1 voice | 64 | 64 |
+| WER of 13 groups of normal recordings | | the same (at most 0.04 more) |
+
+**The honest reading:** it helps in a loud crowd and does no harm, but it does not solve the problem. One or two people
+behind the speaker are still written down, and of the 6 crowded test videos it helped only one (80 to 61 words). Most
+normal clips are shorter than 15 seconds, where the rule never acts, so the evidence for "no harm" is mainly the long recordings and whole meetings.
+An earlier rule that dropped quiet, uncertain voices was rejected: errors in long recordings rose from 11.9 to between 13 and 39.
 
 ## Live mode
 
@@ -136,5 +172,5 @@ The security rules allow only `huggingface.co` and its file servers `*.hf.co`. D
 ## Limits
 
 - Videos above 1.9 GB are refused: the browser must hold the file in memory.
-- In a crowd, strangers' sentences appear in the text. The model cannot tell who is talking to you.
+- In a crowd, many of the strangers' sentences still appear in the text. The model cannot tell who is talking to you.
 - Not tested: a real graphics card, Safari, Firefox, a real microphone, and your own videos.

@@ -79,7 +79,7 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
       const { sentences, language } = source.transcript;
       show(sentences.length ? `${sentences.length} sentences, ${LANGUAGES[language] ?? 'language unknown'}. Saved in this browser.${source.transcript.quick ? ' Made by the quick model, so expect more mistakes.' : ''}` : 'No speech was found in this video.');
     } else {
-      show(`Not transcribed yet.${mode() === 'quick' ? ' This model knows only English and makes more mistakes.' : ''}${size}`, { button: here ? 'Transcribe' : 'Download and transcribe' });
+      show(`Not transcribed yet.${mode() === 'quick' ? ' This model knows only English and makes at least twice as many mistakes.' : ''}${size}`, { button: here ? 'Transcribe' : 'Download and transcribe' });
       $('speech-quick').hidden = here || mode() === 'quick';
       $('speech-quick').textContent = `Quick try: ${MODELS.small.megabytes} MB, English`;
     }
