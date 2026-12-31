@@ -143,6 +143,18 @@ async function withSafari() {
     await until(() => b.run("return document.documentElement.dataset.ready ?? ''"), 'yes', 30);
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
+  const snap = (label) => { const { execSync } = require('child_process'); execSync('xcrun simctl io booted screenshot --type=jpeg /tmp/s.jpg && sips -Z 700 -s formatOptions 45 /tmp/s.jpg', { stdio: 'ignore' }); console.log(`PIC ${label} ${fs.readFileSync('/tmp/s.jpg').toString('base64')}`); };
+  if (name === 'iphone') {
+    snap('start');
+    console.log('ok    DIAG ' + await b.run(`const out = {}; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (const wired of [false, true]) { const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.src = 'test-videos/clips/told-me-a.webm'; document.body.append(v);
+        let ctx; if (wired) { ctx = new AudioContext(); ctx.createMediaElementSource(v).connect(ctx.destination); }
+        let said = 'waiting'; v.play().then(() => { said = 'playing'; }, (e) => { said = e.name; }); await sleep(5000);
+        out[wired ? 'wired' : 'plain'] = [said, v.readyState, v.networkState, v.currentTime, v.error?.message, ctx?.state].join(' '); v.remove(); }
+      const b = await (await fetch('test-videos/clips/told-me-a.webm')).blob(); const w = document.createElement('video'); w.playsInline = true; w.muted = true; w.src = URL.createObjectURL(b); document.body.append(w); let said = 'waiting'; w.play().then(() => { said = 'playing'; }, (e) => { said = e.name; }); await sleep(5000); out.blob = [said, w.readyState, w.currentTime, w.error?.message].join(' '); w.remove();
+      out.webm = document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"'); out.size = [innerWidth, innerHeight, visualViewport.scale]; return JSON.stringify(out);`));
+    await b.click('#start-demo').catch(() => {}); snap('after');
+  }
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
   // Most virtual Macs at GitHub have broken graphics: there not even a red square can be
   // drawn. The page then says so, and the steps that need camera pictures prove nothing.
