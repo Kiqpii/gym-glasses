@@ -14,6 +14,8 @@ const FILLER = /^(?:(?:and|or|so|but|hey|ok|okay|well|oh|um|uh|now|then|sorry|ex
 const NOT_A_QUESTION = /^(?:all right|that'?s right|yes|yeah|no)\b/i;
 
 const HESITATION = /(?:^|[,\s]+)(?:u[mh]+|e[rh]+m?|hmm+)\b[,.]*(?=\s|$)/gi;
+// "It was so cold, you know?" is a habit of speech. "How much do you know?" is a question.
+const YOU_KNOW = /(?:^|,\s*)(?:if )?you know(?: what i(?:'m saying| mean))?\s*\?+$/i;
 // "When I was young", "what he wants": no question, only a part of a sentence.
 const TELLING = /^(?:who|what|when|where|why|how|which) (?:i|you|he|she|it|we|they)\b/i;
 // "Do it like this", "Have a seat"
@@ -24,7 +26,7 @@ function asks(plain) {
 }
 
 function isQuestion(text) {
-  const plain = text.trim().replace(/\u2019/g, "'").replace(HESITATION, '').replace(FILLER, '').trim();
+  const plain = text.trim().replace(/\u2019/g, "'").replace(HESITATION, '').replace(FILLER, '').replace(YOU_KNOW, '').trim();
   if (/\?["')]*$/.test(plain) || asks(plain)) return true;
   // The question can come after a comma: "Anna, can you pass me the bread"
   const comma = plain.indexOf(',');

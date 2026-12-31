@@ -56,6 +56,18 @@ export const CASES = {
   ],
   // open: the questions held, in order
   'question-catcher': [
+    // "you know?" is a habit of speech, not a question
+    { say: ["Yes or no, you know?"], open: 0 },
+    { say: ["It was just so cold, you know?"], open: 0 },
+    { say: ["You know what I mean?"], open: 0 },
+    { say: ["He never listens, you know what I mean?"], open: 0 },
+    { say: ["They were all laughing, if you know what I mean?"], open: 0 },
+    { say: ["Can you help me with this, you know?"], open: 1 },
+    { say: ["What should we do now, you know?"], open: 1 },
+    { say: ["Do you know where the station is?"], open: 1 },
+    { say: ["How much do you know?"], open: 1 },
+    { say: ["You know the way?"], open: 1 },
+    { say: ["Is it the song you know?"], open: 1 },
     { say: ['so um what do you want to drink'], open: 1 },
     { say: ["I don't know what he wants."], open: 0 },
     { say: ['I got the tickets, do you want to come with us'], open: 1 },

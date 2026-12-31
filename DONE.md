@@ -30,7 +30,7 @@ This includes the 20 apps from last time, so you only need to merge once.
 | --- | --- | --- |
 | Drawn test videos passed | 31 of 34 | **36 of 36** |
 | Checks on drawn videos | 87 of 91 | 103 of 103 |
-| Checks on real recordings of real people | 50 of 68 | **61 of 68** |
+| Checks on real recordings of real people | 50 of 68 | **62 of 68** |
 
 The real recordings are the better guide: the drawn videos are cleaner than life. Details are in [TEST_REPORT.md](TEST_REPORT.md), and the result for each of the 13 improvements is in [IMPROVE.md](IMPROVE.md).
 
