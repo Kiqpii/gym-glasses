@@ -72,15 +72,32 @@ async function withSafari() {
   const at = `/session/${sessionId}`;
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
+  const run = (script) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${script} })()`, args: [] });
+  let taps = 0;
+  /** A finger: the simulator ignores the clicks of a mouse. */
+  async function tap(selector) {
+    const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
+      e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
+      const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
+      window.lastTap = 'nothing'; document.addEventListener('click', (c) => { window.lastTap = c.target.id || c.target.tagName; }, { once: true, capture: true });
+      return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
+    if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
+    const finger = (type, more = {}) => ({ type, button: 0, ...more });
+    await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
+      finger('pointerMove', { x, y, duration: 0, origin: 'viewport' }), finger('pointerDown'), { type: 'pause', duration: 80 }, finger('pointerUp'),
+    ] }] });
+    await wait(600);
+    if ((taps += 1) <= 3) console.log(`      tapped ${selector} at ${x},${y}; the page felt: ${await run('return window.lastTap')}`);
+  }
   return {
     errors: [],
     version: capabilities.browserVersion,
     goto: (url) => call('POST', `${at}/url`, { url }),
     run: (code) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${code} })()`, args: [] }),
     async click(selector) {
+      if (name === 'iphone') { await tap(selector); return; }
       const found = await call('POST', `${at}/element`, { using: 'css selector', value: selector });
       await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {});
-      await wait(name === 'iphone' ? 600 : 0);
     },
     picture: async () => Buffer.from(await call('GET', `${at}/screenshot`), 'base64'),
     async close() { await call('DELETE', at); driver.kill(); },
