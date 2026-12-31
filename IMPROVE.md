@@ -26,7 +26,7 @@ Answer keys are never changed. A clip that does not show what its key says may b
 | # | Result | |
 | --- | --- | --- |
 | 1 | Passed | No photo without a yes or a second press. A late "no" deletes the photo for 12 seconds. Four languages, 81 tests. |
-| 2 | Passed | 68 checks on 44 runs with real recordings. First 50 passed, now 59 (one of them by chance). No gym and no café among them. |
+| 2 | Passed | 68 checks on 44 runs with real recordings. First 50 passed, now 61 (one of them by chance). No gym and no café among them. |
 | 3 | Passed | Merges without conflicts, works from a clean copy, green on GitHub. The merge itself is the owner's click. |
 | 4 | Passed | 300 random workouts behave exactly like the phone app. Both gym clips pass. |
 | 5 | Passed | Realistic Halo delays speech by 4.5 seconds. |

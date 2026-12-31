@@ -6,7 +6,7 @@ Two kinds of videos: **drawn** ones that I made, and **real** first-person recor
 | --- | --- | --- |
 | **Drawn clips where everything passed** | 31 of 34 | **36 of 36** |
 | Checks on drawn clips | 87 of 91 | 103 of 103 |
-| **Checks on real recordings** | 50 of 68 | **59 of 68** |
+| **Checks on real recordings** | 50 of 68 | **61 of 68** |
 
 The real recordings are the better guide. No answer key and no test was weakened to get a pass.
 
@@ -34,7 +34,7 @@ A complete run before this one used the small Quick model by mistake: my test br
 
 | App | First run | Now |
 | --- | --- | --- |
-| Last Seen | 2 of 4 | 3 of 4 |
+| Last Seen | 2 of 4 | 4 of 4 |
 | Object labels | 8 of 10 | 9 of 10 |
 | Shot Check | 10 of 12 | 11 of 12 |
 | Still Saver | 2 of 2 | 2 of 2 |
@@ -60,21 +60,20 @@ The run before this one gave 56 of 68. The extra pass is in Shot Check, which wa
 | --- | --- | --- | --- |
 | factory, Shot Check | 13.9–18 s | “RETAKE” | KEEP / Sharp and clear |
 | dishes, Too Loud? | 5–38 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
-| drink, Last Seen | 5–25 s | “cup” and “in view now” and “in the middle” | bowl / 4 s ago / in the middle / 1 of 3 |
-| room-tv, Shot Check | 13.9–17.5 s | “RETAKE” and “blurred” | KEEP / Sharp and clear |
 | supermarket, Too Loud? | 5–28 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
 | talk-books, Catch-Up | 19.7–30 s | “blue fish” | Then I saw them. / 1 waiting |
 | talk-books, Turn Lines | 15.4–20 s | “fast-paced” or “fast paced” | …though, if you read like Around the World in 80 Days and 20,000 Leagues Under the Sea, same author, drastically different theme. / …super, like it's fun, fasci |
 | talk-guess, Question Catcher | 10.1–13.5 s | “no open question” | Um, so is mine alive? / Um, |
 | talk-recipe, Told Me | 32.1–33.6 s | “olive oil” | All done / Hold to forget |
 
-**Looked at once more, after a full new run (57) and one general fix each in Told Me (58) and Last Seen (59).** Two checks sit on the border and change from run to run: the knife in "chopping" passed this time, the picture in "factory" did not.
+**Looked at once more, after a full new run (57) and one general fix each in Told Me (58) and Last Seen (59), then a better rule each in Shot Check and Last Seen (61).** Two checks sit on the border and change from run to run: the knife in "chopping" passed this time, the picture in "factory" did not.
 
 - **Told Me, fixed:** it did not know "the way you do it is you …", and it took "yes or no" for a correction.
 - **Last Seen, fixed:** it said "in view now" for 3 seconds after a thing had gone, even when newer pictures no longer showed it. Now it stops after a second and three pictures without it. Tested in `emulator/tests/last-seen-test.mjs`.
-- **Shot Check, not changed:** measured on 21 real clips, with pictures labelled by how fast the head moved, a stricter limit rejects more sharp pictures than it catches blurred ones. In half of the clips, kept apart for checking, the present limit catches 90% of the smeared pictures and wrongly rejects 4% of the still ones. Very soft video is its weak spot: it rejects most still pictures from "drink" and many from "bedroom".
-- **Too Loud?, not changed:** its limits come from measured caption errors, not from these two clips.
-- **The rest:** misheard words, a cup taken for a bowl, and keys that expected other words. In "talk-recipe" the app does show the olive oil, but in one step with the baking.
+- **Last Seen, fixed again:** the mug in "drink" was first blamed on the detector. That was wrong: it says "cup" from about the first second on, but the app stayed on the first name, "bowl". Two names for one spot are now one thing, with the name it gets most. In ten recordings the lists shrank from 50 entries to 44.
+- **Shot Check, new rule:** a picture is now compared with the sharpest one of the last 3 seconds, so a soft camera is not blamed. 91 pictures from 21 recordings were judged by eye by a helper who saw no scores; 14 more were too close to call and left out. Settings were chosen on half of the recordings. On the other half the old limit made 8 mistakes in 47, the new rule 2. The pictures come in series from the same recordings, so they are not 47 independent cases. Before the first pictures have arrived the old limit still counts.
+- **Too Loud?, steadier, same limits:** near a limit a new answer must now hold for 2.5 seconds. On "dishes" the answer changes 3 times instead of 6. Its limits come from measured caption errors, so they were not moved for these two clips, which still fail.
+- **The rest:** misheard words, and keys that expected other words. In "talk-recipe" the app does show the olive oil, but in one step with the baking.
 
 Some of these are not the app's fault. When I looked again, five of the first 18 failures came from a wrong key of mine, and two from a key that nobody can prove (how loud a room "is"). They still count as failures.
 

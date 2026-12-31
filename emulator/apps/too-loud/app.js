@@ -14,6 +14,18 @@ const LOUD_FROM = 0.035;
 // the app a place where captions worked: up to a little above that is GOOD as well.
 const A_LITTLE = 1.25;
 
+// Close to a limit the answer would change every few seconds. So a new answer must hold
+// for a while, unless the noise is clearly past the limit. On 17 real recordings this
+// brought 14 changes of the answer down to 3.
+const HOLD = 5; // checks, one every half second
+const CLEARLY = 1.5;
+
+const ANSWERS = [
+  { text: 'GOOD', advice: 'Captions should work', color: '#53e08a' },
+  { text: 'MOVE CLOSER', advice: 'Sit near the speaker', color: '#ffd400' },
+  { text: 'TOO LOUD', advice: 'Try another spot', color: '#ff5a4d' },
+];
+
 export default async function (glasses) {
   const { display, button, microphone, speaker, storage, timers } = glasses;
   const recent = [];
@@ -27,11 +39,19 @@ export default async function (glasses) {
   const goodBelow = () => Math.max(GOOD_BELOW, learned * A_LITTLE);
   const loudFrom = () => goodBelow() * (LOUD_FROM / GOOD_BELOW);
 
-  function verdict() {
-    const noise = background();
-    if (noise < goodBelow()) return { text: 'GOOD', advice: 'Captions should work', color: '#53e08a' };
-    if (noise < loudFrom()) return { text: 'MOVE CLOSER', advice: 'Sit near the speaker', color: '#ffd400' };
-    return { text: 'TOO LOUD', advice: 'Try another spot', color: '#ff5a4d' };
+  const levelOf = (noise) => (noise < goodBelow() ? 0 : noise < loudFrom() ? 1 : 2);
+  let level = null; // the answer on the display
+  let held = 0;
+  const verdict = () => ANSWERS[level ??= levelOf(background())];
+
+  function check() {
+    if (ready()) {
+      const now = levelOf(background());
+      const clear = now > level ? levelOf(background() / CLEARLY) > level : levelOf(background() * CLEARLY) < level;
+      held = level === null || now === level ? 0 : held + 1;
+      if (level === null || (held && (clear || held >= HOLD))) { level = now; held = 0; }
+    }
+    draw();
   }
 
   /** 0 to 1. Every step to the right is the same number of times louder. */
@@ -81,13 +101,15 @@ export default async function (glasses) {
   button.onDouble(() => {
     if (!ready()) return;
     learned = learned ? 0 : background();
+    level = null; // answer again with the new limit
     storage.set('learned', learned);
     tell(learned ? 'Learned: works here' : 'Forgot what I learned');
   });
   button.onLong(() => {
     if (ready()) speaker.speak(`${verdict().text.toLowerCase()}. ${verdict().advice}. ${compare()}`);
   });
-  timers.every(500, draw);
+  timers.every(500, check);
   draw();
   learned = await storage.get('learned', 0);
+  level = null;
 }
