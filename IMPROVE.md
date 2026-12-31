@@ -20,3 +20,23 @@ Each point is done only when its exam is passed. The exams were written before t
 
 Then: all clips run again, the full suite passes, and both are reported honestly.
 Answer keys are never changed. A clip that does not show what its key says may be redrawn, and that is reported.
+
+# Results
+
+| # | Result | |
+| --- | --- | --- |
+| 1 | Passed | No photo without a yes or a second press. A late "no" deletes the photo for 12 seconds. Four languages, 81 tests. |
+| 2 | Passed | 68 checks on 44 runs with real recordings. First 50 passed, now 56. No gym and no café among them. |
+| 3 | Passed | Merges without conflicts, works from a clean copy, green on GitHub. The merge itself is the owner's click. |
+| 4 | Passed | 300 random workouts behave exactly like the phone app. Both gym clips pass. |
+| 5 | Passed | Realistic Halo delays speech by 4.5 seconds. |
+| 6 | **Partly** | 29% fewer strangers' words in mixtures of real recordings, and real speech lost almost nothing (at most 0.04 points). But of the drawn crowd clips only one got better, from 80 to 61 words. Catch-Up B still fails. |
+| 7 | **Partly** | The gym app, Ask First and Catch-Up pass. Told Me and Number Lock pass every set except one wrong key, but only after fixing. On the last sentences they had never seen, Number Lock got 9 of 10 and Told Me 10 of 15 at the first try. |
+| 8 | Passed | Quick: 101 MB, English. It makes at least twice as many mistakes, and the page says so. |
+| 9 | Passed, with a doubt | Limits come from measured caption errors, and a double press calibrates a place. On two real recordings it says GOOD where I expected worse. |
+| 10 | Passed | Every push is tested on GitHub. |
+| 11 | Passed | Tabs, keyboard and narrow window are tested. |
+| 12 | Passed | Five groups, favourites first. |
+| 13 | Passed | People, shops and hands drawn again, all 36 clips made anew. Some shops still repeat along a street. |
+
+Drawn clips: 34 of 36 pass, 100 of 103 checks. The two failures are misheard speech. Details: [TEST_REPORT.md](TEST_REPORT.md).

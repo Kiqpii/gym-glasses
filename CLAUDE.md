@@ -118,7 +118,7 @@ Design for the display:
 | `vendor/transformers/`, `vendor/silero/` | Our small build of Transformers.js (see `build.mjs` there) and the voice detector. |
 | `sw.js`, `js/offline.js` | Work offline, and use several processor cores for speech. |
 | `js/test-videos.js`, `check.js` | The "Test videos" menu, and the judge that compares with the answer key. |
-| `test-videos/` | The 34 drawn clips and the code that makes them. See its README. |
+| `test-videos/` | The 36 drawn clips and the code that makes them. See its README. |
 | `js/pixel-font.js` | The letters of "Realistic Halo" (public domain font8x8). |
 | `js/display.js`, `camera.js`, `sound.js`, `recorder.js`, `ai.js` | One simulated part each. |
 | `js/detector.js`, `detector-worker.js`, `vendor/mediapipe/` | Object detection: Google MediaPipe with EfficientDet-Lite0 (Apache 2.0). |

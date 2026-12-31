@@ -1,6 +1,6 @@
 # Done
 
-Your emulator now understands speech by itself, and has 34 test videos. Everything is on the branch `speech-and-videos`. **Nothing is live until you merge.**
+Your emulator now understands speech by itself, has 36 test videos, and contains your gym app. Everything is on the branch `speech-and-videos`. **Nothing is live until you merge.**
 
 ## How to merge
 
@@ -16,17 +16,22 @@ This includes the 20 apps from last time, so you only need to merge once.
 - **Live speech** for your webcam, with the real delay shown.
 - **A transcript** you can click, correct and save. Doubtful words are underlined.
 - **English, French, Polish and Arabic**, found automatically or chosen by you. The page says which apps know only English.
-- **34 test videos** under "Test videos": an easy one and a hard one for each of 17 apps, with the expected result beside the real one.
-- **Better speech apps.** Of 70 messy sentences, 27 worked before and all 70 work now. Of 35 new ones written afterwards, 32 worked on the first try.
+- **36 test videos** under "Test videos": an easy one and a hard one for each of 18 apps, with the expected result beside the real one.
+- **Glasses Gym** in the emulator, with the same rules as your phone app.
+- **Ask First** takes no photo without a yes, and deletes it after a late "no".
+- **Quick speech**: 101 MB, English only, with at least twice as many mistakes.
+- **Realistic Halo** now also delays speech by 4.5 seconds.
+- **Better speech apps.** All prepared sentences work except one with a wrong answer key. New ones are harder: at the first try, Told Me got 10 of 15 right and Number Lock 9 of 10.
 
-## Scores on the test videos
+## Scores
 
-| | First run | After fixing real bugs once |
+| | Before | Now |
 | --- | --- | --- |
-| Clips where everything passed | 29 of 34 | **31 of 34** |
-| Single checks | 84 of 91 | **87 of 91** |
+| Drawn test videos passed | 31 of 34 | **34 of 36** |
+| Checks on drawn videos | 87 of 91 | 100 of 103 |
+| Checks on real recordings of real people | 50 of 68 | **56 of 68** |
 
-**This is not proof of real life:** the pictures are drawn and the voices come from a computer. Three clips still fail: two because speech was misheard, and one because my own answer key was wrong. I did not change it. Details and pictures are in [TEST_REPORT.md](TEST_REPORT.md).
+The real recordings are the better guide: the drawn videos are cleaner than life. Details are in [TEST_REPORT.md](TEST_REPORT.md), and the result for each of the 13 improvements is in [IMPROVE.md](IMPROVE.md).
 
 ## How good the speech is
 
@@ -57,7 +62,8 @@ Each is downloaded only when you need it, then kept in your browser.
 
 ## What is still weak
 
-- **Crowds.** Strangers behind the speaker are written down too.
+- **Crowds.** Strangers behind the speaker are still written down, about 29% fewer words than before.
+- **Told Me** gets about one in three difficult new sentences wrong.
 - **Cut-off sentences.** The speech model can turn half a word into a whole one, so Say Again may not notice that something is missing.
 - **Who is speaking** is not shown. I tried it, and with one microphone in the room it was right only 68% of the time.
 - **Underlined words** find only about a third of the mistakes.
