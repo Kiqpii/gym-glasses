@@ -28,6 +28,7 @@ jobs:
         if: matrix.browser == 'safari' || matrix.browser == 'iphone'
         run: sudo safaridriver --enable
       - name: The most important things
+        timeout-minutes: 13
         run: node emulator/tests/other-browsers.cjs ${{ matrix.browser }} shots
       - uses: actions/upload-artifact@v4
         if: always()

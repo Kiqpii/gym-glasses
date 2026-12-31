@@ -48,7 +48,7 @@ async function withSafari() {
   let device = {};
   if (name === 'iphone') {
     // The simulator needs minutes to start, longer than safaridriver waits.
-    const sim = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: 600000 });
+    const sim = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: 240000 });
     const { devices } = JSON.parse(sim('list', 'devices', 'available', '--json'));
     const phone = Object.entries(devices).filter(([os]) => os.includes('iOS')).flatMap(([os, all]) => all.map((d) => ({ os, ...d }))).filter((d) => d.name.startsWith('iPhone')).at(-1);
     console.log(phone.name, phone.os);
