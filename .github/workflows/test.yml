@@ -38,6 +38,10 @@ jobs:
       fail-fast: false
       matrix:
         browser: [firefox, webkit, safari, iphone]
+        try: [1]
+        include:
+          - { browser: safari, try: 2 }
+          - { browser: safari, try: 3 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,5 +60,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.browser }}
+          name: ${{ matrix.browser }}-${{ matrix.try }}
           path: shots

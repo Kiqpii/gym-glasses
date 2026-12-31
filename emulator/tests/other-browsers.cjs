@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 
 const [name, SHOTS] = process.argv.slice(2);
 const ROOT = path.join(__dirname, '../..');
@@ -25,6 +25,7 @@ async function withPlaywright() {
   const browser = await require('playwright')[name].launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
   const errors = [];
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`Refused: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber} ${e.sample} ${e.target?.outerHTML?.slice(0, 200)}`)));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   return {
@@ -39,6 +40,18 @@ async function withPlaywright() {
 }
 
 async function withSafari() {
+  let device = {};
+  if (name === 'iphone') {
+    // The simulator needs minutes to start, longer than safaridriver waits.
+    const sim = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: 600000 });
+    const { devices } = JSON.parse(sim('list', 'devices', 'available', '--json'));
+    const phone = Object.entries(devices).filter(([os]) => os.includes('iOS')).flatMap(([os, all]) => all.map((d) => ({ os, ...d }))).filter((d) => d.name.startsWith('iPhone')).at(-1);
+    console.log(phone.name, phone.os);
+    sim('bootstatus', phone.udid, '-b');
+    sim('openurl', phone.udid, 'http://localhost:8399/gym-glasses/emulator/licences.html');
+    await wait(20000);
+    device = { 'safari:deviceUDID': phone.udid };
+  }
   const driver = spawn('safaridriver', ['-p', '4567'], { stdio: 'inherit' });
   const call = async (method, where, body) => {
     const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' } });
@@ -48,7 +61,7 @@ async function withSafari() {
   };
   await wait(2000);
   const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: name === 'iphone'
-    ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' }
+    ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...device }
     : { browserName: 'safari' } } });
   const at = `/session/${sessionId}`;
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
@@ -78,7 +91,10 @@ async function withSafari() {
     const end = Date.now() + seconds * 1000;
     let last;
     while (Date.now() < end) { last = String(await get()); if (last.includes(wanted)) return last; await wait(150); }
-    throw new Error(`never saw "${wanted}". Last: "${last}". Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
+    const drawing = await b.run(`let n = 0; const v = document.getElementById('video'); const end = performance.now() + 1000;
+      requestAnimationFrame(function f() { n += 1; requestAnimationFrame(f); }); await new Promise((r) => setTimeout(r, 1000));
+      return n + ' drawings a second, page ' + document.visibilityState + ', focus ' + document.hasFocus() + ', video ' + v.readyState + ' ' + v.videoWidth + ' ' + v.currentTime;`);
+    throw new Error(`never saw "${wanted}". Last: "${last}". ${drawing}. Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
   };
   const app = async (id) => { await b.click('#browse'); await b.click(`[data-app="${id}"]`); };
   /** Opens a clip as if it were the user's own file. */
@@ -119,7 +135,7 @@ async function withSafari() {
     await until(() => b.run("return !document.getElementById('download').hidden"), 'true');
     return b.run(`const a = document.getElementById('download'); const v = document.createElement('video'); v.muted = true; v.src = a.href;
       const played = await new Promise((r) => { v.onloadeddata = () => r(v.videoWidth + ' wide'); v.onerror = () => r('does not play'); setTimeout(() => r('no picture'), 8000); });
-      if (!played.endsWith('wide')) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);
+      if (!/^[1-9].*wide$/.test(played)) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);
   });
   await step('speech recognition with the small model', async () => {
     await own('told-me-a'); await app('told-me'); await b.click('#speech-quick');
