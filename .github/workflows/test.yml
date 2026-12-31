@@ -37,19 +37,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit, safari]
+        browser: [firefox, webkit, safari, iphone]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install the browser
-        if: matrix.browser != 'safari'
+        if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
         run: |
           npm install --no-save playwright@1.63.0
           npx playwright install ${{ matrix.browser }}
       - name: Let the test control Safari
-        if: matrix.browser == 'safari'
+        if: matrix.browser == 'safari' || matrix.browser == 'iphone'
         run: sudo safaridriver --enable
       - name: The most important things
         run: node emulator/tests/other-browsers.cjs ${{ matrix.browser }} shots

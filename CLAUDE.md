@@ -126,6 +126,7 @@ Design for the display:
 | `index.html`, `css/style.css`, `js/icon.js` | The page and its looks, for light and dark. Colours are the variables at the top of the CSS. The parts with class `tool` show only with **Developer tools** on. |
 | `js/gallery.js` | The window with all apps, and its search. |
 | `licences.html` | Who made the parts we use. Add every new part there. |
+| `privacy.html` | What leaves the computer, when and to whom. Update it with every new outside service. |
 | `js/main.js` | Page, video, settings, and the answers to the app's requests. |
 | `js/speech/index.js` | Speech: which mode, when the model is loaded, when a sentence reaches the app. |
 | `js/speech/worker.js`, `recognize.js`, `segments.js`, `models.js` | Finds voices, recognises them, and cuts the text into sentences. The models and their addresses are in `models.js`. |
@@ -154,6 +155,12 @@ The rules of speech apps and of the judge are tested without a browser:
 
 ```bash
 node --test emulator/tests/*.mjs
+```
+
+The most important things in another browser (`chromium`, `firefox`, `webkit`; on a Mac also `safari` and `iphone`):
+
+```bash
+node emulator/tests/other-browsers.cjs firefox
 ```
 
 GitHub runs all of these on every push (`.github/workflows/test.yml`; see the Actions tab). `glasses-gym` must keep the same rules as the phone app: `glasses-gym-test.mjs` compares them.

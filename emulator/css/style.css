@@ -253,6 +253,7 @@ body:not(.has-tools) [role=tablist], .has-tools #speech-title { display: none; }
 [role=tab][aria-selected=true] { background: var(--control); color: var(--text); }
 
 .licences main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 800px; padding-block: 32px; }
+.licences ul { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
 .licences table { width: 100%; border-collapse: collapse; }
 .licences th, .licences td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 

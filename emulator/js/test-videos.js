@@ -209,8 +209,9 @@ export function createTestVideos({ video, display, open, press, needsSpeech, has
     spoke(text) { run?.spoken.push({ time: video.currentTime, text }); },
     /** The pretend AI. During a test video the real one is never asked. */
     answer() {
-      const text = run?.answers.shift();
-      if (!text) throw new Error('This demo has no more answers. Ask the real AI with your own video.');
+      // In a demo people press more often than planned: the last answer then comes again.
+      const text = clip?.demo ? (run?.answers.length > 1 ? run.answers.shift() : (run?.answers[0] ?? clip.ai.at(-1))) : run?.answers.shift();
+      if (!text) throw new Error('This test video has no more pretend AI answers.');
       return text;
     },
     close,

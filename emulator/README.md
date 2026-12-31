@@ -2,7 +2,7 @@
 
 Try smart-glasses apps on your computer, using a first-person video as the glasses camera.
 
-Use an up-to-date Chrome or Edge on a computer. It was only tested in Chromium, the browser Chrome is built on.
+Use an up-to-date Chrome, Edge, Safari or Firefox on a computer. All tests run in Chromium, the browser Chrome is built on. The most important parts are also tested in Firefox and in Safari on a Mac.
 
 ## Using it
 

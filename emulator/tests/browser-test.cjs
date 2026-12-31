@@ -586,6 +586,7 @@ const groups = {
     });
     await check('the licences page has working links', async () => {
       const at = page.url(); const errors = [];
+      await page.goto(`${at}privacy.html`); assert((await page.innerText('h2')) === 'Privacy');
       await page.goto(`${at}licences.html`);
       for (const link of await page.locator('a:not([href^=http])').evaluateAll((all) => all.map((a) => a.href))) {
         const answer = await page.request.get(link); if (!answer.ok()) errors.push(link);
@@ -613,6 +614,8 @@ const groups = {
     await check('an AI app shows a pretend answer, asks nobody, and needs no key', async () => {
       await t.app('cooking-assistant'); await t.until(bar, 'Demo of Cooking'); await t.until(t.screen, 'soup', 15000);
       assert.equal(await page.innerText('#usage'), 'AI questions: 0'); assert(await page.isVisible('#add-key'));
+      await t.press('long'); await t.until(t.screen, 'Press for'); await t.press('single'); await t.until(t.screen, 'soup'); // more presses than planned
+      await t.until(bar, 'That was the demo', 60000); await t.press('long'); await t.until(t.screen, 'Press for'); await t.press('single'); await t.until(t.screen, 'soup');
     });
     await check('own video: stays, and the demo offers the way back', async () => {
       await t.load(); assert(await page.locator('#demo').isHidden());

@@ -1,7 +1,7 @@
 // The most important things, in browsers that browser-test.cjs does not cover.
-//   node emulator/tests/other-browsers.cjs <chromium|firefox|webkit|safari> [screenshot folder]
-// "safari" is the real Safari of a Mac, driven by safaridriver. The others need
-// Playwright. The speech step downloads the small model (101 MB) from Hugging Face.
+//   node emulator/tests/other-browsers.cjs <chromium|firefox|webkit|safari|iphone> [screenshot folder]
+// "safari" is the real Safari of a Mac, and "iphone" the one in Apple's iPhone
+// simulator, both driven by safaridriver. The others need Playwright. The speech step downloads the small model (101 MB) from Hugging Face.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +33,7 @@ async function withPlaywright() {
     goto: (url) => page.goto(url),
     run: (code) => page.evaluate(`(async () => { ${code} })()`),
     click: (selector) => page.click(selector, { timeout: 10000 }),
-    picture: () => page.screenshot(),
+    picture: () => page.screenshot({ caret: 'initial' }), // hiding it would add a style, which the page forbids
     close: () => browser.close(),
   };
 }
@@ -47,9 +47,11 @@ async function withSafari() {
     return value;
   };
   await wait(2000);
-  const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+  const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: name === 'iphone'
+    ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' }
+    : { browserName: 'safari' } } });
   const at = `/session/${sessionId}`;
-  await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
+  if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
   return {
     errors: [],
@@ -67,7 +69,7 @@ async function withSafari() {
 
 (async () => {
   await new Promise((r) => { server.listen(8399, r); });
-  const b = await (name === 'safari' ? withSafari() : withPlaywright());
+  const b = await (['safari', 'iphone'].includes(name) ? withSafari() : withPlaywright());
   console.log(`${name} ${b.version}`);
   const text = (id) => b.run(`return document.getElementById('${id}').textContent.trim()`);
   const screen = () => b.run("return document.getElementById('display').getAttribute('aria-label')");
