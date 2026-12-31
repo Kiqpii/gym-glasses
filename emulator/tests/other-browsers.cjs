@@ -122,19 +122,29 @@ async function withSafari() {
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
-  await step('camera parts of the browser', () => b.run(`const v = document.getElementById('video'); const out = {};
-    const sum = (x) => x.getImageData(0, 0, 64, 48).data.reduce((a, n) => a + n, 0);
-    const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d');
-    x.drawImage(v, 0, 0, 64, 48); out.canvas = sum(x);
-    try { const o = new OffscreenCanvas(64, 48); const y = o.getContext('2d'); y.drawImage(v, 0, 0, 64, 48); out.offscreen = sum(y); const m = o.transferToImageBitmap(); out.transfer = m === null ? 'null' : m.width; } catch (e) { out.offscreen = String(e); }
-    try { out.bitmap = (await createImageBitmap(v)).width; } catch (e) { out.bitmap = String(e); }
-    try { const w = await createImageBitmap(await createImageBitmap(c)); out.copy = w.width; } catch (e) { out.copy = String(e); }
-    let n = 0; const end = performance.now() + 1500; const f = () => { n += 1; if (performance.now() < end) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f);
-    const s = c.captureStream(30); const r = new MediaRecorder(s); let size = 0; r.ondataavailable = (e) => { size += e.data.size; }; r.start(300); let k = 0; const draw = setInterval(() => { x.fillStyle = k++ % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); }, 30);
-    await new Promise((d) => setTimeout(d, 1500)); r.stop(); clearInterval(draw); await new Promise((d) => setTimeout(d, 500));
-    out.frames = n; out.recorded = size; out.playback = v.getVideoPlaybackQuality?.().totalVideoFrames; out.time = v.currentTime; return JSON.stringify(out);`));
+  const parts = () => b.run(`const v = document.getElementById('video'); const out = {}; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const sum = (x) => { let n = 0; for (const p of x.getImageData(0, 0, 64, 48).data) n += p; return n; };
+    const make = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; return c; };
+    const t = async (name, act) => { try { out[name] = await act(); } catch (e) { out[name] = e.name + ' ' + e.message; } };
+    await t('state', () => [v.readyState, v.videoWidth, v.paused, v.seeking, v.currentTime.toFixed(1), v.getVideoPlaybackQuality().totalVideoFrames, v.getVideoPlaybackQuality().droppedVideoFrames].join(' '));
+    await t('canvas', () => { const x = make().getContext('2d'); x.drawImage(v, 0, 0, 64, 48); return sum(x); });
+    await t('canvasSlow', () => { const x = make().getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, 64, 48); return sum(x); });
+    await t('plain', () => { const x = make().getContext('2d'); x.fillStyle = 'red'; x.fillRect(0, 0, 64, 48); return sum(x); });
+    await t('offscreen', () => { const o = new OffscreenCanvas(64, 48); const x = o.getContext('2d'); x.drawImage(v, 0, 0, 64, 48); const n = sum(x); const m = o.transferToImageBitmap(); return n + ' ' + (m === null ? 'null' : m.width); });
+    await t('bitmap', async () => (await createImageBitmap(v)).width);
+    await t('copy', async () => (await createImageBitmap(await createImageBitmap(make()))).width);
+    await t('frames', async () => { let n = 0; let on = true; const f = () => { n += 1; if (on) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); await sleep(1500); on = false; return n; });
+    await t('types', () => ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm'].map((k) => MediaRecorder.isTypeSupported(k)).join(' '));
+    for (const type of ['video/mp4', 'video/webm']) await t('record ' + type, async () => {
+      const c = make(); const x = c.getContext('2d'); let k = 0; const draw = setInterval(() => { x.fillStyle = k++ % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); }, 30);
+      const stream = c.captureStream(30); const r = new MediaRecorder(stream, { mimeType: type }); let size = 0; let bad = ''; r.ondataavailable = (e) => { size += e.data.size; }; r.onerror = (e) => { bad = String(e.error); }; r.start(300);
+      await sleep(1500); const state = r.state; if (state !== 'inactive') r.stop(); clearInterval(draw); await sleep(500); return [size, state, bad, stream.getTracks().map((q) => q.readyState + q.muted)].join(' '); });
+    await t('gpu', () => { const g = make().getContext('webgl'); const e = g?.getExtension('WEBGL_debug_renderer_info'); return g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : 'none'; });
+    return JSON.stringify(out);`);
+  await step('camera parts of the browser', parts);
   await step('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
   await step('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
+  await step('camera parts of the browser, again', parts);
   await step('own video, app and button', async () => {
     await own('gym-sets-a'); await app('hello'); await until(screen, 'Presses: 0');
     await b.click('[data-press=single]'); return until(screen, 'Presses: 1');
