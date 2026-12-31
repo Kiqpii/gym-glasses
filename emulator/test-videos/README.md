@@ -1,6 +1,6 @@
 # Test videos
 
-34 short first-person clips, two for each app that uses the camera or speech. Clip A is easy, clip B is hard.
+36 short first-person clips, two for each app that uses the camera or speech. Clip A is easy, clip B is hard.
 Open them in the emulator under **Test videos**.
 
 Everything in them is drawn by code and spoken by a computer. A pass here is **not proof of real life**.
@@ -9,7 +9,7 @@ Everything in them is drawn by code and spoken by a computer. A pass here is **n
 |---|---|
 | `clips/` | The finished clips, and `clips.json` with the answer keys in seconds |
 | `studio/script.mjs` | Who says what, when a button is pressed, and what the app should show |
-| `studio/kit.js`, `scenes.js`, `film.js` | Furniture, people, streets; the 29 places; camera and head movement |
+| `studio/kit.js`, `scenes.js`, `film.js` | Furniture, people, streets; the 31 places; camera and head movement |
 | `studio/sound.py` | Background sounds, all calculated |
 
 The answer keys were written before any app was run on the clips. **Never change a key to make an app pass.**
