@@ -692,6 +692,26 @@ const groups = {
       await other.click('#browse'); await other.click('[data-app="object-labels"]');
       await t.until(() => other.getAttribute('#display', 'aria-label'), 'laptop', 30000); assert(await other.isVisible('#graphics') && await page.locator('#graphics').isHidden()); await other.close();
     });
+    await check('opens a video that gives no picture before it plays, as on an iPhone', async () => {
+      const other = await page.context().newPage();
+      await other.addInitScript(() => {
+        // Hides "there is a picture" until play() was called for this video.
+        const { get } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'readyState');
+        const { play } = HTMLMediaElement.prototype;
+        let played = false;
+        Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { get() { return played ? get.call(this) : Math.min(1, get.call(this)); } });
+        document.addEventListener('loadstart', () => { played = false; }, true);
+        document.addEventListener('loadeddata', (e) => { if (!played) e.stopImmediatePropagation(); }, true);
+        HTMLMediaElement.prototype.play = function playNow() {
+          if (!played) { played = true; setTimeout(() => this.dispatchEvent(new Event('loadeddata')), 50); }
+          return play.call(this);
+        };
+      });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      await other.click('#start-demo'); await other.waitForSelector('html[data-video=demo]', { state: 'attached', timeout: 10000 });
+      await t.until(() => other.getAttribute('#display', 'aria-label'), 'Step 1 of', 30000);
+      assert.equal(await other.evaluate(() => document.getElementById('video').muted), false); await other.close();
+    });
     await check('a browser that blocks saved data gets an explanation', async () => {
       const other = await page.context().newPage();
       await other.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });

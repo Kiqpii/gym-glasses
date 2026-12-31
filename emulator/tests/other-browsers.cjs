@@ -80,6 +80,7 @@ async function withSafari() {
     async click(selector) {
       const found = await call('POST', `${at}/element`, { using: 'css selector', value: selector });
       await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {});
+      await wait(name === 'iphone' ? 600 : 0);
     },
     picture: async () => Buffer.from(await call('GET', `${at}/screenshot`), 'base64'),
     async close() { await call('DELETE', at); driver.kill(); },
@@ -100,7 +101,7 @@ async function withSafari() {
     const drawing = await b.run(`let n = 0; const v = document.getElementById('video'); const end = performance.now() + 1000;
       requestAnimationFrame(function f() { n += 1; requestAnimationFrame(f); }); await new Promise((r) => setTimeout(r, 1000));
       return n + ' drawings a second, page ' + document.visibilityState + ', focus ' + document.hasFocus() + ', video ' + v.readyState + ' ' + v.videoWidth + ' ' + v.currentTime;`);
-    throw new Error(`never saw "${wanted}". Last: "${last}". ${drawing}. Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
+    throw new Error(`never saw "${wanted}". Last: "${last}". ${drawing}, window ${await b.run("return document.querySelector('dialog[open]')?.id ?? 'none'")}. Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
   };
   const app = async (id) => { await b.click('#browse'); await b.click(`[data-app="${id}"]`); };
   /** Opens a clip as if it were the user's own file. */

@@ -455,6 +455,23 @@ function waitFor(...events) {
   });
 }
 
+/** An iPhone loads no picture before a video plays, so play it for a moment, without sound. */
+async function firstPicture() {
+  const picture = waitFor('loadeddata');
+  const soon = await Promise.race([picture.then(() => true), new Promise((resolve) => { setTimeout(resolve, 700); })]);
+  if (soon) return;
+  const { muted } = video;
+  video.muted = true;
+  // In its low power mode an iPhone refuses. Then the picture comes when the user presses Play.
+  const plays = await Promise.race([video.play().then(() => picture).then(() => true, () => false), new Promise((resolve) => { setTimeout(resolve, 8000); })]);
+  video.pause();
+  video.muted = muted;
+  if (!plays || webcam || !video.currentTime) return;
+  const back = waitFor('seeked');
+  video.currentTime = 0;
+  await back;
+}
+
 let loadNumber = 0;
 async function openSource(attach, failure, file = null, script = null) {
   const mine = ++loadNumber;
@@ -463,9 +480,11 @@ async function openSource(attach, failure, file = null, script = null) {
   closeSource();
   preparing = true;
   try {
-    const ready = waitFor('loadeddata');
+    const known = waitFor('loadedmetadata');
     attach();
-    await ready;
+    await known;
+    if (video.readyState < 2) await firstPicture();
+    if (mine !== loadNumber) return;
     if (!video.videoWidth) throw new Error('no picture');
     if (video.duration === Infinity && !webcam) {
       // Recordings made in a browser do not say how long they are: find out.

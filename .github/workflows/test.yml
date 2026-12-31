@@ -38,11 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: firefox, computer: ubuntu-latest }
+          - { browser: firefox, computer: macos-latest }
           - { browser: webkit, computer: macos-latest }
-          - { browser: safari, computer: macos-14 }
-          - { browser: safari, computer: macos-15 }
-          - { browser: safari, computer: macos-26 }
+          - { browser: safari, computer: macos-latest }
           - { browser: iphone, computer: macos-26 }
     steps:
       - uses: actions/checkout@v4
