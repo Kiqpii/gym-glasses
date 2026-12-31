@@ -21,12 +21,15 @@ export function screenLines(session, now) {
   return [
     { text: exercise.name, role: 'title' },
     { text: `${resting ? 'Next: set' : 'Set'} ${set}/${exercise.sets}`, role: 'main' },
-    { text: `${exercise.reps} ${exercise.reps === 1 ? 'rep' : 'reps'}`, role: resting ? 'info' : 'main' },
+    { text: target(exercise), role: resting ? 'info' : 'main' },
     resting
       ? { text: formatClock(restLeftMs(session, now)), role: 'timer' }
       : { text: 'GO', role: 'go' },
   ];
 }
+
+/** '8 reps', or '8 × 60 kg' when the exercise has a weight. */
+const target = ({ reps, load }) => (load ? `${reps} × ${load}` : `${reps} ${reps === 1 ? 'rep' : 'reps'}`);
 
 export function formatClock(ms) {
   const total = Math.ceil(ms / 1000);

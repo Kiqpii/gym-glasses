@@ -22,7 +22,8 @@ export function startSession(workout, now, id = `s${now}`) {
   return {
     id,
     workoutName: workout.name,
-    exercises: workout.exercises.map(({ name, sets, reps, rest }) => ({ name, sets, reps, rest })),
+    // load is optional text, such as '60 kg'
+    exercises: workout.exercises.map(({ name, sets, reps, rest, load }) => ({ name, sets, reps, rest, ...(load && { load }) })),
     startedAt: now,
     finishedAt: null,
     phase: 'work',
@@ -131,6 +132,7 @@ export function summarize(session) {
     exercises: session.exercises.map((e, i) => ({
       name: e.name,
       reps: e.reps,
+      ...(e.load && { load: e.load }),
       setsDone: session.setsDone[i],
       setsPlanned: e.sets,
     })),

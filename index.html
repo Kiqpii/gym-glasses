@@ -4,70 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Glasses Gym</title>
-<meta name="description" content="Counts your gym sets and times your rests on a simulated smart-glasses screen.">
-<meta name="theme-color" content="#0d0f12">
+<meta name="description" content="Counts your sets and times your rests, one glance and one button at a time. Free, private and offline.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Glasses Gym">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<main id="screen-workouts" class="screen">
-  <h1>Workouts</h1>
-  <p id="save-error" class="notice" role="alert" hidden>This phone is not letting the app save. Turn off private browsing, or free up some space.</p>
-  <button id="resume" class="btn btn-main" hidden>Continue workout</button>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19 4 20zM14 6.5l3.5 3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-gym" viewBox="0 0 24 24"><path d="M8 12h8M8 6.5v11M4.5 9v6M16 6.5v11M19.5 9v6"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-glasses" viewBox="0 0 24 24"><circle cx="7" cy="13" r="4"/><circle cx="17" cy="13" r="4"/><path d="M11 12.3c.6-.5 1.4-.5 2 0M3.2 11.5L1.5 10M20.8 11.5L22.5 10"/></symbol>
+</svg>
+
+<main id="screen-workouts" class="screen" hidden>
+  <header class="title">
+    <h1>Workouts</h1>
+    <ol id="week" aria-label="This week"></ol>
+  </header>
+  <p id="save-error" class="notice is-bad" role="alert" hidden>This phone is not letting the app save. Turn off private browsing, or free up some space.</p>
+  <button id="resume" class="hero" hidden>
+    <span><small>Workout in progress</small><strong id="resume-name"></strong><span id="resume-where"></span></span>
+    <span class="round"><svg class="i"><use href="#i-play"/></svg></span>
+  </button>
   <div id="workout-list"></div>
-  <button id="new-workout" class="btn">New workout</button>
+  <button id="new-workout" class="btn"><svg class="i"><use href="#i-plus"/></svg>New workout</button>
 </main>
 
 <main id="screen-edit" class="screen" hidden>
   <header class="bar">
-    <button id="edit-back" class="btn btn-small">Done</button>
-    <span class="hint">Changes save by themselves</span>
+    <button id="edit-back" class="btn btn-small"><svg class="i"><use href="#i-check"/></svg>Done</button>
+    <span class="soft">Saved automatically</span>
   </header>
-  <label class="field">Workout name <input id="workout-name" type="text" maxlength="40" autocomplete="off"></label>
+  <label class="field name-field">Workout name <input id="workout-name" type="text" maxlength="40" autocomplete="off"></label>
+  <p id="edit-sum" class="soft"></p>
+  <datalist id="exercise-names"></datalist>
   <div id="exercise-list"></div>
-  <button id="add-exercise" class="btn">Add exercise</button>
-  <button id="delete-workout" class="btn btn-danger">Delete workout</button>
+  <button id="add-exercise" class="btn btn-main"><svg class="i"><use href="#i-plus"/></svg>Add exercise</button>
+  <div class="row foot">
+    <button id="copy-workout" class="btn btn-quiet"><svg class="i"><use href="#i-copy"/></svg>Duplicate</button>
+    <button id="delete-workout" class="btn btn-quiet is-danger"><svg class="i"><use href="#i-trash"/></svg>Delete</button>
+  </div>
 </main>
 
 <main id="screen-train" class="screen" hidden>
   <header class="bar">
-    <button id="train-back" class="btn btn-small">Back</button>
+    <button id="train-back" class="btn btn-small"><svg class="i"><use href="#i-back"/></svg>Back</button>
     <button id="train-end" class="btn btn-small">End workout</button>
   </header>
   <canvas id="glasses" role="img" aria-label="Glasses screen"></canvas>
-  <button id="glasses-button"><span id="button-label">Press</span></button>
-  <p id="button-help" class="hint">Double press: undo. Hold: next exercise.</p>
+  <ol id="progress" aria-hidden="true"></ol>
   <button id="train-close" class="btn btn-main" hidden>Save and close</button>
+  <button id="glasses-button"><span id="button-label">Press</span></button>
+  <p id="button-help"><span><b>Twice</b> Undo</span><span><b>Hold</b> <span id="help-hold">Next exercise</span></span></p>
 </main>
 
 <main id="screen-history" class="screen" hidden>
-  <h1>History</h1>
+  <header class="title"><h1>History</h1></header>
+  <dl id="totals" hidden></dl>
   <div id="history-list"></div>
 </main>
 
-<main id="screen-data" class="screen" hidden>
-  <h1>Backup</h1>
-  <p>Your workouts and history are stored only on this phone. Export a file now and then to keep a copy.</p>
-  <button id="export" class="btn btn-main">Export my data</button>
-  <label class="btn" for="import">Import a backup file</label>
-  <input id="import" class="visually-hidden" type="file" accept=".json,application/json">
+<main id="screen-settings" class="screen" hidden>
+  <header class="title"><h1>Settings</h1></header>
+
+  <section class="group">
+    <h2>Workout</h2>
+    <fieldset class="line choice"><legend>Weights in</legend>
+      <label><input type="radio" name="units" value="kg"><span>kg</span></label>
+      <label><input type="radio" name="units" value="lb"><span>lb</span></label>
+    </fieldset>
+    <label class="line switch" for="sound">Beep when a rest ends <input id="sound" type="checkbox" role="switch"></label>
+    <button id="test-alert" class="line">Test the beep <span class="soft">Play</span></button>
+    <button id="show-help" class="line">How the button works <span class="soft">Open</span></button>
+  </section>
+  <p class="soft">No sound on iPhone? Turn off silent mode with the switch on its side, and turn up the volume.</p>
+
+  <section class="group">
+    <h2>Your data</h2>
+    <button id="export" class="line">Save a backup file <span class="soft">Export</span></button>
+    <label class="line" for="import">Load a backup file <span class="soft">Import</span></label>
+    <input id="import" class="visually-hidden" type="file" accept=".json,application/json">
+    <button id="erase" class="line is-danger">Delete everything on this phone</button>
+  </section>
   <p id="data-message" class="notice" role="status" hidden></p>
-  <h2>Test the alert</h2>
-  <p>Check that you can hear the end-of-rest beep. On iPhone, turn off silent mode if you hear nothing.</p>
-  <button id="test-alert" class="btn">Play the beep</button>
+  <p class="soft">Your workouts are stored only on this phone. There is no account and no tracking, so nobody else can see them. If you delete the app or clear the browser, they are gone: save a backup now and then.</p>
+
+  <section class="group">
+    <h2>More</h2>
+    <a class="line" href="emulator/">Try 24 smart glasses apps <span class="soft">On a computer</span></a>
+    <a class="line" href="licences.html">Licences <span class="soft">Open</span></a>
+  </section>
 </main>
 
-<nav id="tabs">
-  <button data-tab="workouts">Workouts</button>
-  <button data-tab="history">History</button>
-  <button data-tab="data">Backup</button>
+<nav id="tabs" aria-label="Main">
+  <button data-tab="workouts"><svg class="i"><use href="#i-gym"/></svg>Workouts</button>
+  <button data-tab="history"><svg class="i"><use href="#i-history"/></svg>History</button>
+  <button data-tab="settings"><svg class="i"><use href="#i-settings"/></svg>Settings</button>
 </nav>
+
+<div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <button id="ask-yes" class="btn btn-main" value="yes"></button>
+    <button class="btn" value="no" id="ask-no">Cancel</button>
+  </form>
+</dialog>
+
+<dialog id="pick" aria-labelledby="pick-title">
+  <form method="dialog">
+    <h2 id="pick-title">New workout</h2>
+    <p class="soft">Start from a ready-made one and change what you like.</p>
+    <div id="template-list"></div>
+    <button class="btn" value="no">Cancel</button>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog">
+    <svg class="i help-mark" aria-hidden="true"><use href="#i-glasses"/></svg>
+    <h2 id="help-title">One button, one glance</h2>
+    <p>The black square is what you would see in smart glasses. The big button is the button on their side.</p>
+    <dl class="moves">
+      <dt><i class="move is-once"></i>Press</dt><dd>Set finished. The rest starts by itself. Press again to skip the rest.</dd>
+      <dt><i class="move is-twice"></i>Press twice</dt><dd>Undo the last thing.</dd>
+      <dt><i class="move is-hold"></i>Hold</dt><dd>Go to the next exercise.</dd>
+    </dl>
+    <p class="soft">Keep the app open while you rest. If you lock the phone, the countdown stays right, but the beep only comes when you return.</p>
+    <button class="btn btn-main" value="yes" autofocus>Got it</button>
+  </form>
+</dialog>
 </body>
 </html>

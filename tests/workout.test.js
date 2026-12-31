@@ -245,3 +245,10 @@ test('durations just under a minute never read as 60 seconds', () => {
   const s = finish(press(start(), T0), T0 + 59_700);
   assert.ok(texts(s, T0 + 59_700).includes('59 sec'));
 });
+
+test('a weight shows on the glasses and in the summary', () => {
+  let s = startSession({ name: 'W', exercises: [{ name: 'Squat', sets: 1, reps: 8, rest: 60, load: '62.5 kg' }] }, 0);
+  assert.equal(screenLines(s, 0)[2].text, '8 × 62.5 kg');
+  s = press(s, 1000);
+  assert.equal(summarize(s).exercises[0].load, '62.5 kg');
+});

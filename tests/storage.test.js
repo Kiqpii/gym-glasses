@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createStorage, sampleWorkout, toBackup, fromBackup, mergeData, clampNumber, cleanExercise, LIMITS,
+  createStorage, sampleWorkout, toBackup, fromBackup, mergeData, clampNumber, cleanExercise, cleanWeight, loadText, LIMITS,
 } from '../js/storage.js';
 
 const DATA_KEY = 'glasses-gym:data';
@@ -106,4 +106,25 @@ test('an exercise with bad values becomes usable', () => {
   const { id, ...rest } = cleanExercise({ name: 'x'.repeat(100), sets: 0, reps: 'many', rest: 0 });
   assert.ok(id);
   assert.deepEqual(rest, { name: 'x'.repeat(LIMITS.name), sets: 1, reps: 10, rest: 0 });
+});
+
+test('weights are optional, take a comma, and go in quarter steps', () => {
+  assert.equal(cleanWeight('62,5'), 62.5);
+  assert.equal(cleanWeight('20.3'), 20.25);
+  assert.equal(cleanWeight(5000), LIMITS.weight.max);
+  for (const none of ['', null, undefined, 'heavy', -5, 0]) assert.equal(cleanWeight(none), 0);
+  assert.equal('weight' in cleanExercise({ name: 'Plank' }), false);
+  assert.equal(cleanExercise({ name: 'Squat', weight: 60 }).weight, 60);
+  assert.equal(loadText({ weight: 60 }, 'lb'), '60 lb');
+  assert.equal(loadText({}), '');
+});
+
+test('units and weights survive a backup, and the units on this phone win', () => {
+  const mine = { ...data(), units: 'lb' };
+  mine.workouts[0].exercises[0].weight = 135;
+  mine.history[0].exercises[0].load = '135 lb';
+  assert.deepEqual(fromBackup(toBackup(mine, 5000)), mine);
+  assert.equal(mergeData({ ...data(), units: 'kg' }, mine).units, 'kg');
+  assert.equal(mergeData(data(), mine).units, 'lb');
+  assert.equal('units' in fromBackup(toBackup({ ...data(), units: 'stone' }, 5000)), false);
 });

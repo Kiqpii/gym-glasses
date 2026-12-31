@@ -1,12 +1,16 @@
 // Saves everything on this phone (localStorage) and handles backup files.
 const DATA_KEY = 'glasses-gym:data';
 const ACTIVE_KEY = 'glasses-gym:active';
+const PREFS_KEY = 'glasses-gym:prefs';
+const PREFS = { sound: true, helped: false }; // helped: has the button been explained?
 const FILE_TYPE = 'glasses-gym-backup';
+const UNITS = ['kg', 'lb'];
 
 export const LIMITS = {
   sets: { min: 1, max: 20 },
   reps: { min: 1, max: 999 },
   rest: { min: 0, max: 900 },
+  weight: { min: 0, max: 999 },
   name: 40,
 };
 
@@ -50,6 +54,14 @@ export function createStorage(store) {
       if (session) store.setItem(ACTIVE_KEY, JSON.stringify(session));
       else store.removeItem(ACTIVE_KEY);
     },
+    loadPrefs: () => ({ ...PREFS, ...read(PREFS_KEY) }),
+    savePrefs: (prefs) => store.setItem(PREFS_KEY, JSON.stringify(prefs)),
+    eraseAll() {
+      for (const key of [DATA_KEY, ACTIVE_KEY, PREFS_KEY]) {
+        store.removeItem(key);
+        store.removeItem(`${key}:damaged`);
+      }
+    },
   };
 }
 
@@ -79,7 +91,9 @@ export function mergeData(current, incoming) {
     for (const x of b) byId.set(x.id, x);
     return [...byId.values()];
   };
+  const units = current.units ?? incoming.units;
   return {
+    ...(units && { units }),
     workouts: merge(current.workouts, incoming.workouts),
     history: merge(current.history, incoming.history).sort((a, b) => b.date - a.date),
   };
@@ -90,13 +104,24 @@ export function clampNumber(value, { min, max }, fallback = min) {
   return value === '' || value === null || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n));
 }
 
+/** Weights go in steps of 0.25, the smallest plates there are. */
+export function cleanWeight(value) {
+  const n = Math.round(Number(String(value ?? '').replace(',', '.')) * 4) / 4;
+  return Number.isFinite(n) ? Math.min(LIMITS.weight.max, Math.max(0, n)) : 0;
+}
+
+/** What the glasses get to show: '60 kg', or nothing for bodyweight. */
+export const loadText = (exercise, units = 'kg') => (exercise.weight ? `${exercise.weight} ${units}` : '');
+
 export function cleanExercise(e) {
+  const weight = cleanWeight(e?.weight);
   return {
     id: cleanId(e?.id),
     name: cleanName(e?.name, 'Exercise'),
     sets: clampNumber(e?.sets, LIMITS.sets, 3),
     reps: clampNumber(e?.reps, LIMITS.reps, 10),
     rest: clampNumber(e?.rest, LIMITS.rest, 60),
+    ...(weight && { weight }),
   };
 }
 
@@ -110,6 +135,7 @@ const count = (x) => clampNumber(x, { min: 0, max: 1e6 }, 0);
 
 function cleanData(d) {
   return {
+    ...(UNITS.includes(d.units) && { units: d.units }),
     workouts: list(d.workouts).map((w) => ({
       id: cleanId(w.id),
       name: cleanName(w.name, 'Workout'),
@@ -127,6 +153,7 @@ function cleanData(d) {
         exercises: list(h.exercises).map((e) => ({
           name: cleanName(e.name, 'Exercise'),
           reps: count(e.reps),
+          ...(typeof e.load === 'string' && e.load && { load: e.load.slice(0, 12) }),
           setsDone: count(e.setsDone),
           setsPlanned: count(e.setsPlanned),
         })),

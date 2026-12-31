@@ -2,19 +2,26 @@
 // your changes show up by themselves. With no (or very slow) signal it uses
 // the copy saved on the phone. New file in the app? Add it to FILES.
 const PREFIX = 'glasses-gym-';
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const FILES = [
   './',
   'manifest.webmanifest',
   'css/style.css',
+  'fonts/hanken-grotesk.woff2',
+  'fonts/hanken-grotesk-ext.woff2',
+  'licences.html',
+  'icons/icon.svg',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
   'js/app.js',
   'js/alerts.js',
+  'js/dialogs.js',
   'js/screens.js',
   'js/storage.js',
+  'js/templates.js',
   'js/core/workout.js',
   'js/core/screen.js',
+  'js/core/stats.js',
   'js/display/phone-display.js',
   'js/input/gestures.js',
   'js/input/phone-button.js',
