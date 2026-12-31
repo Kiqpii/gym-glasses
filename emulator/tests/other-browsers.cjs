@@ -66,9 +66,14 @@ async function withSafari() {
     return value;
   };
   for (let i = 0; i < 60; i += 1) { await wait(1000); if (await fetch('http://localhost:4567/status').catch(() => null)) break; }
-  const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: name === 'iphone'
-    ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...device }
-    : { browserName: 'safari' } } });
+  const wanted = name === 'iphone' ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...device } : { browserName: 'safari' };
+  const start = (tries) => call('POST', '/session', { capabilities: { alwaysMatch: wanted } }).catch(async (error) => {
+    if (tries <= 1) throw error;
+    console.log(`      trying again: ${error.message.slice(0, 80)}`);
+    await wait(30000);
+    return start(tries - 1);
+  });
+  const { sessionId, capabilities } = await start(name === 'iphone' ? 5 : 1);
   const at = `/session/${sessionId}`;
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
