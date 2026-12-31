@@ -238,6 +238,7 @@ function findNumbers(text) {
       && words.slice(f.at, i).some((w) => /^(?:no|oh|sorry|wait|actually)$/i.test(w.word)));
     if (same >= 0) found.splice(same, 1);
     item.at = i;
+    item.partOfDay = /^(?:in the (?:morning|afternoon|evening)|at night|tonight)\b/i.test([1, 2, 3].map((k) => at(number.to + k)).join(' '));
     item.denied = [at(i - 1), at(i - 2), at(i - 3)].some((w) => /n't$|^not$/i.test(w)); // "we don't have eighteen tables, we have twenty"
     const old = found.at(-1);
     if (same < 0 && old && (better || (old.denied && !item.denied && i - last <= 8)) && sameKind(old, item)) {
@@ -272,7 +273,25 @@ function sameNumber(a, b) {
   return same(a.value, b.value) && same(a.unit, b.unit) && (same(a.label, b.label) || !isPlace(a) || !isPlace(b));
 }
 
-const show = ({ label, value, unit }) => [label, value, unit].filter(Boolean).join(' ');
+// "at ten thirty-five" is quicker to read as "at 10:35". Without "at" it could be a price.
+const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+const TEENS = 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = ['twenty', 'thirty', 'forty', 'fifty'];
+const CLOCK = new RegExp(`^(${HOURS.join('|')}) (?:(${TEENS.join('|')})|(${TENS.join('|')})(?:[- ](${HOURS.slice(0, 9).join('|')}))?|(?:o|oh) (${HOURS.slice(0, 9).join('|')}))$`, 'i');
+
+function inDigits({ label, value, unit, partOfDay }) {
+  const text = value.toLowerCase();
+  if (!/^(?:at|until|till|by|before|after)$/i.test(label) || (unit && !/^(?:[ap]\.?m|o'?clock)/i.test(unit))) return value;
+  const time = text.match(CLOCK);
+  if (!time) return partOfDay && HOURS.includes(text) ? `${HOURS.indexOf(text) + 1}:00` : value;
+  const [, hour, teen, ten, one, small] = time;
+  const minutes = teen ? 10 + TEENS.indexOf(teen) : ten ? 20 + 10 * TENS.indexOf(ten) + (one ? HOURS.indexOf(one) + 1 : 0) : HOURS.indexOf(small) + 1;
+  return `${HOURS.indexOf(hour) + 1}:${String(minutes).padStart(2, '0')}`;
+}
+
+const show = (item) => [item.label, inDigits(item), item.unit].filter(Boolean).join(' ')
+  // "K L 5 2 8" = "KL 528"
+  .replace(/\b((?:[A-Z] ){2,})(\d(?: \d)+)\b/g, (code, letters, digits) => `${letters.replace(/ /g, '')} ${digits.replace(/ /g, '')}`);
 
 /** A long number needs more than one row to stay readable. */
 const rowsOf = (item, isLarge) => (show(item).length > 48 ? 3 : show(item).length > (isLarge ? 16 : 18) ? 2 : 1);

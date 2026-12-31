@@ -7,7 +7,7 @@ import { canon } from './exams/same-number.mjs';
 
 // Still wrong. They stay visible as "todo" and are never removed.
 const KNOWN = [/^Stir the paint cover/, /^Saw the plank/, /^Request a window seat/, /^You press one, then two/, /^He proposed in the middle/, /^Leave the car at home and take the park/,
-  /^We won twenty-one nineteen/, /^The lesson's been moved from nine/, /^The church bells ring/, /^Can somebody move the car with/, /^At ten thirty-five the lights/];
+  /^We won twenty-one nineteen/, /^The lesson's been moved from nine/];
 const nothing = () => {};
 
 async function play(id, lines) {
