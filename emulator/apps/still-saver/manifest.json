@@ -1,0 +1,7 @@
+{
+  "name": "Still Saver",
+  "group": "Glasses and comfort",
+  "description": "Skips camera pictures while the view stays the same, and shows how many. Press: how sensitive. Double press: start counting again. Hold: say it. It counts pictures. It cannot know how many battery hours that is.",
+  "solves": "the battery is empty in under two hours",
+  "source": "https://www.tomsguide.com/computing/smart-glasses/rokid-ai-glasses-style-review"
+}

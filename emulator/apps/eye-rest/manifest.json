@@ -1,0 +1,7 @@
+{
+  "name": "Eye Rest",
+  "group": "Glasses and comfort",
+  "description": "Counts how long the display was lit, then switches it off for a rest. Press: display on or off. Double press: change the limit (20, 10 or 5 minutes, or a 10 second demo). Hold: start from zero. Only for comfort, not medical advice.",
+  "solves": "eye strain and headaches",
+  "source": "https://forum.hearingtracker.com/t/even-realities-review/111040"
+}

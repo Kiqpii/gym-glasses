@@ -1,0 +1,11 @@
+{
+  "name": "Say Again",
+  "group": "Conversation",
+  "description": "Asks for the part you missed by repeating what you did catch. Press: say the sentence aloud. Double press: another wording. Hold: ask the person to face you.",
+  "solves": "noise swallows parts of a sentence",
+  "source": "https://forum.hearingtracker.com/t/smart-glasses-experience/92703",
+  "speech": true,
+  "languages": [
+    "en"
+  ]
+}

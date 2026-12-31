@@ -30,7 +30,7 @@ export function createCamera(video, preview, onPicture) {
 
   function tick(now) {
     requestAnimationFrame(tick);
-    if (video.readyState < 2 || !video.videoWidth || video.seeking) return;
+    if (!painted || video.readyState < 2 || !video.videoWidth || video.seeking) return;
     const interval = settings.full ? 0 : 1000 / settings.fps;
     if (now - lastTaken >= interval - 4) { // screens do not tick at exactly 1000/fps
       lastTaken = now;
@@ -53,6 +53,17 @@ export function createCamera(video, preview, onPicture) {
     onPicture(current);
   }
   requestAnimationFrame(tick);
+
+  // A video can say it is ready before its first picture is painted. Until
+  // then it would only give black pictures.
+  const canTell = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+  let painted = !canTell;
+  function watchFirstPicture() {
+    if (!canTell) return;
+    painted = false;
+    video.requestVideoFrameCallback(() => { painted = true; });
+  }
+  video.addEventListener('loadstart', watchFirstPicture);
 
   function reset() {
     for (const p of waiting) p.bitmap.close();

@@ -1,4 +1,6 @@
 {
   "name": "Cooking assistant",
-  "description": "Press to ask an AI about what you see (needs your API key, costs a little). Double press reads the answer aloud. Hold clears it."
+  "group": "Camera with AI, paid",
+  "description": "Press to ask an AI about what you see (needs your API key, costs a little). Double press reads the answer aloud. Hold clears it.",
+  "ai": true
 }

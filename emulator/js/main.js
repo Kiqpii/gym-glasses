@@ -6,15 +6,27 @@ import { createRecorder } from './recorder.js';
 import { createAi, MODELS } from './ai.js';
 import { createAppHost } from './app-host.js';
 import { detectObjects } from './detector.js';
+import { createSpeech } from './speech/index.js';
+import { deleteModels } from './speech/engine.js';
+import { deleteAllTranscripts } from './speech/library.js';
+import { prepareWebsite } from './offline.js';
+import { createTestVideos } from './test-videos.js';
+import { createTabs } from './tabs.js';
+
+await prepareWebsite();
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
 const PREFS_KEY = 'glasses-emulator:prefs';
 const APP_DATA = 'glasses-emulator:app:';
+const PASTED_KEY = 'glasses-emulator:pasted';
+const PRESSES_KEY = 'glasses-emulator:presses';
+const PASTED = 'pasted'; // stands for the pasted code in the list of apps
 const APPS_FOLDER = new URL('../apps/', import.meta.url);
+const REALISTIC_SPEECH_DELAY = 4.5; // seconds
 const DEFAULT_PLACE = { x: 0.36, y: 0.25, size: 0.28 }; // parts of the video's width / height / width
 
-let prefs = { place: DEFAULT_PLACE, round: true, app: null };
+let prefs = { place: DEFAULT_PLACE, round: true, app: null, realistic: false };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { /* first visit */ }
 const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 
@@ -33,6 +45,7 @@ function log(kind, text) {
   if (atEnd) list.scrollTop = list.scrollHeight;
 }
 const say = (text) => log('emulator', text);
+const tabs = createTabs(document.querySelector('[role=tablist]'));
 
 function notice(text) {
   $('notice').textContent = text;
@@ -73,7 +86,9 @@ function nextPicture(signal) {
   });
 }
 
-const appDataKey = (key) => `${APP_DATA}${prefs.app}:${key}`;
+// During a test video an app starts without saved data, and never touches the user's.
+const TEST_DATA = 'test-video';
+const appDataKey = (key) => `${APP_DATA}${tests.active ? TEST_DATA : prefs.app}:${key}`;
 
 const host = createAppHost({
   services: {
@@ -86,6 +101,7 @@ const host = createAppHost({
     'microphone.record': (seconds, run) => sound.record(seconds, run.signal),
     'speaker.speak'(text) {
       $('spoken').textContent = text;
+      tests.spoke(text);
       return sound.speak(text);
     },
     'storage.get'(key) {
@@ -97,7 +113,12 @@ const host = createAppHost({
       localStorage.setItem(appDataKey(key), JSON.stringify(value));
     },
     'storage.remove': (key) => localStorage.removeItem(appDataKey(key)),
-    'ai.ask': (request, run) => ai.ask(request, run.signal),
+    'ai.ask'(request, run) {
+      // The replay window counts possible questions, so apps must say they ask.
+      if (!mayAsk()) throw new Error('This app may not ask the AI, because its manifest.json does not say "ai": true.');
+      if (tests.active) return ai.pretend(() => tests.answer(), run.signal);
+      return ai.ask(request, run.signal);
+    },
     'ai.detectObjects': (bitmap) => detectObjects(bitmap, () => say('Loading the object model. The first time takes a few seconds.')),
   },
 
@@ -124,6 +145,7 @@ const host = createAppHost({
   },
 
   onStop() {
+    speech.appStopped();
     streaming = false;
     frameBusy = false;
     stopAudio?.();
@@ -135,8 +157,16 @@ const host = createAppHost({
     $('display').setAttribute('aria-label', 'Display: empty');
   },
 
+  onStarted() {
+    speech.appReady();
+    beginReplay();
+    tests.appStarted();
+  },
+
   onCrash(message, line) {
-    const where = line ? ` (app.js, line ${line})` : '';
+    const file = prefs.app === PASTED ? 'pasted code' : 'app.js';
+    const where = line ? ` (${file}, line ${line})` : '';
+    stopReplay('the app stopped');
     log('error', message + where);
     appState(`The app stopped: ${message}${where}`, true);
   },
@@ -154,6 +184,51 @@ async function startAudio(run) {
 
 // ---- Apps ----
 const apps = new Map();
+
+const speech = createSpeech({
+  video,
+  sound,
+  say,
+  deliver(text) {
+    if (!host.running) return;
+    say(`Heard: ${text}`);
+    host.emit('speech.text', text);
+  },
+  /** On real glasses the text of a voice comes late. Measured with the accurate model, see SPEECH.md. */
+  lag: () => (prefs.realistic ? REALISTIC_SPEECH_DELAY : 0),
+  getApp() {
+    if (prefs.app === PASTED) return { speech: /\bspeech\b/.test(pastedCode()) };
+    return apps.get(prefs.app) ?? {};
+  },
+  hold() { video.pause(); enablePlayer(false); },
+  /** After transcribing, the video starts again so that the app hears all of it. */
+  release(restart) {
+    if ($('stage').hidden) return;
+    enablePlayer(true);
+    if (restart) { video.currentTime = 0; resetForJump(); }
+    if (restart && tests.active) tabs.show('tests');
+    video.play().catch(() => {});
+  },
+});
+
+const tests = createTestVideos({
+  video,
+  display,
+  press,
+  needsSpeech: () => speech.needed,
+  hasSpeech: () => speech.transcribed,
+  isLate: () => prefs.realistic,
+  open(clip, file) {
+    prefs.app = clip.app;
+    $('app').value = clip.app;
+    savePrefs();
+    return openFile(file);
+  },
+  onEnd() {
+    if (!$('stage').hidden) { closeSource(); $('stage').hidden = true; $('empty').hidden = false; enablePlayer(false); }
+    startApp();
+  },
+});
 
 function appState(text, bad = false) {
   $('app-state').textContent = text;
@@ -176,10 +251,43 @@ async function loadApps() {
       log('error', error.message);
     }
   }));
-  for (const [folder, { name }] of apps) $('app').append(new Option(name, folder));
+  const groups = new Map(); // in the order of index.json
+  for (const [folder, { name, solves, group = 'Other' }] of apps) {
+    if (!groups.has(group)) {
+      const box = document.createElement('optgroup');
+      box.label = group;
+      groups.set(group, box);
+      $('app').append(box);
+    }
+    groups.get(group).append(new Option(solves ? `${name}: ${solves}` : name, folder));
+  }
+  if (localStorage.getItem(PASTED_KEY)) addPasted();
   if (!apps.has(prefs.app)) prefs.app = apps.keys().next().value;
   $('app').value = prefs.app;
 }
+
+function addPasted() {
+  if (apps.has(PASTED)) return;
+  apps.set(PASTED, { name: 'Pasted code', description: 'The code you pasted below. It is saved in this browser only.' });
+  $('app').append(new Option('Pasted code', PASTED));
+}
+const pastedCode = () => localStorage.getItem(PASTED_KEY) ?? '';
+/** Can the chosen app ask the AI, which costs money? */
+const mayAsk = () => (prefs.app === PASTED ? /\bask\b/.test(pastedCode()) : apps.get(prefs.app)?.ai === true);
+
+$('code').value = pastedCode();
+$('run-code').addEventListener('click', () => {
+  const code = $('code').value;
+  if (!code.trim()) { appState('Paste some app code first.', true); return; }
+  if (code !== pastedCode()) clearAppData(PASTED); // another app must not find the last one's data
+  localStorage.setItem(PASTED_KEY, code);
+  addPasted();
+  $('app').value = PASTED;
+  prefs.app = PASTED;
+  savePrefs();
+  startApp();
+  speech.appChanged();
+});
 
 function stopApp() {
   clearTimeout(resetTimer);
@@ -187,16 +295,25 @@ function stopApp() {
 }
 function startApp(reason) {
   stopApp();
+  if (replay && !replay.starting) stopReplay('the app was restarted');
   if (!prefs.app) return;
-  const { name, description } = apps.get(prefs.app);
+  const { name, description, solves, source } = apps.get(prefs.app);
   $('app-about').textContent = description;
+  $('app-solves').hidden = !solves;
+  $('app-complaint').textContent = solves ?? '';
+  $('app-source').hidden = !source;
+  if (source) $('app-source').href = source;
   appState('Running');
   say(`${name} started${reason ? ` (${reason})` : ''}.`);
+  speech.jumped(video.currentTime);
+  if (tests.active) clearAppData(TEST_DATA);
   // The number makes the browser fetch the newest version of the app.
-  host.start(new URL(`${prefs.app}/app.js?v=${Date.now()}`, APPS_FOLDER).href);
+  host.start(prefs.app === PASTED
+    ? { code: pastedCode() }
+    : { url: new URL(`${prefs.app}/app.js?v=${Date.now()}`, APPS_FOLDER).href });
 }
 
-$('app').addEventListener('change', () => { prefs.app = $('app').value; savePrefs(); startApp(); });
+$('app').addEventListener('change', () => { if (tests.active) tests.close(); prefs.app = $('app').value; savePrefs(); startApp(); speech.appChanged(); });
 $('restart-app').addEventListener('click', () => startApp('restarted'));
 
 // ---- Clean reset when the video jumps ----
@@ -205,6 +322,7 @@ let preparing = false;
 
 function resetForJump() {
   if (preparing) return;
+  if (replay && !replay.starting) stopReplay('the video was moved');
   stopApp();
   camera.reset();
   appState('Waiting for the video…');
@@ -222,7 +340,11 @@ let webcam = null;
 
 function closeSource() {
   recorder.stop();
+  stopReplay('another video was opened');
+  speech.closed();
+  endRecordingPresses();
   stopApp();
+  tests.close();
   camera.reset();
   video.pause();
   for (const track of webcam?.getTracks() ?? []) track.stop();
@@ -243,7 +365,7 @@ function waitFor(...events) {
 }
 
 let loadNumber = 0;
-async function openSource(attach, failure) {
+async function openSource(attach, failure, file = null) {
   const mine = ++loadNumber;
   notice('');
   sound.unlock().catch(() => {});
@@ -281,7 +403,10 @@ async function openSource(attach, failure) {
   enablePlayer(true);
   layout();
   startApp('new video');
-  video.play().catch(() => {});
+  const wait = await speech.opened({ file, webcam: Boolean(webcam) });
+  if (mine !== loadNumber) return;
+  if (tests.mustWait) tabs.show('speech-panel'); // there is the button, or the progress
+  else if (!wait) video.play().catch(() => {});
 }
 
 function enablePlayer(on) {
@@ -289,13 +414,14 @@ function enablePlayer(on) {
   $('restart').disabled = !on;
   $('seek').disabled = !on || Boolean(webcam);
   $('record').disabled = !on;
+  showScript();
 }
 
 function openFile(file) {
-  openSource(() => {
+  return openSource(() => {
     fileUrl = URL.createObjectURL(file);
     video.src = fileUrl;
-  }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`);
+  }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`, file);
 }
 
 $('file').addEventListener('change', () => {
@@ -328,6 +454,9 @@ document.addEventListener('drop', (e) => {
   const [file] = e.dataTransfer.files;
   if (file) openFile(file);
 });
+
+$('clear-transcripts').addEventListener('click', async () => { await deleteAllTranscripts(); say('Saved transcripts were deleted from this browser.'); });
+$('delete-model').addEventListener('click', async () => { await deleteModels(); say('The speech model was deleted from this browser.'); });
 
 function togglePlay() {
   if ($('play').disabled) return;
@@ -426,27 +555,137 @@ function press(kind) {
   if (!host.running) return;
   ai.buttonPressed();
   host.emit(`button.${kind}`);
+  remember({ kind });
+}
+
+/** What people near the wearer say: each line is one sentence. */
+function hear(text) {
+  if (!host.running) return;
+  for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    say(`Someone says: ${line}`);
+    host.emit('speech.text', line);
+    remember({ kind: 'speech', text: line });
+  }
+}
+function sayIt() {
+  hear($('heard').value);
+  $('heard').value = '';
+}
+$('say').addEventListener('click', sayIt);
+$('heard').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sayIt(); }
+});
+
+// ---- Record and replay button presses ----
+let script = []; // [{ time, kind, text? }]: seconds in the video
+try { script = JSON.parse(localStorage.getItem(PRESSES_KEY)) ?? []; } catch { /* none yet */ }
+let recordingPresses = false;
+let replay = null; // { next, starting, timer }
+
+function remember(event) {
+  if (!recordingPresses || replay) return;
+  script.push({ time: video.currentTime, ...event });
+  showScript();
+}
+
+function showScript() {
+  const ready = !$('play').disabled && !webcam; // a webcam has no fixed time
+  $('record-presses').disabled = !ready || Boolean(replay);
+  $('record-presses').setAttribute('aria-pressed', recordingPresses);
+  $('record-presses').textContent = recordingPresses ? 'Stop recording presses' : 'Record presses';
+  $('replay-presses').disabled = !replay && (!ready || recordingPresses || !script.length);
+  $('replay-presses').textContent = replay ? 'Stop replay' : 'Replay presses';
+  const count = `${script.length} recorded`;
+  $('script-info').textContent = replay ? `Replaying ${replay.next} of ${script.length}` : count;
+}
+
+function endRecordingPresses() {
+  if (!recordingPresses) return;
+  recordingPresses = false;
+  script.sort((a, b) => a.time - b.time);
+  localStorage.setItem(PRESSES_KEY, JSON.stringify(script));
+  showScript();
+}
+$('record-presses').addEventListener('click', () => {
+  if (recordingPresses) { endRecordingPresses(); return; }
+  script = [];
+  recordingPresses = true;
+  showScript();
+});
+
+$('replay-presses').addEventListener('click', () => {
+  if (replay) { stopReplay('you stopped it'); return; }
+  const presses = script.filter(({ kind }) => kind !== 'speech').length;
+  const spoken = script.length - presses;
+  $('replay-what').textContent = `The video starts again from the beginning. Then ${presses} button ${presses === 1 ? 'press' : 'presses'}${spoken ? ` and ${spoken} spoken ${spoken === 1 ? 'line' : 'lines'}` : ''} will be repeated at the same moments.`;
+  // Each press allows at most one question.
+  $('replay-ai').textContent = mayAsk() && presses
+    ? `Possible AI questions: up to ${presses}. They cost money.`
+    : 'Possible AI questions: 0. This is free.';
+  $('replay').returnValue = 'cancel';
+  $('replay').showModal();
+});
+$('replay').addEventListener('close', () => {
+  if ($('replay').returnValue !== 'start' || $('play').disabled || webcam) return;
+  replay = { next: 0, starting: true, timer: null };
+  showScript();
+  video.pause();
+  video.currentTime = 0;
+  resetForJump();
+});
+
+/** Called when an app has started. Only then can it receive presses. */
+function beginReplay() {
+  if (!replay?.starting) return;
+  replay.starting = false;
+  video.play().catch(() => {});
+  replay.timer = setInterval(() => {
+    while (replay && replay.next < script.length && video.currentTime >= script[replay.next].time) {
+      const { kind, text } = script[replay.next];
+      replay.next += 1;
+      if (kind === 'speech') hear(text); else press(kind);
+      showScript();
+    }
+    if (replay && replay.next >= script.length) stopReplay();
+  }, 30);
+}
+
+function stopReplay(reason) {
+  if (!replay) return;
+  clearInterval(replay.timer);
+  replay = null;
+  say(reason ? `Replay stopped: ${reason}.` : 'Replay finished.');
+  showScript();
 }
 for (const b of document.querySelectorAll('[data-press]')) b.addEventListener('click', () => press(b.dataset.press));
 document.addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('settings').open) return;
-  if (e.target.closest('input[type=password], select')) return;
+  if (e.target.closest('input[type=password], select, textarea') || $('replay').open) return;
   const kind = { 1: 'single', 2: 'double', 3: 'long' }[e.key];
   if (kind) press(kind);
-  else if (e.key === ' ' && !e.target.closest('button, input, a')) { e.preventDefault(); togglePlay(); }
+  else if (e.key === ' ' && !e.target.closest('button, input, a, summary')) { e.preventDefault(); togglePlay(); }
 });
 
 // ---- Camera, microphone and speaker choices ----
 function configureCamera() {
+  const { realistic } = prefs;
+  display.setPixel(realistic);
+  $('realistic').checked = realistic;
   const size = $('cam-size').value;
-  const full = size === 'full';
-  $('cam-fps').disabled = full;
-  $('cam-delay').disabled = full;
-  $('cam-note').hidden = !full;
+  const full = size === 'full' && !realistic;
+  $('cam-size').disabled = realistic;
+  $('cam-fps').disabled = full || realistic;
+  $('cam-delay').disabled = full || realistic;
+  $('cam-note').hidden = !full && !realistic;
+  $('cam-note').textContent = realistic
+    ? `640 × 480, 1 picture per second, 1 second late, pixel letters. Speech reaches the app ${REALISTIC_SPEECH_DELAY} seconds late. The camera speed is an estimate: Brilliant Labs does not publish it. The letters are similar to the real ones, not the same.`
+    : 'Full quality sends the whole video picture at full speed, without delay.';
+  if (realistic) { camera.configure({ width: 640, height: 480, full: false, fps: 1, delay: 1000 }); return; }
   const [width, height] = full ? [640, 480] : size.split('x').map(Number);
   camera.configure({ width, height, full, fps: Number($('cam-fps').value), delay: Number($('cam-delay').value) });
 }
 for (const id of ['cam-size', 'cam-fps', 'cam-delay']) $(id).addEventListener('change', configureCamera);
+$('realistic').addEventListener('change', () => { prefs.realistic = $('realistic').checked; savePrefs(); configureCamera(); });
 configureCamera(); // some browsers remember the choices after a reload
 
 $('mic-source').value = 'video';
@@ -548,8 +787,12 @@ $('key').addEventListener('keydown', (e) => {
 $('forget-key').addEventListener('click', () => { ai.forgetKey(); $('key').value = ''; say('Your API key was deleted from this browser.'); });
 $('reset-usage').addEventListener('click', () => ai.resetUsage());
 $('reset-place').addEventListener('click', () => { place(DEFAULT_PLACE); savePrefs(); });
+function clearAppData(app) {
+  const start = app ? `${APP_DATA}${app}:` : APP_DATA;
+  for (const key of Object.keys(localStorage)) if (key.startsWith(start)) localStorage.removeItem(key);
+}
 $('clear-storage').addEventListener('click', () => {
-  for (const key of Object.keys(localStorage)) if (key.startsWith(APP_DATA)) localStorage.removeItem(key);
+  clearAppData();
   say('Saved app data was cleared.');
 });
 
@@ -561,10 +804,13 @@ function applyRound() {
 // ---- Start ----
 applyRound();
 showUsage(ai.usage());
+showScript();
 place();
 try {
   await loadApps();
+  await tests.load(apps).catch(() => log('error', 'The list of test videos could not be loaded.'));
   startApp();
+  document.documentElement.dataset.ready = 'yes';
 } catch (error) {
   log('error', error.message);
   notice(`The list of apps could not be loaded: ${error.message}`);

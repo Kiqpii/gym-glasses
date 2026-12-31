@@ -1,0 +1,11 @@
+{
+  "name": "Say It Right",
+  "group": "Conversation",
+  "description": "Turns fractions, units, ranges and degrees into words before speaking, and shows both. Type a line under \"Someone says\", such as 3/4 cup milk. Press: say it again. Double press: say it slowly, in pieces. Hold: clear.",
+  "solves": "3/4 cup was read out as 34 cups",
+  "source": "https://tech.yahoo.com/wearables/articles/smart-glasses-cooking-easier-heres-181000553.html",
+  "speech": true,
+  "languages": [
+    "en"
+  ]
+}

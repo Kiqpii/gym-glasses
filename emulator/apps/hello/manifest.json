@@ -1,4 +1,5 @@
 {
   "name": "Hello",
+  "group": "Glasses and comfort",
   "description": "Text, the button and a timer. Press to count, double press to reset, hold to change colour."
 }

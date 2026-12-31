@@ -147,6 +147,11 @@ export function createGlasses(device) {
       },
     }),
 
+    speech: Object.freeze({
+      /** What somebody near you said, one sentence at a time, as text. */
+      onText: (handler) => listen('speech.text', handler),
+    }),
+
     speaker: Object.freeze({
       /** Says the text. Finishes when it has been spoken. */
       speak: (text) => device.request('speaker.speak', String(text)),

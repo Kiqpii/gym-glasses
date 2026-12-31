@@ -1,0 +1,8 @@
+{
+  "name": "Bright Side",
+  "group": "Camera, free",
+  "description": "Moves the text to the darkest part behind the display, and makes it larger when everything is bright. Keep the display in the middle of the video. Press: next note. Double press: keep the text where it is, or let go. Hold: back to the middle. Type under \"Someone says\" to add a note.",
+  "solves": "text cannot be read in bright light",
+  "source": "https://www.trustpilot.com/review/www.evenrealities.com",
+  "speech": true
+}

@@ -12,6 +12,7 @@ export function createSound(video) {
   let source = 'video';
   let muted = false;
   const listeners = new Set();
+  let nextMark = 0;
 
   /** Browsers only allow sound after a click, so call this from one. */
   function unlock() {
@@ -27,7 +28,7 @@ export function createSound(video) {
       videoSound.connect(videoTap);
       ready = context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)).then(() => {
         micInput = new AudioWorkletNode(context, 'glasses-mic', { numberOfOutputs: 0 });
-        micInput.port.onmessage = ({ data }) => { for (const l of listeners) l(data); };
+        micInput.port.onmessage = ({ data }) => { for (const l of [...listeners]) l(data); };
         videoTap.connect(micInput);
       });
       ready.catch(() => {});
@@ -56,8 +57,20 @@ export function createSound(video) {
   async function listen(onPiece) {
     if (!context || context.state !== 'running') throw new Error('The microphone is not ready. Click anywhere on the page first.');
     await ready;
-    listeners.add(onPiece);
-    return () => listeners.delete(onPiece);
+    // The piece being filled now, and any still on their way, can hold sound of the video
+    // before. So wait for a mark to come back, and skip the piece after it.
+    const mark = nextMark += 1;
+    let waiting = true;
+    let skipped = false;
+    const listener = (data) => {
+      if (typeof data === 'number') { if (data === mark) waiting = false; return; }
+      if (waiting) return;
+      if (skipped) onPiece(data);
+      skipped = true;
+    };
+    listeners.add(listener);
+    micInput.port.postMessage(mark);
+    return () => listeners.delete(listener);
   }
 
   async function record(seconds, signal) {

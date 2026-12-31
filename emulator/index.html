@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- The browser itself blocks this page from sending anything anywhere except the AI service. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<!-- The browser itself blocks this page from contacting anything except the AI service, and Hugging Face for the speech model. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' blob: https://api.anthropic.com https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
 <title>Glasses Emulator</title>
 <link rel="icon" type="image/png" href="../icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
@@ -55,6 +55,70 @@
       <button class="btn btn-main" data-press="double">Double press <kbd>2</kbd></button>
       <button class="btn btn-main" data-press="long">Hold <kbd>3</kbd></button>
     </div>
+
+    <div id="more">
+      <div role="tablist" aria-label="More">
+        <button role="tab" id="tab-speech" aria-controls="speech-panel">Speech</button>
+        <button role="tab" id="tab-tests" aria-controls="tests">Test videos</button>
+        <button role="tab" id="tab-script" aria-controls="script">Repeat presses</button>
+      </div>
+      <div id="speech-panel" role="tabpanel" aria-labelledby="tab-speech" tabindex="0">
+        <div class="row wrap">
+          <select id="speech-mode" aria-label="How speech becomes text">
+            <option value="accurate">Accurate: before playing</option>
+            <option value="quick">Quick: small model, English</option>
+            <option value="small">Live: small model, English</option>
+            <option value="live">Live: accurate model</option>
+            <option value="off">Off</option>
+          </select>
+          <select id="speech-language" aria-label="Language of the speech"><option value="">Any language</option></select>
+          <button id="speech-go" class="btn btn-small btn-main" hidden></button>
+          <button id="speech-quick" class="btn btn-small" hidden></button>
+          <button id="speech-again" class="btn btn-small" hidden>Transcribe again</button>
+          <button id="speech-cancel" class="btn btn-small" hidden>Cancel</button>
+        </div>
+        <progress id="speech-bar" max="1" value="0" hidden></progress>
+        <p id="speech-state" class="soft" role="status"></p>
+        <p id="speech-only" class="soft" hidden></p>
+        <ol id="transcript" tabindex="0" aria-label="Transcript" hidden></ol>
+        <div id="transcript-tools" class="row wrap" hidden>
+          <button id="export-text" class="btn btn-small">Save as text</button>
+          <button id="export-subtitles" class="btn btn-small">Save as subtitles</button>
+          <span class="soft"><mark>Marked words</mark> are uncertain.</span>
+        </div>
+        <div id="speech-in">
+          <label class="label" for="heard">Someone says</label>
+          <div class="row">
+            <textarea id="heard" rows="2" placeholder="Type what a person near you says. One sentence per line."></textarea>
+            <button id="say" class="btn">Say it</button>
+          </div>
+        </div>
+      </div>
+      <div id="tests" role="tabpanel" aria-labelledby="tab-tests" tabindex="0">
+        <div class="row wrap">
+          <select id="test-app" aria-label="App to test"></select>
+          <button id="test-a" class="btn btn-small" disabled></button>
+          <button id="test-b" class="btn btn-small" disabled></button>
+        </div>
+        <p id="test-state" class="soft" role="status"></p>
+        <div id="test-result" hidden>
+          <p id="test-about" class="soft"></p>
+          <table>
+            <thead><tr><th>Time</th><th>Expected</th><th>What it did</th><th>Result</th></tr></thead>
+            <tbody id="test-rows"></tbody>
+          </table>
+          <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free. <button id="test-close" class="btn btn-small">Close test</button></p>
+        </div>
+      </div>
+      <div id="script" role="tabpanel" aria-labelledby="tab-script" tabindex="0">
+        <div class="row wrap">
+          <button id="record-presses" class="btn btn-small" disabled aria-pressed="false">Record presses</button>
+          <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
+          <span id="script-info" class="soft" role="status"></span>
+        </div>
+        <p class="soft">Record your button presses once, then repeat them on the same video, for example after an app was changed.</p>
+      </div>
+    </div>
   </section>
 
   <aside>
@@ -65,7 +129,13 @@
         <button id="restart-app" class="btn">Restart app</button>
       </div>
       <p id="app-about" class="soft"></p>
+      <p id="app-solves" class="soft" hidden><strong>Owners complain:</strong> <span id="app-complaint"></span> <a id="app-source" target="_blank" rel="noopener">Source</a></p>
       <p id="app-state" role="status"></p>
+      <details id="paste">
+        <summary>Paste app code</summary>
+        <textarea id="code" rows="8" spellcheck="false" aria-label="App code" placeholder="export default function (glasses) { ... }"></textarea>
+        <button id="run-code" class="btn btn-main">Run this code</button>
+      </details>
     </section>
 
     <section>
@@ -91,7 +161,8 @@
           </select>
         </label>
       </div>
-      <p id="cam-note" class="soft" hidden>Full quality sends the whole video picture at full speed, without delay.</p>
+      <label class="check"><input id="realistic" type="checkbox"> Realistic Halo</label>
+      <p id="cam-note" class="soft" hidden></p>
     </section>
 
     <section id="log-section">
@@ -130,15 +201,30 @@
     <label>AI model <select id="model"></select></label>
     <p>AI questions so far: <strong id="usage-detail"></strong></p>
     <label class="check"><input id="round" type="checkbox"> Round display, like the real Halo</label>
+    <label class="check"><input id="speech-graphics" type="checkbox" checked> Use the graphics card for speech. Turn this off if the text is nonsense.</label>
     <div class="row wrap">
       <button type="button" id="reset-place" class="btn">Reset display position</button>
       <button type="button" id="reset-usage" class="btn">Reset AI counter</button>
       <button type="button" id="clear-storage" class="btn">Clear saved app data</button>
+      <button type="button" id="clear-transcripts" class="btn">Delete transcripts</button>
+      <button type="button" id="delete-model" class="btn">Delete speech model</button>
       <button type="button" id="forget-key" class="btn">Delete my key</button>
     </div>
     <div class="row end">
       <button value="cancel" class="btn">Cancel</button>
       <button id="save-settings" value="save" class="btn btn-main">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="replay">
+  <form method="dialog">
+    <h2>Replay presses</h2>
+    <p id="replay-what"></p>
+    <p><strong id="replay-ai"></strong></p>
+    <div class="row end">
+      <button value="cancel" class="btn">Cancel</button>
+      <button id="start-replay" value="start" class="btn btn-main">Start replay</button>
     </div>
   </form>
 </dialog>

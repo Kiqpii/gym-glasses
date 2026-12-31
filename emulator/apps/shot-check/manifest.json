@@ -1,0 +1,7 @@
+{
+  "name": "Shot Check",
+  "group": "Camera, free",
+  "description": "Takes a picture and says at once if it is worth keeping. Press: take and check. Double press: keep it anyway. Hold: how many were good. It also watches the camera to know how sharp a picture can be. Pictures are only checked, not saved.",
+  "solves": "you learn too late that a photo is bad",
+  "source": "https://news.ycombinator.com/item?id=37678860"
+}
