@@ -29,6 +29,7 @@ To try an idea without making files, the owner can paste the code of `app.js` in
 ```json
 {
   "name": "Name in the list",
+  "group": "Conversation",
   "description": "What it does, and what press, double press and hold do.",
   "solves": "Short complaint of glasses owners that it answers",
   "source": "https://link-to-that-complaint",
@@ -38,7 +39,9 @@ To try an idea without making files, the owner can paste the code of `app.js` in
 }
 ```
 
-`solves` and `source` are optional and shown with the app; take them from `RESEARCH.md`, never invent them. `ai` is needed **only** for apps that use `ai.ask`, which refuses to work without it. `speech` is needed for apps that use `speech.onText`: the emulator then turns the speech of the video into text before it plays. `languages: ["en"]` is for apps that look for English words, and shows a warning; leave it out if the app works in every language.
+`group` is the heading in the app list: `Favourites`, `Conversation`, `Camera, free`, `Camera with AI, paid` or `Glasses and comfort`. Groups and apps appear in the order of `index.json`, so put the folder next to its group. Keep `Favourites` at five: these are tested hardest.
+
+`solves` and `source` are optional and shown with the app; take them from `RESEARCH.md`, never invent them. `ai` is needed **only** for apps that use `ai.ask`, which refuses to work without it. `speech` is needed for apps that use `speech.onText`: the emulator then turns the speech of the video into text before it plays. `languages` lists the languages an app looks for words in, for example `["en"]`, and shows a warning for others; leave it out if the app works in every language.
 
 `app.js` has one default function. It gets `glasses`, the only thing an app may use. No imports, `fetch`, `document` or `window`.
 
@@ -56,7 +59,7 @@ export default function (glasses) {
 }
 ```
 
-Good models to copy: `hello` (button, timer), `object-labels` (camera, detection), `cooking-assistant` (AI, speaker, errors).
+Good models to copy: `hello` (button, timer), `glasses-gym` (saved state, countdown), `ask-first` (answers from people), `object-labels` (camera, detection), `cooking-assistant` (AI, speaker, errors).
 
 ## Glasses API
 
@@ -91,7 +94,7 @@ How apps behave:
 
 - An error the app does not catch stops the app and shows in the log. Put `try`/`catch` around `ai.ask` and `camera.capture` and show `error.message`: the messages are written for users.
 - Moving to another place in the video, restarting it or loading another one starts the app again from zero. Only `storage` survives. Pausing does not stop the app: the camera keeps seeing the same picture.
-- The camera may be slow: "Realistic Halo" gives 1 picture per second, 1 second late.
+- The camera may be slow, and speech late: "Realistic Halo" gives 1 picture per second, 1 second late, and every sentence 4.5 seconds late. Never let an app do something that cannot be undone in the seconds before a late "no" can arrive (see `ask-first`).
 - An app that does not respond for about 5 seconds is stopped.
 
 Design for the display:
@@ -107,6 +110,7 @@ Design for the display:
 | `api/glasses.js` | The API above. Talks to a small "device" object, described at its top. |
 | `js/app-worker.js` | The emulator's device. Each app runs in its own thread. |
 | `js/app-host.js` | Starts, watches and stops that thread. |
+| `js/tabs.js` | The tabs under the video. |
 | `js/main.js` | Page, video, settings, and the answers to the app's requests. |
 | `js/speech/index.js` | Speech: which mode, when the model is loaded, when a sentence reaches the app. |
 | `js/speech/worker.js`, `recognize.js`, `segments.js`, `models.js` | Finds voices, recognises them, and cuts the text into sentences. The models and their addresses are in `models.js`. |
@@ -136,5 +140,7 @@ The rules of speech apps and of the judge are tested without a browser:
 ```bash
 node --test emulator/tests/*.mjs
 ```
+
+GitHub runs all of these on every push (`.github/workflows/test.yml`; see the Actions tab). `glasses-gym` must keep the same rules as the phone app: `glasses-gym-test.mjs` compares them.
 
 Speech apps have messy example sentences in `emulator/tests/speech-cases.mjs`. Write new ones **before** changing such an app. How the speech models were chosen and measured is in `SPEECH.md`; the results of all apps on the test clips are in `TEST_REPORT.md`.
