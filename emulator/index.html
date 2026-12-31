@@ -2,25 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The browser itself blocks this page from contacting anything except the AI service, and Hugging Face for the speech model. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' blob: https://api.anthropic.com https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; manifest-src 'self'; img-src 'self' blob:; media-src blob: mediastream:; connect-src 'self' blob: https://api.anthropic.com https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
 <title>Glasses Emulator</title>
-<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<meta name="description" content="Try smart glasses apps on any video, in your browser. 24 apps with one-click demos. Your videos stay on your computer.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13" stroke-width="4"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.3-5.2L5 9M5 4.5V9h4.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle class="dot" cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M3.5 6.5h12v11h-12zM15.5 11l5-3v8l-5-3"/></symbol>
+  <symbol id="i-webcam" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.5"/><circle cx="12" cy="10" r="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.1 1-1.1 2M12 16.8v.1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+</svg>
+
 <header>
-  <h1>Glasses Emulator</h1>
-  <label class="btn btn-main" for="file">Load a video</label>
+  <h1><img src="icons/icon.svg" alt="" width="36" height="36">Glasses Emulator</h1>
+  <label class="btn" for="file" title="Open a video"><svg class="i"><use href="#i-video"/></svg><span class="word">Open a video</span></label>
   <input id="file" class="hidden-input" type="file" accept="video/*,.mov,.mkv">
-  <button id="webcam" class="btn">Use my webcam</button>
-  <button id="record" class="btn" disabled>Record</button>
+  <button id="webcam" class="btn" title="Use my webcam"><svg class="i"><use href="#i-webcam"/></svg><span class="word">Webcam</span></button>
   <a id="download" class="btn btn-main" hidden>Download recording</a>
   <span class="spacer"></span>
   <span id="usage"></span>
-  <button id="open-settings" class="btn">Settings</button>
+  <button id="tools" class="btn btn-quiet" aria-pressed="false" title="Camera settings, log, tests and your own code"><svg class="i"><use href="#i-tools"/></svg><span class="word">Developer tools</span></button>
+  <button id="open-help" class="btn btn-quiet" title="Help"><svg class="i"><use href="#i-help"/></svg><span class="word">Help</span></button>
+  <button id="open-settings" class="btn btn-quiet" title="Settings"><svg class="i"><use href="#i-settings"/></svg><span class="word">Settings</span></button>
 </header>
 
 <p id="notice" role="alert" hidden></p>
@@ -29,72 +55,101 @@
   <section id="left" aria-label="Glasses view">
     <div id="view">
       <div id="empty">
-        <p><strong>Load a first-person video to begin.</strong></p>
-        <p>It plays here as if you were seeing it through the glasses. You can also drop a file here. The video stays on your computer.</p>
+        <div id="welcome">
+          <h2>Try smart glasses before you buy them</h2>
+          <p>Play a video as if you were wearing the glasses. An app watches and listens with you, and shows what you would see.</p>
+          <button id="start-demo" class="btn btn-main btn-big"><svg class="i"><use href="#i-play"/></svg>Watch a demo</button>
+          <div class="row wrap">
+            <label class="btn" for="file">Use my own video</label>
+            <button id="start-webcam" class="btn">Use my webcam</button>
+          </div>
+          <p class="soft">Your videos stay on your computer.</p>
+        </div>
+        <img id="poster" src="img/welcome.webp" alt="An example: a woman on a street gives directions, and the glasses show “Turn left at the bakery”." width="1280" height="720">
       </div>
       <div id="stage" hidden>
         <video id="video" playsinline></video>
-        <div id="overlay" tabindex="0" role="group" aria-label="Glasses display. Drag to move. Arrow keys move, plus and minus resize.">
+        <div id="shade" hidden></div>
+        <div id="overlay" tabindex="0" role="group" aria-label="Glasses display. Drag to move. Arrow keys move, plus and minus resize." title="Drag to move">
           <canvas id="display" role="img" aria-label="Display: empty"></canvas>
           <div id="resize" title="Drag to resize"></div>
         </div>
       </div>
+      <p id="loading" role="status" hidden>Loading…</p>
     </div>
 
-    <div id="player" class="row">
-      <button id="play" class="btn" disabled>Play</button>
-      <button id="restart" class="btn" disabled>Restart</button>
+    <div id="demo" role="status" hidden>
+      <span id="demo-text"></span>
+      <button id="demo-again" class="btn btn-small" hidden>Play again</button>
+      <button id="demo-own" class="btn btn-small">Use my own video</button>
+    </div>
+
+    <div id="player">
+      <button id="play" class="icon" disabled title="Play or pause (space)"><svg class="i"><use href="#i-play"/></svg><span class="unseen">Play</span></button>
+      <button id="restart" class="icon" disabled title="Start again"><svg class="i"><use href="#i-restart"/></svg><span class="unseen">Restart</span></button>
       <input id="seek" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Position in the video">
       <span id="time">0:00 / 0:00</span>
-      <button id="mute" class="btn" aria-pressed="false">Mute</button>
+      <button id="mute" class="icon" aria-pressed="false" title="Sound on or off (M)"><svg class="i"><use href="#i-sound"/></svg><span class="unseen">Mute</span></button>
+      <button id="record" class="icon" disabled title="Record the video with the display"><svg class="i"><use href="#i-record"/></svg><span id="record-text" class="unseen">Record</span></button>
+      <button id="full" class="icon" disabled title="Full screen (F)"><svg class="i"><use href="#i-full"/></svg><span class="unseen">Full screen</span></button>
     </div>
 
-    <div id="buttons" class="row">
-      <span class="label">Glasses button</span>
-      <button class="btn btn-main" data-press="single">Press <kbd>1</kbd></button>
-      <button class="btn btn-main" data-press="double">Double press <kbd>2</kbd></button>
-      <button class="btn btn-main" data-press="long">Hold <kbd>3</kbd></button>
+    <div id="buttons" role="group" aria-label="Glasses button">
+      <button data-press="single"><kbd>1</kbd><strong>Press</strong><span></span></button>
+      <button data-press="double"><kbd>2</kbd><strong>Double press</strong><span></span></button>
+      <button data-press="long"><kbd>3</kbd><strong>Hold</strong><span></span></button>
     </div>
 
-    <div id="more">
+    <div id="more" class="card">
+      <h2 id="speech-title">What people say</h2>
       <div role="tablist" aria-label="More">
         <button role="tab" id="tab-speech" aria-controls="speech-panel">Speech</button>
         <button role="tab" id="tab-tests" aria-controls="tests">Test videos</button>
         <button role="tab" id="tab-script" aria-controls="script">Repeat presses</button>
       </div>
       <div id="speech-panel" role="tabpanel" aria-labelledby="tab-speech" tabindex="0">
+        <p id="speech-state" class="soft" role="status"></p>
+        <progress id="speech-bar" max="1" value="0" aria-label="Progress" hidden></progress>
+        <p id="speech-only" class="soft" hidden></p>
         <div class="row wrap">
-          <select id="speech-mode" aria-label="How speech becomes text">
-            <option value="accurate">Accurate: before playing</option>
-            <option value="quick">Quick: small model, English</option>
-            <option value="small">Live: small model, English</option>
-            <option value="live">Live: accurate model</option>
-            <option value="off">Off</option>
-          </select>
-          <select id="speech-language" aria-label="Language of the speech"><option value="">Any language</option></select>
-          <button id="speech-go" class="btn btn-small btn-main" hidden></button>
-          <button id="speech-quick" class="btn btn-small" hidden></button>
+          <button id="speech-go" class="btn btn-main" hidden></button>
+          <button id="speech-quick" class="btn" hidden></button>
           <button id="speech-again" class="btn btn-small" hidden>Transcribe again</button>
           <button id="speech-cancel" class="btn btn-small" hidden>Cancel</button>
         </div>
-        <progress id="speech-bar" max="1" value="0" hidden></progress>
-        <p id="speech-state" class="soft" role="status"></p>
-        <p id="speech-only" class="soft" hidden></p>
         <ol id="transcript" tabindex="0" aria-label="Transcript" hidden></ol>
         <div id="transcript-tools" class="row wrap" hidden>
           <button id="export-text" class="btn btn-small">Save as text</button>
           <button id="export-subtitles" class="btn btn-small">Save as subtitles</button>
-          <span class="soft"><mark>Marked words</mark> are uncertain.</span>
+          <span id="unsure" class="soft"><mark>Marked words</mark> are uncertain.</span>
         </div>
         <div id="speech-in">
-          <label class="label" for="heard">Someone says</label>
+          <label for="heard">Type something for the glasses to hear</label>
           <div class="row">
-            <textarea id="heard" rows="2" placeholder="Type what a person near you says. One sentence per line."></textarea>
+            <textarea id="heard" rows="1" placeholder="Turn left at the bank, then take the second street"></textarea>
             <button id="say" class="btn">Say it</button>
           </div>
         </div>
+        <details id="speech-options">
+          <summary>Speech options</summary>
+          <div class="grid">
+            <label>Recognition
+              <select id="speech-mode">
+                <option value="accurate">Accurate: before playing</option>
+                <option value="quick">Quick: small model, English</option>
+                <option value="small">Live: small model, English</option>
+                <option value="live">Live: accurate model</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label>Language
+              <select id="speech-language"><option value="">Any language</option></select>
+            </label>
+          </div>
+        </details>
       </div>
       <div id="tests" role="tabpanel" aria-labelledby="tab-tests" tabindex="0">
+        <p class="soft">Each app has an easy clip (A) and a hard one (B). The expected result appears beside the real one.</p>
         <div class="row wrap">
           <select id="test-app" aria-label="App to test"></select>
           <button id="test-a" class="btn btn-small" disabled></button>
@@ -103,42 +158,67 @@
         <p id="test-state" class="soft" role="status"></p>
         <div id="test-result" hidden>
           <p id="test-about" class="soft"></p>
-          <table>
+          <div class="scroll"><table>
             <thead><tr><th>Time</th><th>Expected</th><th>What it did</th><th>Result</th></tr></thead>
             <tbody id="test-rows"></tbody>
-          </table>
-          <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free. <button id="test-close" class="btn btn-small">Close test</button></p>
+          </table></div>
+          <p class="soft">Drawn pictures and computer voices: not proof of real life. The AI answers here are pretend and free.</p>
+          <button id="test-close" class="btn btn-small">Close test</button>
         </div>
       </div>
       <div id="script" role="tabpanel" aria-labelledby="tab-script" tabindex="0">
+        <p class="soft">Record your button presses once, then repeat them on the same video, for example after an app was changed.</p>
         <div class="row wrap">
           <button id="record-presses" class="btn btn-small" disabled aria-pressed="false">Record presses</button>
           <button id="replay-presses" class="btn btn-small" disabled>Replay presses</button>
           <span id="script-info" class="soft" role="status"></span>
         </div>
-        <p class="soft">Record your button presses once, then repeat them on the same video, for example after an app was changed.</p>
       </div>
     </div>
   </section>
 
   <aside>
-    <section>
-      <h2>App</h2>
-      <div class="row">
-        <select id="app" aria-label="App"></select>
-        <button id="restart-app" class="btn">Restart app</button>
+    <section id="app-card" class="card" aria-labelledby="app-name">
+      <div id="app-head">
+        <span id="app-tile" class="tile" aria-hidden="true"></span>
+        <h2 id="app-name"></h2>
       </div>
-      <p id="app-about" class="soft"></p>
-      <p id="app-solves" class="soft" hidden><strong>Owners complain:</strong> <span id="app-complaint"></span> <a id="app-source" target="_blank" rel="noopener">Source</a></p>
+      <p id="app-about"></p>
+      <p id="app-note" class="soft" hidden></p>
+      <p id="app-solves" class="soft" hidden>Solves a real complaint: <span id="app-complaint"></span>. <a id="app-source" target="_blank" rel="noopener">Source</a></p>
+      <div id="app-ai" hidden>
+        <p>With your own videos, this app needs an AI key. Each question costs a little. The demo is free.</p>
+        <button id="add-key" class="btn btn-small">Add my key</button>
+      </div>
       <p id="app-state" role="status"></p>
-      <details id="paste">
+      <div class="row wrap">
+        <button id="watch-demo" class="btn"><svg class="i"><use href="#i-play"/></svg>Demo</button>
+        <button id="restart-app" class="btn"><svg class="i"><use href="#i-restart"/></svg>Restart app</button>
+      </div>
+      <button id="browse" class="btn btn-main"><svg class="i"><use href="#i-apps"/></svg>Choose another app</button>
+      <details id="paste" class="tool">
         <summary>Paste app code</summary>
         <textarea id="code" rows="8" spellcheck="false" aria-label="App code" placeholder="export default function (glasses) { ... }"></textarea>
-        <button id="run-code" class="btn btn-main">Run this code</button>
+        <button id="run-code" class="btn">Run this code</button>
       </details>
     </section>
 
-    <section>
+    <section class="card">
+      <h2>Glasses</h2>
+      <label class="switch">As slow as real Halo glasses <input id="realistic" type="checkbox" role="switch"></label>
+      <p id="halo-note" class="soft" hidden></p>
+      <label class="switch">Dim behind the text <input id="dim" type="checkbox" role="switch"></label>
+      <label class="switch">Speak out loud <input id="speech" type="checkbox" role="switch" checked></label>
+      <label class="pick">Glasses hear
+        <select id="mic-source">
+          <option value="video">The video's sound</option>
+          <option value="mic">My microphone</option>
+        </select>
+      </label>
+      <p class="soft">Last spoken: <span id="spoken">nothing yet</span></p>
+    </section>
+
+    <section class="card tool">
       <h2>What the app's camera receives</h2>
       <canvas id="camera" width="640" height="480" role="img" aria-label="Camera picture"></canvas>
       <div class="grid camera-choices">
@@ -161,11 +241,10 @@
           </select>
         </label>
       </div>
-      <label class="check"><input id="realistic" type="checkbox"> Realistic Halo</label>
-      <p id="cam-note" class="soft" hidden></p>
+      <p id="cam-note" class="soft" hidden>Full quality sends the whole video picture at full speed, without delay.</p>
     </section>
 
-    <section id="log-section">
+    <section id="log-section" class="card tool">
       <div class="row">
         <h2>Log</h2>
         <span class="spacer"></span>
@@ -174,42 +253,74 @@
       </div>
       <ol id="log" tabindex="0" aria-label="Log"></ol>
     </section>
-
-    <section>
-      <h2>Microphone and speaker</h2>
-      <div class="grid">
-        <label>Glasses hear
-          <select id="mic-source">
-            <option value="video">The video's sound</option>
-            <option value="mic">My microphone</option>
-          </select>
-        </label>
-        <label class="check"><input id="speech" type="checkbox" checked> Speak out loud</label>
-      </div>
-      <p class="soft">Last spoken: <span id="spoken">nothing yet</span></p>
-    </section>
   </aside>
 </main>
 
-<dialog id="settings">
+<p id="toast" role="status" hidden></p>
+
+<dialog id="gallery" aria-labelledby="gallery-title">
+  <div class="dialog-head">
+    <h2 id="gallery-title">Choose an app</h2>
+    <button class="icon close" data-close><svg class="i"><use href="#i-close"/></svg><span class="unseen">Close</span></button>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><span class="unseen">Search</span><input id="search" type="search" placeholder="What do you want help with?" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <div id="gallery-list"></div>
+  <p id="gallery-none" class="soft" role="status" hidden>No app does that yet. Try another word.</p>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="dialog-head">
+    <h2 id="help-title">How it works</h2>
+    <button class="icon close" data-close><svg class="i"><use href="#i-close"/></svg><span class="unseen">Close</span></button>
+  </div>
+  <ol class="steps">
+    <li><strong>Choose an app.</strong> Its demo starts by itself. The demo presses the button for you, and its voices and AI answers are written in advance.</li>
+    <li><strong>Try it on your own video.</strong> Film from your eyes, for example with the phone at your forehead. Or use your webcam.</li>
+    <li><strong>Press the button</strong> under the video, as you would on the side of the glasses.</li>
+  </ol>
+  <h3>The round display</h3>
+  <p>That is what the app shows you. Black is see-through. Drag it to where you want it, and pull its corner to resize it.</p>
+  <h3>Keyboard</h3>
+  <dl class="keys">
+    <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Press, double press, hold</dd></div>
+    <div><dt><kbd>Space</kbd></dt><dd>Play or pause</dd></div>
+    <div><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
+    <div><dt><kbd>M</kbd></dt><dd>Sound on or off</dd></div>
+  </dl>
+  <h3>Your privacy</h3>
+  <p>There is no account and no tracking. Your videos, their sound and the recognised speech stay on this computer. Only one thing can leave it: apps marked “AI key” send one picture and one question to Anthropic each time you press the button.</p>
+  <h3>Good to know</h3>
+  <p>Speech in your own videos needs a download the first time (546 MB, or 101 MB for a quicker try in English). Apps can mishear, misread and make mistakes. Do not rely on them for safety, medicine or allergies.</p>
+  <p>If a video does not play, convert it to MP4 (H.264). Chrome and Edge work best.</p>
+  <p class="soft">This is an independent project. It is not made or approved by Brilliant Labs, the maker of Halo. <a href="licences.html">Licences</a></p>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title">
   <form method="dialog">
-    <h2>Settings</h2>
+    <h2 id="settings-title">Settings</h2>
+    <h3>AI</h3>
     <label>Anthropic API key
       <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
     </label>
-    <p class="soft">Only needed for apps that ask the AI. Make a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> and set a low spending limit there. The key is saved in this browser only and sent only to Anthropic. Do not save it on a shared computer.</p>
+    <p class="soft">Only needed for the apps marked “AI key”. Make one at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> and set a low spending limit there. It is saved in this browser only and sent only to Anthropic. Do not save it on a shared computer.</p>
     <label>AI model <select id="model"></select></label>
     <p>AI questions so far: <strong id="usage-detail"></strong></p>
-    <label class="check"><input id="round" type="checkbox"> Round display, like the real Halo</label>
-    <label class="check"><input id="speech-graphics" type="checkbox" checked> Use the graphics card for speech. Turn this off if the text is nonsense.</label>
     <div class="row wrap">
-      <button type="button" id="reset-place" class="btn">Reset display position</button>
-      <button type="button" id="reset-usage" class="btn">Reset AI counter</button>
-      <button type="button" id="clear-storage" class="btn">Clear saved app data</button>
-      <button type="button" id="clear-transcripts" class="btn">Delete transcripts</button>
-      <button type="button" id="delete-model" class="btn">Delete speech model</button>
-      <button type="button" id="forget-key" class="btn">Delete my key</button>
+      <button type="button" id="reset-usage" class="btn btn-small">Reset counter</button>
+      <button type="button" id="forget-key" class="btn btn-small">Delete my key</button>
     </div>
+    <h3>Display and speech</h3>
+    <label class="switch">Round display, like the real Halo <input id="round" type="checkbox" role="switch"></label>
+    <label class="switch">Use the graphics card for speech <input id="speech-graphics" type="checkbox" role="switch" checked></label>
+    <p class="soft">Turn the graphics card off if the recognised text is nonsense.</p>
+    <button type="button" id="reset-place" class="btn btn-small">Put the display back in its place</button>
+    <h3>Saved on this computer</h3>
+    <div class="row wrap">
+      <button type="button" id="clear-storage" class="btn btn-small">Delete app data</button>
+      <button type="button" id="clear-transcripts" class="btn btn-small">Delete transcripts</button>
+      <button type="button" id="delete-model" class="btn btn-small">Delete speech models</button>
+    </div>
+    <p id="settings-said" class="soft" role="status"></p>
     <div class="row end">
       <button value="cancel" class="btn">Cancel</button>
       <button id="save-settings" value="save" class="btn btn-main">Save</button>
@@ -217,9 +328,9 @@
   </form>
 </dialog>
 
-<dialog id="replay">
+<dialog id="replay" aria-labelledby="replay-title">
   <form method="dialog">
-    <h2>Replay presses</h2>
+    <h2 id="replay-title">Replay presses</h2>
     <p id="replay-what"></p>
     <p><strong id="replay-ai"></strong></p>
     <div class="row end">

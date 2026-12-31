@@ -1,7 +1,14 @@
 {
   "name": "Number Lock",
   "group": "Favourites",
-  "description": "Keeps times, prices, platforms and other numbers on the display while the talk goes on. Press: next number. Double press: drop the yellow one. Hold: clear all.",
+  "icon": "M9 4L7 20M17 4l-2 16M4.5 9h16M3.5 15h16",
+  "description": "Keeps times, prices, platforms and phone numbers in view while the talk goes on.",
+  "buttons": {
+    "single": "Next number",
+    "double": "Drop the yellow one",
+    "long": "Clear all"
+  },
+  "note": "It can misread a number. Check important ones, such as a departure time.",
   "solves": "text disappears before you can use it",
   "source": "https://www.engadget.com/2268183/new-york-times-cooking-is-coming-to-metas-ai-and-display-glasses/",
   "speech": true,

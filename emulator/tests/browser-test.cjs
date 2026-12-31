@@ -82,23 +82,27 @@ const server = http.createServer((req, res) => {
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const failures = [];
 
-async function open(browser, name) {
-  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, acceptDownloads: true, permissions: ['camera', 'microphone'] });
+async function open(browser, name, { tools = true, ...options } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1360, height: 860 }, ...options, acceptDownloads: true, permissions: ['camera', 'microphone'] });
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   await page.goto(`http://localhost:${server.address().port}/gym-glasses/emulator/`);
   await page.waitForSelector('html[data-ready]', { state: 'attached' }); // the first visit can load twice
+  if (tools) await page.click('#tools'); // stays on after a reload
+  const openOptions = () => page.evaluate(() => { document.getElementById('speech-options').open = true; });
+  await openOptions();
   const t = {
     page,
     problems,
     log: () => page.innerText('#log'),
     screen: () => page.getAttribute('#display', 'aria-label'),
     state: () => page.innerText('#app-state'),
-    app: (id) => page.selectOption('#app', id),
+    app: async (id) => { await page.click('#browse'); await page.click(`[data-app="${id}"]`); },
+    openOptions,
     press: (kind) => page.click(`[data-press=${kind}]`),
-    load: async (file = VIDEO) => { await page.setInputFiles('#file', file); await page.waitForSelector('#stage:not([hidden])'); },
+    load: async (file = VIDEO) => { await page.setInputFiles('#file', file); await page.waitForSelector('html[data-video=file]', { state: 'attached' }); },
     say: async (text) => { await page.click('#tab-speech'); await page.fill('#heard', text); await page.click('#say'); },
     spoken: () => page.innerText('#spoken'),
     until: async (get, text, ms = 8000) => {
@@ -150,7 +154,9 @@ const groups = {
       await page.fill('#code', code); await page.click('#run-code');
     };
     await check('apps are in groups, favourites first', async () => {
-      const groupsShown = await page.locator('#app optgroup').evaluateAll((all) => all.map((g) => [g.label, g.children.length]));
+      await page.click('#browse');
+      const groupsShown = await page.locator('#gallery-list section').evaluateAll((all) => all.map((g) => [g.querySelector('h3').textContent, g.querySelectorAll('[data-app]').length]));
+      await page.keyboard.press('Escape');
       assert.deepEqual(groupsShown[0], ['Favourites', 5]);
       assert.equal(new Set(groupsShown.map(([label]) => label)).size, groupsShown.length);
     });
@@ -170,7 +176,6 @@ const groups = {
         await t.app(id);
         assert((await page.innerText('#app-complaint')).length > 10, id);
         assert((await page.getAttribute('#app-source', 'href')).startsWith('https://'), id);
-        assert((await page.innerText(`#app option[value=${id}]`)).includes(': '), id);
       }
     });
     await check('Haiku is the default model', async () => {
@@ -242,7 +247,7 @@ const groups = {
     });
     await check('realistic Halo', async () => {
       await page.check('#realistic');
-      assert((await page.innerText('#cam-note')).includes('estimate')); assert(await page.isDisabled('#cam-size'));
+      assert((await page.innerText('#halo-note')).includes('estimate')); assert(await page.isDisabled('#cam-size'));
       await paste(`export default (g) => { g.display.text('Pixel text', 128, 60, { size: 24, align: 'center' }); g.display.textBox('Smaller text that wraps', 36, 100, 184, 90, { size: 24 }); g.display.show();
         const times = []; g.camera.onFrame((p) => { times.push(Date.now()); if (times.length === 3) g.log('gap', times[2] - times[1], p.width, p.height); }); }`);
       const line = await t.until(t.log, 'gap', 9000);
@@ -293,9 +298,10 @@ const groups = {
     });
     await check('display moves, resizes, stays inside, is remembered', async () => {
       const box = () => page.locator('#overlay').boundingBox();
+      await page.locator('#stage').scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollTo(0, 0));
       const a = await box();
-      await page.mouse.move(a.x + 40, a.y + 40); await page.mouse.down(); await page.mouse.move(a.x + 140, a.y + 60, { steps: 4 }); await page.mouse.up();
-      const b = await box(); assert(Math.abs(b.x - a.x - 100) < 3 && Math.abs(b.y - a.y - 20) < 3);
+      await page.mouse.move(a.x + 40, a.y + 40); await page.mouse.down(); await page.mouse.move(a.x - 60, a.y + 60, { steps: 4 }); await page.mouse.up();
+      const b = await box(); assert(Math.abs(b.x - a.x + 100) < 3 && Math.abs(b.y - a.y - 20) < 3, JSON.stringify([a, b]));
       await page.mouse.move(b.x + b.width - 6, b.y + b.height - 6); await page.mouse.down(); await page.mouse.move(b.x + b.width + 54, b.y + b.height - 6, { steps: 4 }); await page.mouse.up();
       const c = await box(); assert(Math.abs(c.width - b.width - 60) < 4);
       await page.mouse.move(c.x + 40, c.y + 40); await page.mouse.down(); await page.mouse.move(5, 5, { steps: 4 }); await page.mouse.up();
@@ -305,7 +311,7 @@ const groups = {
     });
     await check('a file that is no video gives a clear message', async () => {
       await page.setInputFiles('#file', { name: 'x.mp4', mimeType: 'video/mp4', buffer: Buffer.from('no') });
-      await t.until(() => page.innerText('#notice'), 'cannot play "x.mp4"');
+      await t.until(() => page.innerText('#notice'), 'cannot play “x.mp4”');
       await t.load(); await wait(300);
       assert(await page.isHidden('#notice'));
     });
@@ -489,7 +495,7 @@ const groups = {
     await t.shot('speech');
     await t.check('the transcript is still there after a reload', async () => {
       await page.reload(); await page.waitForSelector('html[data-ready]', { state: 'attached' });
-      await t.load();
+      await t.load(); await t.openOptions();
       await t.until(state, '4 sentences, English');
       assert((await page.innerText('#transcript')).includes('Better sentence.'));
     });
@@ -544,6 +550,119 @@ const groups = {
     });
   },
 
+  async welcome(t) {
+    const { page, check } = t;
+    const video = () => page.evaluate(() => document.documentElement.dataset.video);
+    await check('shows what it is, and no developer tools', async () => {
+      assert(await page.isVisible('#start-demo') && await page.isVisible('#poster'));
+      for (const id of ['#log', '#camera', '#paste', '#tab-tests', '#usage']) assert(await page.locator(id).isHidden(), id);
+      assert(await page.evaluate(() => document.getElementById('poster').naturalWidth > 1000 && document.fonts.check('16px Hanken')));
+    });
+    await check('a press without a video says what to do', async () => {
+      await t.press('single'); await t.until(() => page.textContent('#toast'), 'First watch a demo');
+    });
+    await check('each app has all it needs in the gallery', async () => {
+      const APPS = path.join(ROOT, 'emulator/apps');
+      const clips = JSON.parse(fs.readFileSync(path.join(ROOT, 'emulator/test-videos/clips/clips.json')));
+      for (const id of JSON.parse(fs.readFileSync(path.join(APPS, 'index.json')))) {
+        const app = JSON.parse(fs.readFileSync(path.join(APPS, id, 'manifest.json')));
+        const code = fs.readFileSync(path.join(APPS, id, 'app.js'), 'utf8');
+        assert(app.name && app.group && app.icon && app.description.length < 120, id);
+        for (const [kind, method] of [['single', 'onSingle'], ['double', 'onDouble'], ['long', 'onLong']]) {
+          assert.equal(Boolean(app.buttons[kind]), code.includes(method), `${id} ${kind}`);
+          assert((app.buttons[kind] ?? '').length < 36, `${id} ${kind}`);
+        }
+        assert(clips.some((c) => (app.demo ? c.id === app.demo.clip : c.app === id && c.letter === 'A')), `${id} has no demo`);
+      }
+    });
+    await check('search finds apps by what they solve, Enter opens the first', async () => {
+      await page.click('#browse'); await page.fill('#search', 'zzz');
+      assert(await page.isVisible('#gallery-none'));
+      await page.fill('#search', 'price');
+      assert((await page.innerText('#gallery-list')).includes('Number Lock'));
+      await page.fill('#search', 'number lock'); await page.press('#search', 'Enter');
+      await t.until(() => page.innerText('#app-name'), 'Number Lock'); assert(await page.locator('#gallery').isHidden());
+      await t.until(video, 'demo');
+    });
+    await check('the licences page has working links', async () => {
+      const at = page.url(); const errors = [];
+      await page.goto(`${at}licences.html`);
+      for (const link of await page.locator('a:not([href^=http])').evaluateAll((all) => all.map((a) => a.href))) {
+        const answer = await page.request.get(link); if (!answer.ok()) errors.push(link);
+      }
+      assert.deepEqual(errors, []); await page.goto(at); await page.waitForSelector('html[data-ready]', { state: 'attached' });
+    });
+  },
+
+  async demo(t) {
+    const { page, check } = t;
+    const bar = () => page.innerText('#demo');
+    const demo = () => page.waitForSelector('html[data-video=demo]', { state: 'attached' });
+    const asked = [];
+    page.on('request', (r) => { if (/anthropic|huggingface/.test(r.url())) asked.push(r.url()); });
+    await check('one click plays a demo with speech, without a download', async () => {
+      await page.click('#start-demo'); await demo();
+      await t.until(bar, 'Demo of Told Me'); await t.until(t.screen, 'Step 1 of', 20000);
+      assert(await page.isVisible('#transcript') && await page.locator('#speech-options').isHidden() && await page.locator('#speech-go').isHidden());
+    });
+    await check('after a jump it goes on from there', async () => {
+      await page.fill('#seek', '950'); await t.until(bar, 'That was the demo', 15000); assert(await page.isVisible('#demo-again'));
+      await page.click('#demo-again'); await t.until(bar, 'Demo of Told Me');
+      await t.until(async () => String(await currentTime(page) < 5), 'true');
+    });
+    await check('an AI app shows a pretend answer, asks nobody, and needs no key', async () => {
+      await t.app('cooking-assistant'); await t.until(bar, 'Demo of Cooking'); await t.until(t.screen, 'soup', 15000);
+      assert.equal(await page.innerText('#usage'), 'AI questions: 0'); assert(await page.isVisible('#add-key'));
+    });
+    await check('own video: stays, and the demo offers the way back', async () => {
+      await t.load(); assert(await page.locator('#demo').isHidden());
+      await t.app('told-me'); await wait(500); assert.equal(await page.evaluate(() => document.documentElement.dataset.video), 'file');
+      assert(await page.isVisible('#speech-options'));
+      await page.click('#watch-demo'); await demo(); await t.until(bar, 'Back to my video');
+      await page.click('#demo-own'); await page.waitForSelector('html[data-video=file]', { state: 'attached' });
+    });
+    await check('a video opened while a demo loads wins', async () => {
+      const slow = (route) => setTimeout(() => route.continue(), 900);
+      await page.context().route('**/clips/*.webm', slow);
+      await page.click('#watch-demo'); await t.load(); await wait(1500);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.video), 'file');
+      assert(await page.locator('#loading').isHidden() && await page.locator('#demo').isHidden());
+      await page.context().unroute('**/clips/*.webm', slow);
+    });
+    await check('nothing was asked or downloaded elsewhere', async () => assert.deepEqual(asked, []));
+  },
+
+  async choices(t) {
+    const { page, check } = t;
+    await t.load();
+    await check('deleting needs a second click, and says it is done', async () => {
+      await page.click('#open-settings'); await page.fill('#key', KEY); await page.click('#save-settings');
+      assert(await page.locator('#app-ai').isHidden());
+      await page.click('#open-settings'); await page.click('#forget-key');
+      assert.equal(await page.innerText('#forget-key'), 'Sure? Click again'); assert.equal(await page.inputValue('#key'), KEY);
+      await page.click('#forget-key'); await t.until(() => page.innerText('#settings-said'), 'deleted');
+      assert.equal(await page.inputValue('#key'), '');
+    });
+    await check('Cancel in the settings changes nothing', async () => {
+      await page.uncheck('#speech-graphics'); await page.uncheck('#round'); await page.click('#settings [value=cancel]');
+      await page.click('#open-settings'); assert(await page.isChecked('#speech-graphics') && await page.isChecked('#round')); await page.keyboard.press('Escape');
+    });
+    await check('dimming: behind the text, and remembered', async () => {
+      await page.check('#dim');
+      const [a, b] = await Promise.all(['#overlay', '#shade'].map((id) => page.locator(id).boundingBox())); assert.deepEqual(a, b);
+      await page.reload(); await page.waitForSelector('html[data-ready]', { state: 'attached' }); assert(await page.isChecked('#dim'));
+    });
+    await check('full screen, by button and key', async () => {
+      await t.load(); await page.click('#full'); await t.until(() => page.evaluate(() => document.fullscreenElement?.id ?? ''), 'view');
+      await page.keyboard.press('f'); await page.waitForFunction(() => !document.fullscreenElement);
+    });
+    await check('a browser that blocks saved data gets an explanation', async () => {
+      const other = await page.context().newPage();
+      await other.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
+      await other.goto(page.url()); await t.until(() => other.innerText('#notice'), 'blocks saved data'); await other.close();
+    });
+  },
+
   async videos(t) {
     const { page, check } = t;
     const state = () => page.innerText('#test-state');
@@ -560,19 +679,20 @@ const groups = {
         assert(seconds >= 20 && seconds <= 40 && checks.length, id);
       }
       await page.click('#tab-tests');
+      await page.click('#browse'); const cards = await page.locator('#gallery [data-app]').evaluateAll((all) => all.map((c) => c.dataset.app)); await page.keyboard.press('Escape');
       const apps = await page.locator('#test-app option').evaluateAll((all) => all.map((o) => o.value));
       assert.equal(apps.length, 18);
       for (const app of apps) {
         await page.selectOption('#test-app', app);
         assert(await page.isEnabled('#test-a') && await page.isEnabled('#test-b'), app);
-        assert(await page.locator(`#app option[value="${app}"]`).count(), `there is no app ${app}`);
+        assert(cards.includes(app), `there is no app ${app}`);
       }
     });
     await check('a clip is played, pressed and judged, with a pretend AI', async () => {
       await page.evaluate(() => localStorage.setItem('glasses-emulator:app:second-look:mine', '1'));
       await page.selectOption('#test-app', 'second-look'); await page.click('#test-a');
       await t.until(state, 'Testing', 15000);
-      assert.equal(await page.inputValue('#app'), 'second-look');
+      assert.equal(await page.innerText('#app-name'), 'Second Look');
       await t.until(state, 'of 2 passed', 60000);
       assert.deepEqual(await results(), ['pass', 'pass']);
       assert((await page.innerText('#test-rows tr:first-child td:nth-child(3)')).includes('red mug'));
@@ -617,6 +737,78 @@ const groups = {
   },
 };
 
+// The page as a new visitor sees it: without the developer tools.
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const OPTIONS = {
+  welcome: { tools: false }, demo: { tools: false }, choices: { tools: false },
+  'look: phone': { tools: false, ...PHONE },
+  'look: phone, dark': { tools: false, ...PHONE, colorScheme: 'dark' },
+  'look: narrow': { tools: false, viewport: { width: 320, height: 640 } },
+  'look: laptop': { tools: false, viewport: { width: 1366, height: 768 } },
+  'look: laptop, dark': { tools: false, viewport: { width: 1366, height: 768 }, colorScheme: 'dark' },
+};
+
+/** Texts that are hard to read, things without a name, and buttons too small for a finger. */
+function findFlaws(isPhone) {
+  const flaws = [];
+  const numbers = (color) => color.match(/[\d.]+/g).map(Number);
+  const over = ([r, g, b, a = 1], under) => [r, g, b].map((v, i) => v * a + under[i] * (1 - a));
+  const behind = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const color = numbers(getComputedStyle(e).backgroundColor);
+      if (color[3] === 0) continue;
+      layers.push(color);
+      if ((color[3] ?? 1) === 1) break;
+    }
+    return layers.reverse().reduce((under, color) => over(color, under), [255, 255, 255]);
+  };
+  const light = (color) => {
+    const [r, g, b] = color.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const root = document.querySelector('dialog[open]') ?? document.body;
+  for (const el of root.querySelectorAll('*')) {
+    if (!el.checkVisibility() || el.closest('.unseen, .hidden-input, [aria-hidden=true], svg, :disabled')) continue;
+    const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} "${el.textContent.trim().slice(0, 30)}"`;
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && el.getClientRects().length && getComputedStyle(el).fontSize !== '0px') {
+      const back = behind(el);
+      const [a, b] = [light(over(numbers(getComputedStyle(el).color), back)), light(back)].sort((x, y) => y - x);
+      const contrast = (a + 0.05) / (b + 0.05);
+      if (contrast < 4.5) flaws.push(`contrast ${contrast.toFixed(1)}: ${name}`);
+    }
+    if (!el.matches('button, a, input, select, textarea, summary, [role=switch], label.btn')) continue;
+    const label = el.getAttribute('aria-label') || el.textContent.trim() || [...(el.labels ?? [])].map((l) => l.textContent.trim()).join('') || el.title;
+    if (!label) flaws.push(`no name: ${name}`);
+    const { width, height } = el.getBoundingClientRect();
+    if (isPhone && !el.matches('p a, summary, #transcript *') && !el.closest('label.switch') && (width < 36 || height < 32)) flaws.push(`small ${width.toFixed()}x${height.toFixed()}: ${name}`);
+  }
+  if (document.documentElement.scrollWidth > window.innerWidth) flaws.push(`wider than the screen: ${document.documentElement.scrollWidth}`);
+  return flaws;
+}
+async function look(t) {
+  const { page, check } = t;
+  const phone = page.viewportSize().width < 700;
+  const flawless = async () => assert.deepEqual(await page.evaluate(findFlaws, phone), []);
+  await check('welcome', flawless);
+  await check('gallery, help and settings', async () => {
+    for (const button of ['#browse', '#open-help', '#open-settings']) {
+      await page.click(button); await flawless(); await page.keyboard.press('Escape');
+    }
+  });
+  await check('demo, own video, a crashed app and the developer tools', async () => {
+    await t.app('told-me'); await page.waitForSelector('html[data-video=demo]', { state: 'attached' });
+    await wait(600); await flawless();
+    if (phone) assert((await page.locator('#stage').boundingBox()).y >= 0, 'the video is out of view');
+    await t.load(); await t.app('second-look'); await flawless();
+    await t.app('test-crash'); await t.until(() => page.evaluate(() => String(document.getElementById('display').getAttribute('aria-label'))), 'empty');
+    await wait(500); await t.press('single'); await t.until(t.state, 'The app stopped'); await flawless();
+    await page.click('#tools'); await flawless();
+    await page.click('#tab-tests'); await flawless();
+  });
+}
+for (const name of Object.keys(OPTIONS)) if (name.startsWith('look')) groups[name] = look;
+
 (async () => {
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=12', '-f', 'lavfi', '-i', 'sine=f=440:d=12', '-c:v', 'libvpx', '-b:v', '2M', '-deadline', 'realtime', '-cpu-used', '8', '-c:a', 'libvorbis', VIDEO]);
   await new Promise((r) => { server.listen(0, r); });
@@ -632,7 +824,7 @@ const groups = {
   const queue = ONLY ? jobs.filter(([name]) => ONLY.includes(name)) : jobs;
   assert(queue.length >= (ONLY?.length ?? 1), 'unknown name in --only');
   async function work([name, run]) {
-    const t = await open(browser, name);
+    const t = await open(browser, name, OPTIONS[name]);
     try { await run(t); } catch (e) { failures.push(name); console.log(`FAIL  ${name}: ${e.stack}`); }
     const real = t.problems.filter((p) => !/status of 40[01]|^INFO:/.test(p));
     if (real.length) { failures.push(`${name}: errors`); console.log(`FAIL  ${name}: page errors: ${real.join(' | ')}`); }

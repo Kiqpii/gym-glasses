@@ -1,6 +1,24 @@
 {
-  "name": "Cooking assistant",
+  "name": "Cooking Assistant",
   "group": "Camera with AI, paid",
-  "description": "Press to ask an AI about what you see (needs your API key, costs a little). Double press reads the answer aloud. Hold clears it.",
-  "ai": true
+  "icon": "M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 11h20M9 7.5c-1.5-1.5 1.5-2.5 0-4M14 7.5c-1.5-1.5 1.5-2.5 0-4",
+  "description": "Looks at your pan and gives you one short tip.",
+  "buttons": {
+    "single": "Ask about what I see",
+    "double": "Read the answer aloud",
+    "long": "Clear"
+  },
+  "ai": true,
+  "demo": {
+    "clip": "say-it-right-a",
+    "presses": [
+      {
+        "kind": "single",
+        "at": 5
+      }
+    ],
+    "ai": [
+      "The soup is simmering well. Stir it now, and turn the heat down a little."
+    ]
+  }
 }

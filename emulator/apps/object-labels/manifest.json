@@ -1,5 +1,19 @@
 {
-  "name": "Object labels",
+  "name": "Object Labels",
   "group": "Camera, free",
-  "description": "Names the objects it sees. Free, runs on this computer. Press to switch between a list and boxes."
+  "icon": "M4 4h7l9 9-7 7-9-9zM8 8v.1",
+  "description": "Names the things it sees.",
+  "buttons": {
+    "single": "Switch between list and boxes"
+  },
+  "note": "Knows 80 everyday things.",
+  "demo": {
+    "clip": "aim-assist-b",
+    "presses": [
+      {
+        "kind": "single",
+        "at": 14
+      }
+    ]
+  }
 }

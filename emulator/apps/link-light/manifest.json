@@ -1,7 +1,14 @@
 {
   "name": "Link Light",
   "group": "Glasses and comfort",
-  "description": "Shows whether new pictures and sound really arrive. Pause the video to try it. Press: say it aloud. Double press: clear the count. Hold: spoken warnings on or off.",
+  "icon": "M3 13h4l2.5-7 4.5 12 2.5-5H21",
+  "description": "Shows whether new pictures and sound really arrive, and warns you when they stop.",
+  "buttons": {
+    "single": "Say it aloud",
+    "double": "Clear the count",
+    "long": "Spoken warnings on or off"
+  },
+  "note": "Pause the video to try it.",
   "solves": "glasses stop working without saying so",
   "source": "https://9to5google.com/2024/05/31/brilliant-labs-frame-hands-on/"
 }

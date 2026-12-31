@@ -12,10 +12,19 @@ import { deleteAllTranscripts } from './speech/library.js';
 import { prepareWebsite } from './offline.js';
 import { createTestVideos } from './test-videos.js';
 import { createTabs } from './tabs.js';
-
-await prepareWebsite();
+import { createGallery } from './gallery.js';
+import { appIcon, setIcon } from './icon.js';
 
 const $ = (id) => document.getElementById(id);
+try {
+  localStorage.getItem('test');
+} catch {
+  $('notice').textContent = 'This browser blocks saved data for this page, and the emulator needs it. Allow cookies for this site, then load the page again.';
+  $('notice').hidden = false;
+  throw new Error('No saved data');
+}
+await prepareWebsite();
+
 const video = $('video');
 const PREFS_KEY = 'glasses-emulator:prefs';
 const APP_DATA = 'glasses-emulator:app:';
@@ -24,11 +33,14 @@ const PRESSES_KEY = 'glasses-emulator:presses';
 const PASTED = 'pasted'; // stands for the pasted code in the list of apps
 const APPS_FOLDER = new URL('../apps/', import.meta.url);
 const REALISTIC_SPEECH_DELAY = 4.5; // seconds
-const DEFAULT_PLACE = { x: 0.36, y: 0.25, size: 0.28 }; // parts of the video's width / height / width
+// Where the display sits: parts of the video's width / height / width. Most apps
+// start beside the middle, so that the display does not cover a face. An app
+// with "middle": true in its manifest needs the middle, and has its own place.
+const PLACES = { place: { x: 0.62, y: 0.08, size: 0.3 }, middle: { x: 0.36, y: 0.25, size: 0.28 } };
 
-let prefs = { place: DEFAULT_PLACE, round: true, app: null, realistic: false };
+let prefs = { ...PLACES, round: true, app: null, realistic: false, dim: false, tools: false, tip: false };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { /* first visit */ }
-const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* full: works until the page is closed */ } };
 
 // ---- Log and messages ----
 const MAX_LOG = 500;
@@ -50,6 +62,15 @@ const tabs = createTabs(document.querySelector('[role=tablist]'));
 function notice(text) {
   $('notice').textContent = text;
   $('notice').hidden = !text;
+}
+
+/** A short message that goes away by itself. */
+let toastTimer = null;
+function toast(text, seconds = 5) {
+  clearTimeout(toastTimer);
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, seconds * 1000);
 }
 
 // ---- Parts of the simulated glasses ----
@@ -79,7 +100,7 @@ async function sendFrame({ bitmap, time }) {
 
 function nextPicture(signal) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('The camera has no picture. Load a video or use your webcam first.')), 4000);
+    const timer = setTimeout(() => reject(new Error('The camera has no picture. Open a video or use your webcam first.')), 4000);
     const done = () => { clearTimeout(timer); resolve(); };
     signal.addEventListener('abort', done);
     pictureWaiters.push(done);
@@ -119,7 +140,7 @@ const host = createAppHost({
       if (tests.active) return ai.pretend(() => tests.answer(), run.signal);
       return ai.ask(request, run.signal);
     },
-    'ai.detectObjects': (bitmap) => detectObjects(bitmap, () => say('Loading the object model. The first time takes a few seconds.')),
+    'ai.detectObjects': (bitmap) => detectObjects(bitmap, () => { const text = 'Loading the part that recognises things. The first time takes a moment.'; say(text); toast(text); }),
   },
 
   onSend(name, data, run) {
@@ -220,19 +241,49 @@ const tests = createTestVideos({
   isLate: () => prefs.realistic,
   open(clip, file) {
     prefs.app = clip.app;
-    $('app').value = clip.app;
     savePrefs();
-    return openFile(file);
+    return openFile(file, clip.demo ? clip.lines : null);
   },
+  onDemo: showDemo,
   onEnd() {
-    if (!$('stage').hidden) { closeSource(); $('stage').hidden = true; $('empty').hidden = false; enablePlayer(false); }
+    if (!$('stage').hidden) { closeSource(); showWelcome(); }
     startApp();
   },
 });
 
+// ---- Demos ----
+let ownFile = null; // the last video of the user, to go back to
+
+function showDemo(state) {
+  const { name } = apps.get(prefs.app) ?? {};
+  $('loading').hidden = state !== 'loading';
+  if (state === 'loading') return;
+  $('demo').hidden = !state || state === 'failed';
+  $('demo-again').hidden = state !== 'over';
+  if (state === 'failed') notice('The demo could not be loaded. Check your internet connection, then try again.');
+  if (state === 'playing') $('demo-text').textContent = `Demo of ${name}. ${tests.presses ? 'The buttons press themselves.' : 'You can press the buttons too.'}`;
+  if (state === 'over') $('demo-text').textContent = 'That was the demo. Now press the buttons yourself, or try your own video.';
+  $('demo-own').textContent = ownFile ? 'Back to my video' : 'Use my own video';
+}
+
+function playDemo(app) {
+  sound.unlock().catch(() => {});
+  notice('');
+  // At once, so that the choice also counts for somebody who opens a video meanwhile.
+  useApp(app);
+  window.scrollTo({ top: 0 }); // on a phone the video is above the apps
+  return tests.playDemo(app);
+}
+$('start-demo').addEventListener('click', () => playDemo('told-me'));
+$('watch-demo').addEventListener('click', () => playDemo(prefs.app));
+$('demo-again').addEventListener('click', () => $('restart').click());
+$('demo-own').addEventListener('click', () => { if (ownFile) openFile(ownFile); else $('file').click(); });
+$('start-webcam').addEventListener('click', () => $('webcam').click());
+
 function appState(text, bad = false) {
   $('app-state').textContent = text;
   $('app-state').classList.toggle('is-bad', bad);
+  $('app-state').dataset.running = text === 'Running';
 }
 
 async function loadApps() {
@@ -251,25 +302,14 @@ async function loadApps() {
       log('error', error.message);
     }
   }));
-  const groups = new Map(); // in the order of index.json
-  for (const [folder, { name, solves, group = 'Other' }] of apps) {
-    if (!groups.has(group)) {
-      const box = document.createElement('optgroup');
-      box.label = group;
-      groups.set(group, box);
-      $('app').append(box);
-    }
-    groups.get(group).append(new Option(solves ? `${name}: ${solves}` : name, folder));
-  }
   if (localStorage.getItem(PASTED_KEY)) addPasted();
   if (!apps.has(prefs.app)) prefs.app = apps.keys().next().value;
-  $('app').value = prefs.app;
+  $('browse').lastChild.textContent = `All ${folders.length} apps`;
 }
 
 function addPasted() {
   if (apps.has(PASTED)) return;
-  apps.set(PASTED, { name: 'Pasted code', description: 'The code you pasted below. It is saved in this browser only.' });
-  $('app').append(new Option('Pasted code', PASTED));
+  apps.set(PASTED, { name: 'Pasted code', group: 'Your own', description: 'The code you pasted. It is saved in this browser only.' });
 }
 const pastedCode = () => localStorage.getItem(PASTED_KEY) ?? '';
 /** Can the chosen app ask the AI, which costs money? */
@@ -282,11 +322,48 @@ $('run-code').addEventListener('click', () => {
   if (code !== pastedCode()) clearAppData(PASTED); // another app must not find the last one's data
   localStorage.setItem(PASTED_KEY, code);
   addPasted();
-  $('app').value = PASTED;
+  if (tests.active) tests.close();
   prefs.app = PASTED;
   savePrefs();
   startApp();
   speech.appChanged();
+});
+
+/** Everything on the page that says which app this is and what it can do. */
+function showApp() {
+  const { name, group, icon, description, note, solves, source, buttons = {} } = apps.get(prefs.app);
+  $('app-card').dataset.group = group;
+  $('app-tile').replaceChildren(appIcon(icon));
+  $('app-name').textContent = name;
+  $('app-about').textContent = description;
+  $('app-note').textContent = note ?? '';
+  $('app-note').hidden = !note;
+  $('app-solves').hidden = !solves;
+  $('app-complaint').textContent = solves ?? '';
+  if (source) $('app-source').href = source;
+  $('watch-demo').hidden = !tests.hasDemo(prefs.app);
+  for (const button of document.querySelectorAll('[data-press]')) {
+    button.querySelector('span').textContent = buttons[button.dataset.press] ?? (prefs.app === PASTED ? '' : 'Does nothing in this app');
+  }
+  document.body.classList.toggle('is-ai', mayAsk());
+  document.body.classList.toggle('hears', speech.needed);
+  showMore();
+  showKey();
+  place();
+}
+const showKey = () => { $('app-ai').hidden = !mayAsk() || Boolean(ai.settings().key); };
+
+/** Speech and the developer tools: only what is needed now. */
+function showMore() {
+  document.body.classList.toggle('has-tools', prefs.tools);
+  $('tools').setAttribute('aria-pressed', prefs.tools);
+  $('more').hidden = !prefs.tools && !document.body.classList.contains('hears');
+  if (!prefs.tools) tabs.show('speech-panel');
+}
+$('tools').addEventListener('click', () => {
+  prefs.tools = !prefs.tools;
+  savePrefs();
+  showMore();
 });
 
 function stopApp() {
@@ -297,12 +374,8 @@ function startApp(reason) {
   stopApp();
   if (replay && !replay.starting) stopReplay('the app was restarted');
   if (!prefs.app) return;
-  const { name, description, solves, source } = apps.get(prefs.app);
-  $('app-about').textContent = description;
-  $('app-solves').hidden = !solves;
-  $('app-complaint').textContent = solves ?? '';
-  $('app-source').hidden = !source;
-  if (source) $('app-source').href = source;
+  const { name } = apps.get(prefs.app);
+  showApp();
   appState('Running');
   say(`${name} started${reason ? ` (${reason})` : ''}.`);
   speech.jumped(video.currentTime);
@@ -313,7 +386,21 @@ function startApp(reason) {
     : { url: new URL(`${prefs.app}/app.js?v=${Date.now()}`, APPS_FOLDER).href });
 }
 
-$('app').addEventListener('change', () => { if (tests.active) tests.close(); prefs.app = $('app').value; savePrefs(); startApp(); speech.appChanged(); });
+/** Without a video of the user, the demo shows best what an app does. */
+function chooseApp(app) {
+  const own = document.documentElement.dataset.video;
+  if ((!own || own === 'demo') && tests.hasDemo(app)) { playDemo(app); return; }
+  useApp(app);
+  speech.appChanged();
+}
+function useApp(app) {
+  if (tests.active) tests.close();
+  prefs.app = app;
+  savePrefs();
+  startApp();
+}
+const gallery = createGallery({ apps, chosen: () => prefs.app, onChoose: chooseApp });
+$('browse').addEventListener('click', () => gallery.open());
 $('restart-app').addEventListener('click', () => startApp('restarted'));
 
 // ---- Clean reset when the video jumps ----
@@ -338,7 +425,17 @@ video.addEventListener('seeking', resetForJump);
 let fileUrl = null;
 let webcam = null;
 
+/** 'file', 'webcam' or 'demo' once it can play, otherwise empty. */
+const showSource = (kind) => { document.documentElement.dataset.video = kind; };
+
+function showWelcome() {
+  $('stage').hidden = true;
+  $('empty').hidden = false;
+  enablePlayer(false);
+}
+
 function closeSource() {
+  showSource('');
   recorder.stop();
   stopReplay('another video was opened');
   speech.closed();
@@ -365,7 +462,7 @@ function waitFor(...events) {
 }
 
 let loadNumber = 0;
-async function openSource(attach, failure, file = null) {
+async function openSource(attach, failure, file = null, script = null) {
   const mine = ++loadNumber;
   notice('');
   sound.unlock().catch(() => {});
@@ -388,9 +485,7 @@ async function openSource(attach, failure, file = null) {
   } catch {
     if (mine !== loadNumber) return;
     closeSource();
-    $('stage').hidden = true;
-    $('empty').hidden = false;
-    enablePlayer(false);
+    showWelcome();
     notice(failure);
     startApp();
     return;
@@ -400,13 +495,19 @@ async function openSource(attach, failure, file = null) {
   if (mine !== loadNumber) return;
   $('empty').hidden = true;
   $('stage').hidden = false;
+  showSource(script ? 'demo' : webcam ? 'webcam' : 'file');
   enablePlayer(true);
   layout();
   startApp('new video');
-  const wait = await speech.opened({ file, webcam: Boolean(webcam) });
+  const wait = await speech.opened({ file, webcam: Boolean(webcam), script });
   if (mine !== loadNumber) return;
   if (tests.mustWait) tabs.show('speech-panel'); // there is the button, or the progress
   else if (!wait) video.play().catch(() => {});
+  if (!prefs.tip) {
+    prefs.tip = true;
+    savePrefs();
+    toast('Tip: drag the round display to move it. Pull its corner to resize it.', 9);
+  }
 }
 
 function enablePlayer(on) {
@@ -414,19 +515,26 @@ function enablePlayer(on) {
   $('restart').disabled = !on;
   $('seek').disabled = !on || Boolean(webcam);
   $('record').disabled = !on;
+  if ($('full')) $('full').disabled = !on;
   showScript();
 }
 
-function openFile(file) {
+/** script: the lines of a demo */
+function openFile(file, script = null) {
   return openSource(() => {
     fileUrl = URL.createObjectURL(file);
     video.src = fileUrl;
-  }, `This browser cannot play "${file.name}". iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`, file);
+  }, script ? 'This browser cannot play the demo. Try it in Chrome or Edge.' : `This browser cannot play “${file.name}”. iPhone videos often work in Safari or in Chrome on a Mac. Otherwise convert the video to MP4 (H.264) first.`, file, script);
+}
+
+function openOwn(file) {
+  if (!file) return;
+  ownFile = file;
+  openFile(file);
 }
 
 $('file').addEventListener('change', () => {
-  const [file] = $('file').files;
-  if (file) openFile(file);
+  openOwn($('file').files[0]);
   $('file').value = '';
 });
 $('webcam').addEventListener('click', async () => {
@@ -451,19 +559,20 @@ document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('view').
 document.addEventListener('drop', (e) => {
   e.preventDefault();
   $('view').classList.remove('is-drop');
-  const [file] = e.dataTransfer.files;
-  if (file) openFile(file);
+  openOwn(e.dataTransfer.files[0]);
 });
 
-$('clear-transcripts').addEventListener('click', async () => { await deleteAllTranscripts(); say('Saved transcripts were deleted from this browser.'); });
-$('delete-model').addEventListener('click', async () => { await deleteModels(); say('The speech model was deleted from this browser.'); });
 
 function togglePlay() {
   if ($('play').disabled) return;
   if (video.paused) video.play().catch(() => {});
   else video.pause();
 }
-const showPlay = () => { $('play').textContent = video.paused ? 'Play' : 'Pause'; };
+const word = (button, text) => { button.querySelector('.unseen').textContent = text; };
+const showPlay = () => {
+  word($('play'), video.paused ? 'Play' : 'Pause');
+  setIcon($('play'), video.paused ? 'play' : 'pause');
+};
 video.addEventListener('play', showPlay);
 video.addEventListener('pause', showPlay);
 $('play').addEventListener('click', togglePlay);
@@ -478,9 +587,17 @@ $('seek').addEventListener('input', () => {
 $('mute').addEventListener('click', () => {
   const on = $('mute').getAttribute('aria-pressed') !== 'true';
   $('mute').setAttribute('aria-pressed', on);
-  $('mute').textContent = on ? 'Unmute' : 'Mute';
+  word($('mute'), on ? 'Unmute' : 'Mute');
+  setIcon($('mute'), on ? 'muted' : 'sound');
   sound.setMuted(on);
 });
+
+if (!document.fullscreenEnabled) $('full').remove(); // iPhone
+$('full')?.addEventListener('click', toggleFull);
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (!$('stage').hidden) $('view').requestFullscreen?.().catch(() => {});
+}
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function showTime() {
@@ -504,24 +621,27 @@ function layout() {
 new ResizeObserver(layout).observe($('view'));
 video.addEventListener('resize', layout);
 
+const slot = () => (apps.get(prefs.app)?.middle ? 'middle' : 'place');
 /** Keeps the display inside the video. */
 function place(change = {}) {
-  const aspect = video.videoWidth / video.videoHeight || 1;
-  const next = { ...prefs.place, ...change };
+  const next = { ...prefs[slot()], ...change };
+  if (!video.videoWidth) { prefs[slot()] = next; return; } // layout() calls this again when there is a video
+  const aspect = video.videoWidth / video.videoHeight;
   next.size = Math.min(1, 1 / aspect, Math.max(0.06, next.size));
   next.x = Math.min(1 - next.size, Math.max(0, next.x));
   next.y = Math.min(1 - next.size * aspect, Math.max(0, next.y));
-  prefs.place = next;
-  const { style } = $('overlay');
-  style.left = `${next.x * 100}%`;
-  style.top = `${next.y * 100}%`;
-  style.width = `${next.size * 100}%`;
+  prefs[slot()] = next;
+  for (const { style } of [$('overlay'), $('shade')]) {
+    style.left = `${next.x * 100}%`;
+    style.top = `${next.y * 100}%`;
+    style.width = `${next.size * 100}%`;
+  }
 }
 
 $('overlay').addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   const resizing = e.target === $('resize');
-  const from = { ...prefs.place, px: e.clientX, py: e.clientY };
+  const from = { ...prefs[slot()], px: e.clientX, py: e.clientY };
   const { width, height } = $('stage').getBoundingClientRect();
   $('overlay').setPointerCapture(e.pointerId);
   const move = (m) => {
@@ -538,7 +658,7 @@ $('overlay').addEventListener('pointerdown', (e) => {
   $('overlay').addEventListener('lostpointercapture', end, { once: true });
 });
 $('overlay').addEventListener('keydown', (e) => {
-  const { x, y, size } = prefs.place;
+  const { x, y, size } = prefs[slot()];
   const change = {
     ArrowLeft: { x: x - 0.01 }, ArrowRight: { x: x + 0.01 }, ArrowUp: { y: y - 0.01 }, ArrowDown: { y: y + 0.01 },
     '+': { size: size + 0.01 }, '=': { size: size + 0.01 }, '-': { size: size - 0.01 },
@@ -552,8 +672,12 @@ $('overlay').addEventListener('keydown', (e) => {
 // ---- Glasses button ----
 function press(kind) {
   sound.unlock().catch(() => {});
+  if ($('stage').hidden) toast('First watch a demo or open a video.');
   if (!host.running) return;
   ai.buttonPressed();
+  const button = document.querySelector(`[data-press=${kind}]`);
+  button.classList.add('is-pressed');
+  setTimeout(() => button.classList.remove('is-pressed'), kind === 'long' ? 700 : 250);
   host.emit(`button.${kind}`);
   remember({ kind });
 }
@@ -659,11 +783,14 @@ function stopReplay(reason) {
 }
 for (const b of document.querySelectorAll('[data-press]')) b.addEventListener('click', () => press(b.dataset.press));
 document.addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('settings').open) return;
-  if (e.target.closest('input[type=password], select, textarea') || $('replay').open) return;
-  const kind = { 1: 'single', 2: 'double', 3: 'long' }[e.key];
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.target.closest('input:not([type=range], [type=checkbox]), select, textarea')) return;
+  const key = e.key.toLowerCase();
+  const kind = { 1: 'single', 2: 'double', 3: 'long' }[key];
   if (kind) press(kind);
   else if (e.key === ' ' && !e.target.closest('button, input, a, summary')) { e.preventDefault(); togglePlay(); }
+  else if (key === 'f') toggleFull();
+  else if (key === 'm') $('mute').click();
 });
 
 // ---- Camera, microphone and speaker choices ----
@@ -676,10 +803,9 @@ function configureCamera() {
   $('cam-size').disabled = realistic;
   $('cam-fps').disabled = full || realistic;
   $('cam-delay').disabled = full || realistic;
-  $('cam-note').hidden = !full && !realistic;
-  $('cam-note').textContent = realistic
-    ? `640 × 480, 1 picture per second, 1 second late, pixel letters. Speech reaches the app ${REALISTIC_SPEECH_DELAY} seconds late. The camera speed is an estimate: Brilliant Labs does not publish it. The letters are similar to the real ones, not the same.`
-    : 'Full quality sends the whole video picture at full speed, without delay.';
+  $('cam-note').hidden = !full;
+  $('halo-note').hidden = !realistic;
+  $('halo-note').textContent = `The app gets 1 picture per second, 1 second late, and speech ${REALISTIC_SPEECH_DELAY} seconds late. Letters are made of dots. The camera speed is our estimate, because Brilliant Labs does not publish it.`;
   if (realistic) { camera.configure({ width: 640, height: 480, full: false, fps: 1, delay: 1000 }); return; }
   const [width, height] = full ? [640, 480] : size.split('x').map(Number);
   camera.configure({ width, height, full, fps: Number($('cam-fps').value), delay: Number($('cam-delay').value) });
@@ -687,6 +813,10 @@ function configureCamera() {
 for (const id of ['cam-size', 'cam-fps', 'cam-delay']) $(id).addEventListener('change', configureCamera);
 $('realistic').addEventListener('change', () => { prefs.realistic = $('realistic').checked; savePrefs(); configureCamera(); });
 configureCamera(); // some browsers remember the choices after a reload
+
+$('dim').checked = prefs.dim;
+$('dim').addEventListener('change', () => { prefs.dim = $('dim').checked; savePrefs(); $('shade').hidden = !prefs.dim; });
+$('shade').hidden = !prefs.dim;
 
 $('mic-source').value = 'video';
 $('mic-source').addEventListener('change', async () => {
@@ -706,13 +836,14 @@ let recordTimer = null;
 let recordingUrl = null;
 function showRecording() {
   $('record').classList.toggle('is-on', recorder.recording);
-  $('record').textContent = recorder.recording ? `Stop recording ${clock(recorder.seconds)}` : 'Record';
+  $('record-text').textContent = recorder.recording ? `Stop ${clock(recorder.seconds)}` : 'Record';
   if (!recorder.recording) clearInterval(recordTimer);
 }
 const recorder = createRecorder({
   video,
   display,
-  getPlace: () => prefs.place,
+  getPlace: () => prefs[slot()],
+  getShade: () => (prefs.dim ? { round: prefs.round, strength: Number(getComputedStyle($('shade')).opacity) } : null),
   getAudioTracks: () => sound.recordTracks,
   onError: (error) => notice(`Recording failed: ${error.message}`),
   onDone(blob, extension) {
@@ -725,7 +856,9 @@ const recorder = createRecorder({
     $('download').href = recordingUrl;
     $('download').download = `glasses-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.${extension}`;
     $('download').hidden = false;
-    say(`Recording ready (${(blob.size / 1e6).toFixed(1)} MB). Click Download recording to save it.`);
+    const text = `Your recording is ready (${(blob.size / 1e6).toFixed(1)} MB). Click “Download recording” to save it.`;
+    say(text);
+    toast(text, 8);
   },
 });
 $('record').addEventListener('click', () => {
@@ -759,46 +892,84 @@ $('copy-log').addEventListener('click', async () => {
 function showUsage({ calls, dollars }) {
   const cost = dollars && dollars < 0.01 ? 'less than $0.01' : `about $${dollars.toFixed(2)}`;
   $('usage').textContent = `AI questions: ${calls}`;
+  $('usage').dataset.calls = calls;
   $('usage-detail').textContent = `${calls} (${cost})`;
 }
 for (const [id, { name }] of Object.entries(MODELS)) $('model').append(new Option(name, id));
 
-$('open-settings').addEventListener('click', () => {
+$('open-settings').addEventListener('click', openSettings);
+$('add-key').addEventListener('click', openSettings);
+function openSettings() {
+  $('settings-said').textContent = '';
   const { key, model } = ai.settings();
   $('key').value = key;
   $('model').value = model;
   $('round').checked = display.round;
+  $('speech-graphics').checked = speech.graphics;
   $('settings').returnValue = 'cancel';
   $('settings').showModal();
-});
+}
 $('settings').addEventListener('close', () => {
   if ($('settings').returnValue === 'save') {
     ai.save({ key: $('key').value, model: $('model').value });
     prefs.round = $('round').checked;
+    speech.graphics = $('speech-graphics').checked;
     savePrefs();
     applyRound();
   }
   $('key').value = '';
+  showKey();
 });
 // The Enter key in a field means Save, not the first button of the form.
 $('key').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); $('save-settings').click(); }
 });
-$('forget-key').addEventListener('click', () => { ai.forgetKey(); $('key').value = ''; say('Your API key was deleted from this browser.'); });
-$('reset-usage').addEventListener('click', () => ai.resetUsage());
-$('reset-place').addEventListener('click', () => { place(DEFAULT_PLACE); savePrefs(); });
+const SURE_MS = 4000;
+/** Deletes only after a second click, and says so in the window. */
+function deleteButton(id, action, done) {
+  const button = $(id);
+  const label = button.textContent;
+  let timer = null;
+  const calm = () => { clearTimeout(timer); timer = null; button.textContent = label; button.classList.remove('is-bad'); };
+  button.addEventListener('click', async () => {
+    if (!timer) {
+      button.textContent = 'Sure? Click again';
+      button.classList.add('is-bad');
+      timer = setTimeout(calm, SURE_MS);
+      return;
+    }
+    calm();
+    try { await action(); } catch { $('settings-said').textContent = 'That did not work. Try again.'; return; }
+    $('settings-said').textContent = done;
+    say(done);
+  });
+}
+deleteButton('forget-key', () => { ai.forgetKey(); $('key').value = ''; }, 'Your API key was deleted from this browser.');
+deleteButton('reset-usage', () => ai.resetUsage(), 'The counter is at zero again.');
+deleteButton('clear-storage', () => { clearAppData(); if (host.running) startApp('its data was deleted'); }, 'What the apps had saved was deleted.');
+deleteButton('clear-transcripts', deleteAllTranscripts, 'Saved transcripts were deleted from this browser.');
+deleteButton('delete-model', deleteModels, 'The speech models were deleted from this browser.');
+$('reset-place').addEventListener('click', () => { place(PLACES[slot()]); savePrefs(); $('settings-said').textContent = 'The display is back in its first place.'; });
 function clearAppData(app) {
   const start = app ? `${APP_DATA}${app}:` : APP_DATA;
   for (const key of Object.keys(localStorage)) if (key.startsWith(start)) localStorage.removeItem(key);
 }
-$('clear-storage').addEventListener('click', () => {
-  clearAppData();
-  say('Saved app data was cleared.');
-});
+$('open-help').addEventListener('click', () => { $('help').showModal(); $('help').scrollTop = 0; });
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+  if (dialog.id === 'settings') continue; // nobody should lose a key by clicking beside it
+  // A click beside the window closes it.
+  dialog.addEventListener('pointerdown', (e) => {
+    if (e.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dialog.close('cancel');
+  });
+}
 
 function applyRound() {
   display.setRound(prefs.round);
   $('overlay').classList.toggle('is-round', prefs.round);
+  $('shade').classList.toggle('is-round', prefs.round);
 }
 
 // ---- Start ----
@@ -807,6 +978,7 @@ showUsage(ai.usage());
 showScript();
 place();
 try {
+  showSource('');
   await loadApps();
   await tests.load(apps).catch(() => log('error', 'The list of test videos could not be loaded.'));
   startApp();

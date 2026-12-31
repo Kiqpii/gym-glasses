@@ -1,5 +1,14 @@
 # Done
 
+## Newest: the emulator as a finished product
+
+- **New look** for computer, tablet and phone, light and dark, with a welcome screen instead of a black box.
+- **One-click demos** for all 24 apps. They need no video, download or key.
+- **App gallery** with search. The glasses buttons say what they do in the chosen app.
+- **Developer tools** (log, camera settings, test videos, paste code) are hidden until you ask for them.
+- **Also new:** full screen, "Dim behind the text", a help window, a licences page, safer delete buttons, and it can be installed.
+- **Checked:** all 36 test videos pass on the new page with real speech recognition, all 24 demos play, and about 1650 random clicks caused no error. Not checked: Safari, Firefox, real phones, a real webcam, and real AI answers.
+
 Your emulator now understands speech by itself, has 36 test videos, and contains your gym app. Everything is on the branch `speech-and-videos`. **Nothing is live until you merge.**
 
 ## How to merge

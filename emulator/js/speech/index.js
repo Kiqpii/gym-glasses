@@ -33,7 +33,8 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
     jump(seconds) { if (!source?.webcam) video.currentTime = seconds; },
     corrected: save,
   });
-  const mode = () => (source?.webcam ? prefs.liveMode : prefs.mode);
+  /** A demo brings its own text, whatever mode is chosen. */
+  const mode = () => (source?.script ? 'accurate' : source?.webcam ? prefs.liveMode : prefs.mode);
   const isWhole = () => mode() === 'accurate' || mode() === 'quick'; // before playing
   const isLive = () => mode() === 'small' || mode() === 'live';
   const modelName = () => (mode() === 'quick' || mode() === 'small' ? 'small' : 'accurate');
@@ -54,7 +55,7 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
 
   function showLanguage() {
     const { speech, languages } = getApp();
-    const limited = Boolean(speech && languages?.length);
+    const limited = Boolean(speech && languages?.length && !source?.script);
     const other = prefs.language || detected;
     const wrong = limited && Boolean(other) && !languages.includes(other);
     const only = limited ? `This app understands only ${new Intl.ListFormat('en').format(languages.map((l) => LANGUAGES[l]))}` : '';
@@ -65,9 +66,10 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
 
   async function idle() {
     if (engine || live) return;
-    $('speech-again').hidden = !source?.transcript;
+    $('speech-again').hidden = !source?.transcript || Boolean(source.script);
     $('speech-quick').hidden = true;
-    if (!source) { show('Load a video, and its speech can be turned into text on this computer.'); return; }
+    if (!source) { show('Open a video, and its speech can be turned into text on this computer.'); return; }
+    if (source.script) { show(source.script.length ? 'The words of this demo were written in advance. With your own video, the emulator listens for real.' : 'Nobody speaks in this demo.'); return; }
     if (mode() === 'off') { show('Off. You can still type below.'); return; }
     const model = MODELS[modelName()];
     const mine = source;
@@ -107,7 +109,7 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
   }
 
   async function transcribe() {
-    if (!source?.file || engine) return;
+    if (!source?.file || source.script || engine) return;
     const mine = source;
     stopLive();
     hold();
@@ -252,8 +254,6 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
   $('speech-language').value = prefs.language;
   $('speech-mode').value = mode();
   $('speech-language').addEventListener('change', () => { prefs.language = $('speech-language').value; savePrefs(); showLanguage(); live?.reset?.(); });
-  $('speech-graphics').checked = prefs.graphics;
-  $('speech-graphics').addEventListener('change', () => { prefs.graphics = $('speech-graphics').checked; savePrefs(); });
   $('speech-go').addEventListener('click', () => { sound.unlock().catch(() => {}); if (isWhole()) transcribe(); else startLive(); });
   $('speech-quick').addEventListener('click', () => {
     prefs.mode = 'quick';
@@ -298,17 +298,23 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
 
   idle();
   return {
-    /** A new video or webcam. Resolves to true if the video must wait for the transcript. */
+    /** A new video or webcam. script: the lines of a demo. Resolves to true if the video must wait for the transcript. */
     async opened(next) {
       source = { ...next, transcript: null };
       const mine = source;
       detected = null;
       for (const whole of ['accurate', 'quick']) $('speech-mode').querySelector(`[value=${whole}]`).disabled = Boolean(next.webcam);
+      $('speech-options').hidden = Boolean(next.script);
       $('speech-mode').value = mode();
       panel.show([]);
       timeline.set([]);
       showLanguage();
-      if (next.file) {
+      if (next.script) {
+        useTranscript({
+          language: null,
+          sentences: next.script.map(({ from, until, say: text }) => ({ start: from, end: until, text })),
+        });
+      } else if (next.file) {
         try {
           mine.key = await fingerprint(next.file);
           await findSaved(mine);
@@ -322,6 +328,7 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
       end();
       stopLive();
       source = null;
+      $('speech-options').hidden = false;
       ready = false;
       timeline.set([]);
       panel.show([]);
@@ -344,5 +351,8 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
     get needed() { return Boolean(getApp().speech); },
     get transcribed() { return Boolean(source?.transcript) && isWhole(); },
     get busy() { return Boolean(engine); },
+    /** May the graphics card be used? */
+    get graphics() { return prefs.graphics; },
+    set graphics(on) { prefs.graphics = on; savePrefs(); },
   };
 }

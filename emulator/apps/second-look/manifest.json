@@ -1,7 +1,14 @@
 {
   "name": "Second Look",
   "group": "Camera with AI, paid",
-  "description": "Asks the AI twice, from two angles, and shows whether both answers agree. Press: look (one AI question). Double press: say the result. Hold: start again. Agreeing answers can still be wrong. Not for medicine or food safety.",
+  "icon": "M9 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM15 20a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+  "description": "Asks the AI twice, from two sides, and shows if both answers agree.",
+  "buttons": {
+    "single": "Look",
+    "double": "Say the result",
+    "long": "Start again"
+  },
+  "note": "Answers that agree can still be wrong. Not for medicine or food safety.",
   "solves": "wrong AI answers sound as sure as right ones",
   "source": "https://www.applevis.com/comment/167831",
   "ai": true

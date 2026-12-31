@@ -1,7 +1,18 @@
 {
   "name": "Button Coach",
   "group": "Glasses and comfort",
-  "description": "A drill of nine presses that shows which ones you mix up. Do what the display says: press, double press or hold. At the end, any press starts again. Most useful later, on a real button.",
+  "icon": "M12 11V4.5a1.5 1.5 0 0 1 3 0V12l3.5 1a2 2 0 0 1 1.4 2.4L18.5 21H11l-4-5.5a1.6 1.6 0 0 1 2.5-2l2.5 2",
+  "description": "Nine quick presses show which ones you mix up.",
+  "buttons": {
+    "single": "Do what it says",
+    "double": "Do what it says",
+    "long": "Do what it says"
+  },
+  "note": "Most useful later, on the button of real glasses.",
   "solves": "controls feel erratic",
-  "source": "https://www.engadget.com/2288658/even-realities-g2-smart-glasses-review/"
+  "source": "https://www.engadget.com/2288658/even-realities-g2-smart-glasses-review/",
+  "demo": {
+    "clip": "link-light-a",
+    "presses": []
+  }
 }

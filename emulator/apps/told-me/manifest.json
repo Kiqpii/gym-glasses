@@ -1,7 +1,14 @@
 {
   "name": "Told Me",
   "group": "Favourites",
-  "description": "Cuts spoken directions into steps, leaves out small talk, and shows one step until you are done with it. Press: done, next step. Double press: one step back. Hold: forget them. It remembers your place when the app restarts. More directions are added at the end.",
+  "icon": "M12 21V4M12 5h6l2 2.5L18 10h-6M12 12H6l-2 2.5L6 17h6",
+  "description": "Turns spoken directions into steps, leaves out the small talk, and shows one step until you have done it.",
+  "buttons": {
+    "single": "Done, next step",
+    "double": "One step back",
+    "long": "Forget these directions"
+  },
+  "note": "It sometimes misses or mixes up a step. New directions are added at the end.",
   "solves": "long instructions are hard to remember",
   "source": "https://dl.acm.org/doi/10.1145/3797867.3829018",
   "speech": true,
