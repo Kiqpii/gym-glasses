@@ -172,9 +172,9 @@ function secondOpinion(processor, tensor) {
  * The whole sound. tools: { model, processor, vad, lib }
  * listen: which model hears a piece (hear or hearSmall). longest: seconds of one piece.
  * nearbyOnly: in a crowd, leave out sentences of strangers. In new mixtures of real voices it
- * removed 29% of the strangers' words and cost nothing in 13 other groups of recordings (at most
- * 0.04 more wrong words in 100), but it helped in only 1 of the 6 crowded test videos. Measured
- * with the accurate model only, so the page does not use it for the small one.
+ * removed 34% of the strangers' words and cost nothing in 13 other groups of recordings (at most
+ * 0.04 more wrong words in 100). One or two people talking nearby are still heard. Measured with the
+ * accurate model only, so the page does not use it for the small one.
  * Returns { words, parts } with times in seconds.
  */
 export async function recognize(tools, audio, { language = null, onProgress = () => {}, listen = hear, longest = MAX_CHUNK, nearbyOnly = false } = {}) {

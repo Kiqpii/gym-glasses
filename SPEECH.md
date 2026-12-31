@@ -111,25 +111,27 @@ It is good enough to see how an app works with a clear voice. Do not judge an ap
 
 ## Strangers in a crowd
 
-The model writes down everybody it can hear. Two rules now take out part of that:
+The model writes down everybody it can hear. These rules take out part of that:
 
-1. The third repeat of a sentence within a minute is dropped: in babble the model can get stuck. This rule removes none of 567 sentences of real recordings.
-2. In a crowd without pauses, a sentence is dropped if it barely stands above the noise around it **and** the model was unsure or somebody else was clearly closer.
+1. The third repeat of a sentence within a minute is dropped: in babble the model can get stuck.
+2. A faint sentence that comes back almost the same within 30 seconds is dropped, all copies: the model made it up from the babble.
+3. A sentence the model was mostly guessing is dropped when a clear voice nearby was much louder.
+4. In a crowd without pauses (recordings of 15 seconds or more), a sentence is dropped if it barely stands above the noise around it **and** the model was unsure or somebody else was clearly closer.
 
-Measured once on recordings that were not used to make the rule:
+Rules 2 and 3 are new. They were made with other mixtures, then measured once on 28 new ones:
 
 | | before | after |
 |---|---|---|
-| strangers' words in new mixtures of real voices | 532 | 377 (29% fewer) |
-| ... with 12 voices behind the speaker | 77 | 37 |
-| ... with 6 voices | 254 | 146 |
-| ... with 3 voices | 137 | 130 |
-| ... with 1 voice | 64 | 64 |
-| WER of 13 groups of normal recordings | | the same (at most 0.04 more) |
+| strangers' words in 28 new mixtures of real voices | 418 | 277 (34% fewer) |
+| ... with 12 voices behind the speaker | 101 | 19 |
+| ... with 6 voices | 65 | 35 |
+| ... with 3 voices | 175 | 146 |
+| ... with 1 voice | 77 | 77 |
+| wrong words in 100, in these mixtures | 42.1 | 31.4 |
+| wrong words in 100, 13 groups of normal recordings | | the same (at most 0.04 more) |
 
 **The honest reading:** it helps in a loud crowd and does no harm, but it does not solve the problem. One or two people
-behind the speaker are still written down, and of the 6 crowded test videos it helped only one (80 to 61 words). Most
-normal clips are shorter than 15 seconds, where the rule never acts, so the evidence for "no harm" is mainly the long recordings and whole meetings.
+talking behind the speaker are still written down, because nothing in the sound says who is meant for you.
 An earlier rule that dropped quiet, uncertain voices was rejected: errors in long recordings rose from 11.9 to between 13 and 39.
 
 ## Live mode

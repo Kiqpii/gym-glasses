@@ -27,13 +27,13 @@ const PAIRS = [['euros? dollars? pounds? quid bucks?', 'cents? pence p'], ['hour
 const SETS = word('sets? rounds?');
 const NO_MEANING = /^(?:is|are|was|were|be|the|a|an|uh|um|er|and|of|to|that|this|it|not|no|like|about|said|on|with|i|you|he|she|we|they|do|can|just|so|from|sorry|actually|mean|then|only|paid|than|my|your|his|her|our|their|.+'(?:s|re|ll|ve|d|m))$/i;
 // Numbers that mean something else.
-const IDIOM = /\b(?:24\/7|catch[- ]22|(?:in |of )?two minds|(?:a|one in a|thanks a) million(?! (?:pounds|dollars|euros|people))|a (?:hundred|thousand|million) times|two cents|six of one and half a dozen of the other|(?:back to )?square one|ten out of ten|nine times out of ten|fifty[- ]fifty|cloud nine|sixes and sevens|two birds with one stone|high five|give me five|take five|two of a kind|number one fan|a second|one (?:second|minute|moment|day|thing|sec)|day one|once or twice|one or two|one by one|one at a time|one two three|dressed to the nines|the whole nine yards|two left feet|(?:makes|that's) two of us)\b/gi;
+const IDIOM = /\b(?:a (?:hundred|thousand|million) (?:excuses|reasons|things|questions|ideas|thanks|apologies)|(?:look after|looking after) number one|24\/7|catch[- ]22|(?:in |of )?two minds|(?:a|one in a|thanks a) million(?! (?:pounds|dollars|euros|people))|a (?:hundred|thousand|million) times|two cents|six of one and half a dozen of the other|(?:back to )?square one|ten out of ten|nine times out of ten|fifty[- ]fifty|cloud nine|sixes and sevens|two birds with one stone|high five|give me five|take five|two of a kind|number one fan|a second|one (?:second|minute|moment|day|thing|sec)|day one|once or twice|one or two|one by one|one at a time|one two three|dressed to the nines|the whole nine yards|two left feet|(?:makes|that's) two of us)\b/gi;
 // Between a wrong number and the right one: "fifteen, no sorry, fifty".
 // "It used to be 40, now it's 50" is treated the same way.
 const TAKEN_BACK = /\b(?:sorry|i mean|i meant|make that|correction|scratch that|no wait|wait no|actually|or rather)\b|^\W*(?:oh )?no\b(?!\s+(?:one|more|less|later))/i;
 const MOVED = /\b(?:moved|moving|changed|changes|up|down|increased|dropped|rescheduled|switched|cut|raised|pushed)\b/i;
 // The same at the start of what is said next: "Oh, wait, wrong week. It's at 11:40."
-const SAID_WRONG = /(?:^|[.!?]\s+)(?:(?:oh|ah|um|uh|hang on|hold on)[,.\s]+)*(?:no\b(?!\s+(?:one|more|less|later|problem))|sorry|wait|actually|correction|i mean|i meant|my mistake|scratch that|make that)|\b(?:wrong|misread|mistake|instead|that was|out of date|let's (?:say|make it)|make it)\b/i;
+const SAID_WRONG = /(?:^|[.!?]\s+)(?:(?:oh|ah|um|uh)[,.\s]+)*(?:hang on|hold on|no\b(?!\s+(?:one|more|less|later|problem))|sorry|wait|actually|correction|i mean|i meant|my mistake|scratch that|make that)|\b(?:wrong|misread|mistake|instead|that was|out of date|let's (?:say|make it)|make it)\b/i;
 const KEEP = 12;
 const ROWS = 3;
 

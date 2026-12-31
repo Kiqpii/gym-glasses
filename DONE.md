@@ -21,15 +21,16 @@ This includes the 20 apps from last time, so you only need to merge once.
 - **Ask First** takes no photo without a yes, and deletes it after a late "no".
 - **Quick speech**: 101 MB, English only, with at least twice as many mistakes.
 - **Realistic Halo** now also delays speech by 4.5 seconds.
-- **Better speech apps.** All prepared sentences work except one with a wrong answer key. New ones are harder: at the first try, Told Me got 10 of 15 right and Number Lock 9 of 10.
+- **Better speech apps.** All prepared sentences work except one with a wrong answer key. New ones are harder: on 30 sentences they had never seen, Told Me got 25 right at the first try and Number Lock 26.
+- **Say Again** notices when a horn or a drill drowns the end of a sentence.
 
 ## Scores
 
 | | Before | Now |
 | --- | --- | --- |
-| Drawn test videos passed | 31 of 34 | **34 of 36** |
-| Checks on drawn videos | 87 of 91 | 100 of 103 |
-| Checks on real recordings of real people | 50 of 68 | **56 of 68** |
+| Drawn test videos passed | 31 of 34 | **36 of 36** |
+| Checks on drawn videos | 87 of 91 | 103 of 103 |
+| Checks on real recordings of real people | 50 of 68 | **57 of 68** |
 
 The real recordings are the better guide: the drawn videos are cleaner than life. Details are in [TEST_REPORT.md](TEST_REPORT.md), and the result for each of the 13 improvements is in [IMPROVE.md](IMPROVE.md).
 
@@ -62,9 +63,9 @@ Each is downloaded only when you need it, then kept in your browser.
 
 ## What is still weak
 
-- **Crowds.** Strangers behind the speaker are still written down, about 29% fewer words than before.
-- **Told Me** gets about one in three difficult new sentences wrong.
-- **Cut-off sentences.** The speech model can turn half a word into a whole one, so Say Again may not notice that something is missing.
+- **Crowds.** Strangers behind the speaker are still written down, about a third fewer words than before. One or two people talking behind the speaker are still written down in full.
+- **Told Me and Number Lock** get about one in six difficult new sentences wrong. They follow hand-written language rules, and those never cover everything people say.
+- **Cut-off sentences.** The speech model can turn half a word into a whole one. Say Again now hears a steady noise there, but not every kind of noise.
 - **Who is speaking** is not shown. I tried it, and with one microphone in the room it was right only 68% of the time.
 - **Underlined words** find only about a third of the mistakes.
 - **Speed.** Without a graphics card, 30 seconds of video took 15 seconds here. Older computers will be slower.

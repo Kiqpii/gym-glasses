@@ -4,21 +4,25 @@ Two kinds of videos: **drawn** ones that I made, and **real** first-person recor
 
 | | Before this round | Now |
 | --- | --- | --- |
-| **Drawn clips where everything passed** | 31 of 34 | **34 of 36** |
-| Checks on drawn clips | 87 of 91 | 100 of 103 |
-| **Checks on real recordings** | 50 of 68 | **56 of 68** |
+| **Drawn clips where everything passed** | 31 of 34 | **36 of 36** |
+| Checks on drawn clips | 87 of 91 | 103 of 103 |
+| **Checks on real recordings** | 50 of 68 | **57 of 68** |
 
 The real recordings are the better guide. No answer key and no test was weakened to get a pass.
 
-## Drawn clips: what still fails
+## Drawn clips: nothing fails any more
 
-| Clip | What happened |
-| --- | --- |
-| Catch-Up B | In a full bar, strangers are written down too, so the app says "1 waiting" and not "Up to date". |
-| Say Again A | "leaves from the" (then a train horn) is heard as "leaves from then". That sounds complete, so the app asks the wrong question. Both checks of this clip fail. |
+In the run before this one, three checks still failed. All were caused by misheard speech:
 
-![Catch-Up B](emulator/test-videos/failures/run3-catch-up-b-check4.jpg)
-![Say Again A](emulator/test-videos/failures/run3-say-again-a-check1.jpg)
+| Clip | What happened | What changed |
+| --- | --- | --- |
+| Catch-Up B | In a full bar, sentences made up from the babble were written down, so the app said "1 waiting" and not "Up to date". | New rules drop faint sentences that repeat or were guessed. |
+| Say Again A | "leaves from the" (then a train horn) is heard as "leaves from then". That sounds complete, so the app asked the wrong question. Two checks. | The app notices a steady noise right after the words, and asks for the end. The words are still misheard. |
+
+![Catch-Up B, before](emulator/test-videos/failures/run3-catch-up-b-check4.jpg)
+![Say Again A, before](emulator/test-videos/failures/run3-say-again-a-check1.jpg)
+
+**Careful:** these failures were known while the apps were improved. It shows they are fixed, not that every new video would pass.
 
 **Last Seen A was drawn again.** Its key says the cup is last seen on the right. In the old video the cup left the view on the left, so the video contradicted its own key. The new video does what the key says. The key is unchanged. This one clip now passes because of the video, not because the app got better.
 
@@ -32,7 +36,7 @@ A complete run before this one used the small Quick model by mistake: my test br
 | --- | --- | --- |
 | Last Seen | 2 of 4 | 2 of 4 |
 | Object labels | 8 of 10 | 9 of 10 |
-| Shot Check | 10 of 12 | 10 of 12 |
+| Shot Check | 10 of 12 | 11 of 12 |
 | Still Saver | 2 of 2 | 2 of 2 |
 | Too Loud? | 2 of 4 | 2 of 4 |
 | Aim Assist | 2 of 3 | 3 of 3 |
@@ -46,6 +50,8 @@ A complete run before this one used the small Quick model by mistake: my test br
 
 What was changed after the first run: Aim Assist no longer aims at your own arms, Link Light accepts a slow camera, Told Me ignores small talk such as "Ah, okay", and Question Catcher also shows the newest question. A second run in between, on a busy computer, gave 50 of 68, with three checks that could not be measured at all.
 
+The run before this one gave 56 of 68. The extra pass is in Shot Check, which was not changed in between, so it is chance and not progress.
+
 **Careful with this number.** The apps were fixed with these same recordings, so "now" is a little flattering. At least four passes are weaker than they look, because the key was easy. There is no real gym recording and no real café in it. In these conversations roughly a third of the words differ from what people wrote down by hand.
 
 ### Every failure
@@ -55,7 +61,6 @@ What was changed after the first run: Aim Assist no longer aims at your own arms
 | chopping, Object labels | 14–21 s | “knife” | person |
 | dishes, Too Loud? | 5–38 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
 | drink, Last Seen | 5–25 s | “cup” and “in view now” and “in the middle” | bowl / 4 s ago / in the middle / 1 of 3 |
-| factory, Shot Check | 13.85–18 s | “RETAKE” | KEEP / Sharp and clear |
 | room-turns, Last Seen | 19–22.6 s | “tv” and “s ago” | tv / in view now / on the right / 2 of 7 |
 | room-tv, Shot Check | 13.9–17.5 s | “RETAKE” and “blurred” | KEEP / Sharp and clear |
 | supermarket, Too Loud? | 5–28 s | “MOVE CLOSER” or “TOO LOUD”, never “GOOD” | GOOD / Captions should work |
@@ -119,7 +124,7 @@ Hard because of: very fast speech, crowd and music.
 | 0:03–0:08 | “believe what happened” | You will not believe what happened today. / Up to date | Pass |
 | 0:05–0:09 | “waiting” | You will not believe what happened today. / 1 waiting | Pass |
 | 0:05–0:17 | “driver called my name” | Lost my keys on the bus, and the driver called my name. / Up to date | Pass |
-| 0:07–0:19 | “bought him a coffee” and “up to date” | but I bought him a coffee. / 1 waiting | Fail |
+| 0:07–0:19 | “bought him a coffee” and “up to date” | but I bought him a coffee. / Up to date | Pass |
 
 ### Link Light A: A normal walk down the street
 
@@ -236,7 +241,7 @@ Hard because of: everything moves all the time.
 
 | Time | Expected | Seen | Result |
 | --- | --- | --- | --- |
-| 0:20–0:27 | a number from 0 to 50 | Skipped / 4% / 11 of 271 pictures / Normal | Pass |
+| 0:20–0:27 | a number from 0 to 50 | Skipped / 4% / 12 of 270 pictures / Normal | Pass |
 
 ### Word for Word A: A clear note on a door
 
@@ -278,8 +283,8 @@ Hard because of: fast speech, crowd, music, a sentence that only sounds like a q
 
 | Time | Expected | Seen | Result |
 | --- | --- | --- | --- |
-| 0:05–0:11 | “leaves from the” and “what came after that” | Heard: Your train to York leaves from then / Did you say: Your train to York leaves from then? / Press to say it | Fail |
-| 0:11–0:17 | says aloud “what came after that” | Did you say: Your train to York leaves from then? | Fail |
+| 0:05–0:11 | “leaves from the” and “what came after that” | Heard: Your train to York leaves from then / I heard "leaves from then". What came after that? / Press to say it | Pass |
+| 0:11–0:17 | says aloud “what came after that” | I heard "leaves from then". What came after that? | Pass |
 
 ### Say Again B: A drill hides the start of a sentence
 
@@ -304,8 +309,8 @@ Hard because of: fast speech, traffic, a long number, a correction.
 | Time | Expected | Seen | Result |
 | --- | --- | --- | --- |
 | 0:06–0:10 | “077 912 456” or “077912456” or “077-912-456” or “0 7 7 9 1 2 4 5 6” or “zero seven seven nine one two four five six” | 077-912-456 / me on 077-912-456. | Pass |
-| 0:12–0:16 | “25 pounds” or “£25” or “twenty five pounds” | 25 pounds / Costs 23 pounds / 077-912-456 / sorry, 25 pounds. | Pass |
-| 0:16–0:21 | “room 214” or “room two hundred and fourteen” | room 214 / 25 pounds / Costs 23 pounds / 1 of 4 / We are in room 214. | Pass |
+| 0:12–0:16 | “25 pounds” or “£25” or “twenty five pounds” | 25 pounds / 077-912-456 / sorry, 25 pounds. | Pass |
+| 0:16–0:21 | “room 214” or “room two hundred and fourteen” | room 214 / 25 pounds / 077-912-456 / We are in room 214. | Pass |
 
 ### Aim Assist A: One cup on an empty table
 
@@ -328,7 +333,7 @@ Hard because of: clutter, dim light, a moving head.
 | Time | Expected | Seen | Result |
 | --- | --- | --- | --- |
 | 0:04–0:10 | “in view now” and “laptop” or “cup” | laptop / in view now / on the left / 1 of 3 | Pass |
-| 0:15–0:29 | “laptop” and “on the left” and “s ago” | laptop / 5 s ago / on the left / 1 of 4 | Pass |
+| 0:15–0:29 | “laptop” and “on the left” and “s ago” | laptop / 4 s ago / on the left / 1 of 4 | Pass |
 | 0:15–0:29 | “cup” and “on the right” and “s ago” | cup / 10 s ago / on the right / 3 of 4 | Pass |
 
 ### Last Seen B: A bottle in a cluttered room, seen for a moment
@@ -338,7 +343,7 @@ Hard because of: clutter, dim light, a quick look.
 | Time | Expected | Seen | Result |
 | --- | --- | --- | --- |
 | 0:06–0:14 | “bottle” or “book” or “potted plant” or “chair” or “couch” or “laptop” or “vase” | couch / in view now / on the right / 1 of 4 | Pass |
-| 0:15–0:33 | “bottle” and “on the left” and “s ago” | bottle / 14 s ago / on the left / 5 of 5 | Pass |
+| 0:15–0:33 | “bottle” and “on the left” and “s ago” | bottle / 13 s ago / on the left / 5 of 5 | Pass |
 
 ### Told Me A: Clear directions from a passer-by
 
@@ -399,7 +404,7 @@ Hard because of: loud music, people, a moving head, presses by mistake that must
 | 0:15–0:18 | “Bench press” | Bench press / Set 1/3 / 10 reps / GO | Pass |
 | 0:19–0:22 | “Squat” and “Next: set 2/3” | Squat / Next: set 2/3 / 8 reps / 1:23 | Pass |
 | 0:26–0:28 | “Row” and “Set 1/3” and “12 reps” | Row / Set 1/3 / 12 reps / GO | Pass |
-| 0:29–0:33 | “DONE” and “1/9 sets” | DONE! / 1/9 sets / 0:30 / Press: again | Pass |
+| 0:29–0:33 | “DONE” and “1/9 sets” | DONE! / 1/9 sets / 0:29 / Press: again | Pass |
 
 ---
 
