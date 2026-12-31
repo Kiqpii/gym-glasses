@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const FOLDER = new URL('../test-videos/clips/', import.meta.url);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+const LATEST_START = 1.5; // seconds of video; nothing is checked or pressed before that
+
 /**
  * open(clip, file)  chooses the app and loads the clip
  * press(kind)       presses the glasses button
@@ -127,6 +129,10 @@ export function createTestVideos({ video, display, open, press, needsSpeech, has
     if (video.ended) finish();
   }, 40);
 
+  let jumpedTo = 0;
+  video.addEventListener('seeking', () => { jumpedTo = video.currentTime; });
+  video.addEventListener('emptied', () => { jumpedTo = 0; });
+
   $('test-app').addEventListener('change', buttons);
   for (const letter of ['a', 'b']) $(`test-${letter}`).addEventListener('click', () => start(chosen().find((c) => c.letter === letter.toUpperCase())));
   $('test-close').addEventListener('click', () => { close(); onEnd(); });
@@ -154,7 +160,8 @@ export function createTestVideos({ video, display, open, press, needsSpeech, has
     /** The app has started from zero, at this moment of the video. */
     appStarted() {
       if (!clip) return;
-      if (video.currentTime > 0.5) {
+      // On a slow computer the video plays on while the app starts, so look where the jump went.
+      if (jumpedTo > 0.5 || video.currentTime > LATEST_START) {
         run = null;
         state('The video was moved. Press Restart to test again.', 'moved');
         return;

@@ -576,6 +576,18 @@ const groups = {
       await page.click('#restart'); await t.until(state, 'Testing');
       assert.deepEqual(await results(), ['', '']);
     });
+    await check('a slow start of the app is not taken for a moved video', async () => {
+      let delayed = 0;
+      const slow = (route) => { delayed += 1; setTimeout(() => route.continue(), 700); };
+      const url = '**/apps/second-look/app.js*';
+      await page.context().route(url, slow);
+      await page.click('#restart');
+      if (await page.evaluate(() => document.getElementById('video').paused)) await page.click('#play');
+      await page.waitForFunction(() => document.getElementById('video').currentTime > 1.8, null, { timeout: 15000 });
+      await page.context().unroute(url, slow);
+      assert(delayed > 0, 'the app was not slowed down');
+      assert((await state()).startsWith('Testing'), await state());
+    });
     await check('a speech app waits for the text, and a wrong result is a fail', async () => {
       await page.selectOption('#test-app', 'told-me'); await page.click('#test-b');
       await page.waitForSelector('#speech-panel:not([hidden])'); // goes to the button by itself
