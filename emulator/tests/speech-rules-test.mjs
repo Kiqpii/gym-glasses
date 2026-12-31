@@ -116,6 +116,13 @@ test('a distant voice stays when it stands out, when there are pauses, or when n
 test('babble that the model was unsure about is dropped without a louder voice', () => {
   assert.deepEqual(scene({ ann: -24, other: -32, sure: 0.4 }), ['Somebody else says this']);
 });
+test('a faint sentence that comes back almost the same was made up from the babble', () => {
+  const levels = Array.from({ length: 400 }, (_, i) => (i % 5 === 0 ? -40 : i >= 50 && i < 90 ? -20 : -36));
+  const say = (text, start) => ({ text, start, end: start + 2, words: words(text, { start }).map((w) => ({ ...w, sure: 0.9 })) });
+  const all = [say('I lost my keys on the bus', 5), say('He told me the same thing last summer', 12), say('He chanced the same thing last summer', 18), say('Shall we go home now then', 25)];
+  assert.deepEqual(strangers(all, levels, Array(1250).fill(0.2)).map((s) => s.start), [12, 18]);
+  assert.deepEqual(strangers([say('I lost my keys', 5), say('I lost my keys', 7)], levels, Array(1250).fill(0.2)), []); // said twice, close by
+});
 test('a very short recording cannot show a crowd', () => {
   const short = [{ start: 1, end: 3, words: [{ sure: 0.1 }] }];
   assert.deepEqual(strangers(short, Array(100).fill(-40), Array(320).fill(0.9)), []);

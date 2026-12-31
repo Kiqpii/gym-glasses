@@ -34,16 +34,44 @@ function missingPart(text) {
   return said.split(/\s+/).length <= 2 ? 'start' : null; // a loose word or two
 }
 
+const PIECES = 100; // of 0.1 second
+const middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
+
+/**
+ * Did a loud noise start just as somebody stopped talking? Then the end was drowned, however complete the words look.
+ * A voice goes up and down all the time; a horn, a drill or an engine stays at one level.
+ * sound: the loudness of the last seconds, a value for every 0.1 second.
+ */
+function endDrowned(sound) {
+  const quiet = sound.toSorted((a, b) => a - b)[Math.floor(sound.length * 0.15)];
+  const isLoud = (x) => x > quiet * 3 && x > 0.01;
+  for (let end = sound.length; end > 0; end -= 1) {
+    if (!isLoud(sound[end - 1])) continue;
+    let start = end - 1;
+    while (start > 0 && Math.abs(sound[start - 1] / sound[start] - 1) < 0.2) start -= 1;
+    if (end - start < 5) {
+      if (end - start === 1 && end < sound.length && !isLoud(sound[end])) continue; // the noise dying away
+      return false; // a voice came last
+    }
+    const before = sound.slice(Math.max(0, start - 15), start).filter(isLoud);
+    return before.length >= 4 && sound.slice(Math.max(0, start - 8), start).some(isLoud) && sound[start] > middle(before);
+  }
+  return false;
+}
+
 /** The best question first. */
-function wordingsFor(text) {
-  const missing = missingPart(text);
+function wordingsFor(text, drowned) {
+  const missing = drowned ? 'end' : missingPart(text);
   if (missing === 'end') return ['end', 'lost', 'check', 'again'];
   if (missing === 'start') return ['start', 'check', 'lost', 'again'];
   return ['check', 'start', 'lost', 'again'];
 }
 
 export default function (glasses) {
-  const { display, button, speech, speaker } = glasses;
+  const { display, button, speech, speaker, microphone } = glasses;
+  let sound = [];
+  let raw = '';
+  let since = Infinity; // pieces of sound since the last sentence
   let heard = '';
   let wordings = ['again'];
   let wording = 0;
@@ -72,8 +100,20 @@ export default function (glasses) {
     if (speaking) return; // the glasses hear their own voice too
     if (!plain(text)) return; // only "um"
     heard = plain(text);
-    wordings = wordingsFor(text);
+    raw = text;
+    since = 0;
+    wordings = wordingsFor(text, endDrowned(sound));
     wording = 0;
+    draw();
+  });
+  microphone.onAudio(({ loudness }) => {
+    if (speaking) { sound = []; since = Infinity; return; }
+    sound.push(loudness);
+    if (sound.length > PIECES) sound.shift();
+    since += 1;
+    // The words can be here before the noise is long enough to know it.
+    if (since > 12 || wording || wordings[0] === 'end' || !endDrowned(sound)) return;
+    wordings = wordingsFor(raw, true);
     draw();
   });
   button.onSingle(() => say(sentence()));

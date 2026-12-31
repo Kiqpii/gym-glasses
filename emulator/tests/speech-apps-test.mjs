@@ -27,6 +27,7 @@ async function start(id) {
     speaker: { speak: async (text) => { seen.spoken.push(text); }, stop: nothing },
     storage: { get: async (key, other) => seen.stored[key] ?? other, set: async (key, value) => { seen.stored[key] = structuredClone(value); }, remove: nothing },
     timers: { after: later, every: later, wait: async () => {} },
+    microphone: { onAudio: listen('audio') },
     log: nothing,
   });
   return {

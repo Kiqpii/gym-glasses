@@ -98,6 +98,11 @@ const CROWD = {
   closer: 9,     // dB. Or somebody else is this much louder ...
   samePlace: 5,  // dB. ... while the sound around is about the same
   within: 60,    // seconds
+  guessed: 0.45, // hidden like that, and the model was only guessing ...
+  farther: 6,    // dB. ... while somebody else is this much louder: also without a dense crowd
+  faint: 8,      // dB. A sentence this hidden that comes back almost the same ...
+  again: 30,     // ... within so many seconds was made up from the babble
+  alike: 0.8,    // share of equal words
 };
 const PIECE = 0.1; // seconds of one loudness value
 
@@ -119,14 +124,27 @@ function share(list, part) {
   return sorted[low] + (at - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low]);
 }
 
+const wordsOf = (sentence) => sentence.words.flatMap(({ text = '' }) => text.toLowerCase().replace(/[^\p{L}\p{N}_ ]/gu, '').split(' ').filter(Boolean));
+
+/** How much of two lists of words is the same, in the same order: 0 to 1. */
+function alike(a, b) {
+  let row = new Array(b.length + 1).fill(0);
+  for (const word of a) {
+    const next = [0];
+    b.forEach((other, i) => next.push(word === other ? row[i] + 1 : Math.max(row[i + 1], next[i])));
+    row = next;
+  }
+  return (2 * row[b.length]) / (a.length + b.length);
+}
+
 /**
  * Finds the sentences of strangers in a crowd. Each of them is hidden in the
  * babble; somebody who talks to you stands out of it, even from far away.
- * Where there are pauses without voices, nothing is dropped. Give it the sentences, loudness()
+ * Without a dense crowd only guesses and repeats are dropped, never a clear sentence. Give it the sentences, loudness()
  * of the untouched sound and the voice probabilities per frame.
  */
 export function strangers(sentences, levels, probabilities) {
-  if (levels.length * PIECE < CROWD.shortest) return [];
+  const long = levels.length * PIECE >= CROWD.shortest;
   const around = ([from, to], seconds) => [Math.max(0, from - seconds / PIECE), Math.min(levels.length, to + seconds / PIECE)];
   const voice = (piece) => probabilities[Math.min(probabilities.length - 1, Math.floor(((piece + 0.5) * PIECE * RATE) / VAD_FRAME))];
   const known = sentences.map((sentence) => {
@@ -143,15 +161,21 @@ export function strangers(sentences, levels, probabilities) {
     for (let i = a; i < b; i += 1) if (levels[i] <= quiet) { sum += voice(i); count += 1; }
     return {
       sentence, start, level, floor,
+      text: wordsOf(sentence),
       above: level - Math.min(floor, share(own, 0.1)),
       voiced: sum / count,
       sure: words.reduce((total, w) => total + w.sure, 0) / words.length,
     };
   });
+  const closer = (one, by, clear = -Infinity) => known.some((other) => other.sure >= 0.8 && other.above >= clear && other.level - one.level >= by
+    && Math.abs(other.floor - one.floor) <= CROWD.samePlace && Math.abs(other.start - one.start) <= CROWD.within);
+  const faint = known.filter((one) => one.above < CROWD.faint && one.text.length >= 4);
+  const repeated = (one) => faint.includes(one) && faint.some((other) => other !== one
+    && Math.abs(other.start - one.start) <= CROWD.again && alike(one.text, other.text) >= CROWD.alike);
   return known.filter((one) => {
-    if (one.voiced < CROWD.voiced || one.above >= CROWD.above) return false;
-    return one.sure < CROWD.unsure || known.some((other) => other.sure >= 0.8 && other.level - one.level >= CROWD.closer
-      && Math.abs(other.floor - one.floor) <= CROWD.samePlace && Math.abs(other.start - one.start) <= CROWD.within);
+    if (one.above >= CROWD.above) return false;
+    if (repeated(one) || (one.sure < CROWD.guessed && closer(one, CROWD.farther, 10))) return true;
+    return long && one.voiced >= CROWD.voiced && (one.sure < CROWD.unsure || closer(one, CROWD.closer));
   }).map(({ sentence }) => sentence);
 }
 
