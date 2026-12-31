@@ -104,6 +104,11 @@ async function withSafari() {
   return {
     errors: [],
     version: capabilities.browserVersion,
+    async raw(how) {
+      const [x, y] = await run("const r = document.getElementById('start-demo').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]");
+      if (how === 'mouse') { const found = await call('POST', `${at}/element`, { using: 'css selector', value: '#start-demo' }); await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {}); return; }
+      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', x, y, duration: 0, origin: 'viewport' }, { type: 'pointerDown', button: 0 }, ...(how === 'held' ? [{ type: 'pause', duration: 60 }] : []), { type: 'pointerUp', button: 0 }] }] });
+    },
     goto: (url) => call('POST', `${at}/url`, { url }),
     run: (code) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${code} })()`, args: [] }),
     async click(selector) {
@@ -150,6 +155,16 @@ async function withSafari() {
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${name}-${what.replace(/\W+/g, '-')}.png`), await b.picture()); }
   };
 
+  if (name === 'iphone') {
+    const log = `window.ev = []; const t0 = performance.now(); for (const k of ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointercancel','mousedown','click','contextmenu','selectstart','scroll']) document.addEventListener(k, (e) => window.ev.push(k + ' ' + Math.round(performance.now() - t0) + ' ' + (e.target.id || e.target.nodeName)), true); return 1;`;
+    for (const page of ['control', 'emulator']) for (const how of ['tap', 'mouse', 'held']) {
+      await b.goto('http://localhost:8399/gym-glasses/emulator/' + (page === 'control' ? 'licences.html' : '')); await wait(5000);
+      if (page === 'control') await b.run("document.body.innerHTML = '<div style=\\"height:300px\\"></div><button id=\\"start-demo\\" style=\\"font-size:30px\\">Press</button>'; return 1;");
+      await b.run(log); let e = ''; try { await b.raw(how); } catch (x) { e = x.message.slice(0, 100); }
+      await wait(6000); console.log('ok    DIAG ' + page + ' ' + how + ' ' + e + ' ' + JSON.stringify(await b.run('return window.ev')));
+    }
+    process.exit(1);
+  }
   await step('the page opens', async () => {
     await b.goto('http://localhost:8399/gym-glasses/emulator/');
     await wait(3000); // the first visit can load twice
