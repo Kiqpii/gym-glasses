@@ -595,6 +595,19 @@ const groups = {
     });
   },
 
+  async 'slow start'(t) {
+    const { page, check } = t;
+    const slow = (route) => setTimeout(() => route.continue().catch(() => {}), 1500);
+    await check('buttons and a video work while the list of apps is still loading', async () => {
+      await page.context().route('**/manifest.json', slow);
+      await page.reload();
+      assert(await page.isDisabled('#browse') && await page.isDisabled('#start-demo'));
+      await page.setInputFiles('#file', VIDEO); await t.press('single'); await page.click('#restart');
+      await t.app('hello'); await t.until(t.screen, 'Hello!');
+      await page.context().unroute('**/manifest.json', slow);
+    });
+  },
+
   async demo(t) {
     const { page, check } = t;
     const bar = () => page.innerText('#demo');

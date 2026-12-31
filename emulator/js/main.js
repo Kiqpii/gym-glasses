@@ -293,15 +293,8 @@ async function loadApps() {
     try { return await response.json(); } catch { throw new Error(`apps/${path} is not valid JSON`); }
   };
   const folders = await get('index.json');
-  await Promise.all(folders.map(async (folder) => {
-    apps.set(folder, null); // keeps the order of the list
-    try {
-      apps.set(folder, await get(`${folder}/manifest.json`));
-    } catch (error) {
-      apps.delete(folder);
-      log('error', error.message);
-    }
-  }));
+  const manifests = await Promise.all(folders.map((folder) => get(`${folder}/manifest.json`).catch((error) => { log('error', error.message); })));
+  folders.forEach((folder, i) => { if (manifests[i]) apps.set(folder, manifests[i]); });
   if (localStorage.getItem(PASTED_KEY)) addPasted();
   if (!apps.has(prefs.app)) prefs.app = apps.keys().next().value;
   $('browse').lastChild.textContent = `All ${folders.length} apps`;
@@ -373,7 +366,7 @@ function stopApp() {
 function startApp(reason) {
   stopApp();
   if (replay && !replay.starting) stopReplay('the app was restarted');
-  if (!prefs.app) return;
+  if (!apps.has(prefs.app)) return; // the list of apps is still loading
   const { name } = apps.get(prefs.app);
   showApp();
   appState('Running');
@@ -973,6 +966,7 @@ function applyRound() {
 }
 
 // ---- Start ----
+const NEED_APPS = ['browse', 'start-demo', 'watch-demo', 'restart-app', 'run-code']; // disabled in index.html until then
 applyRound();
 showUsage(ai.usage());
 showScript();
@@ -981,6 +975,7 @@ try {
   showSource('');
   await loadApps();
   await tests.load(apps).catch(() => log('error', 'The list of test videos could not be loaded.'));
+  for (const id of NEED_APPS) $(id).disabled = false;
   startApp();
   document.documentElement.dataset.ready = 'yes';
 } catch (error) {

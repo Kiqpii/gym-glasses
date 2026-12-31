@@ -58,7 +58,7 @@
         <div id="welcome">
           <h2>Try smart glasses before you buy them</h2>
           <p>Play a video as if you were wearing the glasses. An app watches and listens with you, and shows what you would see.</p>
-          <button id="start-demo" class="btn btn-main btn-big"><svg class="i"><use href="#i-play"/></svg>Watch a demo</button>
+          <button id="start-demo" disabled class="btn btn-main btn-big"><svg class="i"><use href="#i-play"/></svg>Watch a demo</button>
           <div class="row wrap">
             <label class="btn" for="file">Use my own video</label>
             <button id="start-webcam" class="btn">Use my webcam</button>
@@ -192,14 +192,14 @@
       </div>
       <p id="app-state" role="status"></p>
       <div class="row wrap">
-        <button id="watch-demo" class="btn"><svg class="i"><use href="#i-play"/></svg>Demo</button>
-        <button id="restart-app" class="btn"><svg class="i"><use href="#i-restart"/></svg>Restart app</button>
+        <button id="watch-demo" disabled class="btn"><svg class="i"><use href="#i-play"/></svg>Demo</button>
+        <button id="restart-app" disabled class="btn"><svg class="i"><use href="#i-restart"/></svg>Restart app</button>
       </div>
-      <button id="browse" class="btn btn-main"><svg class="i"><use href="#i-apps"/></svg>Choose another app</button>
+      <button id="browse" disabled class="btn btn-main"><svg class="i"><use href="#i-apps"/></svg>Choose another app</button>
       <details id="paste" class="tool">
         <summary>Paste app code</summary>
         <textarea id="code" rows="8" spellcheck="false" aria-label="App code" placeholder="export default function (glasses) { ... }"></textarea>
-        <button id="run-code" class="btn">Run this code</button>
+        <button id="run-code" disabled class="btn">Run this code</button>
       </details>
     </section>
 

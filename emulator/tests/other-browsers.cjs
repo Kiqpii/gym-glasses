@@ -110,7 +110,9 @@ async function withSafari() {
       failed += 1;
       console.log(`FAIL  ${what}\n      ${e.message.split('\n').slice(0, 5).join('\n      ')}`);
     }
+    const refused = b.errors.filter((e) => e.startsWith('Refused')).length;
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${name}-${what.replace(/\W+/g, '-')}.png`), await b.picture()); }
+    if (b.errors.filter((e) => e.startsWith('Refused')).length > refused) console.log('      (a style was refused while taking the picture)');
   };
 
   await step('the page opens', async () => {
@@ -120,6 +122,17 @@ async function withSafari() {
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
+  await step('camera parts of the browser', () => b.run(`const v = document.getElementById('video'); const out = {};
+    const sum = (x) => x.getImageData(0, 0, 64, 48).data.reduce((a, n) => a + n, 0);
+    const c = document.createElement('canvas'); c.width = 64; c.height = 48; const x = c.getContext('2d');
+    x.drawImage(v, 0, 0, 64, 48); out.canvas = sum(x);
+    try { const o = new OffscreenCanvas(64, 48); const y = o.getContext('2d'); y.drawImage(v, 0, 0, 64, 48); out.offscreen = sum(y); const m = o.transferToImageBitmap(); out.transfer = m === null ? 'null' : m.width; } catch (e) { out.offscreen = String(e); }
+    try { out.bitmap = (await createImageBitmap(v)).width; } catch (e) { out.bitmap = String(e); }
+    try { const w = await createImageBitmap(await createImageBitmap(c)); out.copy = w.width; } catch (e) { out.copy = String(e); }
+    let n = 0; const end = performance.now() + 1500; const f = () => { n += 1; if (performance.now() < end) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f);
+    const s = c.captureStream(30); const r = new MediaRecorder(s); let size = 0; r.ondataavailable = (e) => { size += e.data.size; }; r.start(300); let k = 0; const draw = setInterval(() => { x.fillStyle = k++ % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); }, 30);
+    await new Promise((d) => setTimeout(d, 1500)); r.stop(); clearInterval(draw); await new Promise((d) => setTimeout(d, 500));
+    out.frames = n; out.recorded = size; out.playback = v.getVideoPlaybackQuality?.().totalVideoFrames; out.time = v.currentTime; return JSON.stringify(out);`));
   await step('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
   await step('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
   await step('own video, app and button', async () => {
