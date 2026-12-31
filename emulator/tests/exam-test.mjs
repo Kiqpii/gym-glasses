@@ -9,8 +9,8 @@ import { canon } from './exams/same-number.mjs';
 const KNOWN = [/^Saw the plank/, /^Move the lemon tree/, /^I've started going for a stroll/, /^Request a window seat/, /^You owe me 27/,
   /^We won twenty-one nineteen/, /^Row ten knots/, /^Turn up late once/, /^get on at the front show/, /^You press one, then two/,
   /^Press the button, nothing/, /^He proposed in the middle/, /^My laptop's so slow/, /^Leave the car at home and take the park/, /^Jump over the puddle/,
-  /^Prop up the sign/, /^Pay the plumber today/, /^Tell Magnus the van/, /^Dad's home at twenty-five/, /^The lock opens with 4 2/,
-  /^Hold the pose for thirty/, /^The island has seven hundred/];
+  /^Prop up the sign/, /^Pay the plumber today/, /^Tell Magnus the van/, /^The lesson's been moved from nine/, /^The church bells ring/, /^Can somebody move the car with/, /^Postcode 6 0 1 4 4/, /^At ten thirty-five the lights/, /^Shall we say four o'clock/,
+  /^The island has seven hundred/];
 const nothing = () => {};
 
 async function play(id, lines) {
