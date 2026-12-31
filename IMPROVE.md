@@ -49,7 +49,17 @@ Somebody else wrote the sentences and locked them. Each sealed set was run once,
 | Sealed set 1 | 16 of 20 | 17 of 20 |
 | Sealed set 2 | 25 of 30 | 26 of 30 |
 
-The misses were then fixed where the fix was general. All 375 sentences are now permanent tests (`emulator/tests/exams/`); 6 are still wrong and are listed as known gaps. More rules bring less and less: a language model could do better, but it would need a download or your key.
+The misses were then fixed where the fix was general. All 375 sentences are now permanent tests (`emulator/tests/exams/`); 6 are still wrong and are listed as known gaps. More rules bring less and less.
+
+**Would a small language model do better? No.** Both that I tried were much worse, on the same 50 sealed sentences for each app. The rules' numbers are their first tries on the two sealed sets. The models got 12 examples and one plain instruction, without further tuning:
+
+| | Download | Told Me | Number Lock | Time per answer here |
+| --- | --- | --- | --- | --- |
+| The rules in the apps | none | 41 of 50 | 43 of 50 | at once |
+| Qwen3 0.6B | 618 MB | 13 of 50 | 19 of 50 | 3 to 4 s |
+| Qwen3 1.7B | 1.7 GB | 21 of 50 | 20 of 50 | 6 to 9 s |
+
+A large paid model was not tried: no real AI calls are allowed in the tests, and it may only run after a button press, while these apps listen all the time.
 
 One practice key was judged more mildly after I saw it: "fold it and hang it up" may be one step or two. That was decided before the sealed sets were run.
 
