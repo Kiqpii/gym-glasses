@@ -60,7 +60,7 @@ async function withSafari() {
   }
   const driver = spawn('safaridriver', ['-p', '4567'], { stdio: 'inherit' });
   const call = async (method, where, body) => {
-    const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(150000) });
     const { value } = await response.json();
     if (value?.error) throw new Error(`${value.error}: ${value.message}`);
     return value;
@@ -78,25 +78,12 @@ async function withSafari() {
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
   const run = (script) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${script} })()`, args: [] });
-  /** A finger. The driver of the simulator forgets to lift it, on any page, so that is a second command. If no click follows, a script clicks. */
-  let scripted = 0;
-  async function tap(selector) {
-    const [x, y, hit] = await run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return [0, 0, 'missing'];
-      e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
-      const r = e.getBoundingClientRect(); const x = Math.round(r.x + r.width / 2); const y = Math.round(r.y + r.height / 2); const top = document.elementFromPoint(x, y);
-      window.clicked = false; e.addEventListener('click', () => { window.clicked = true; }, { once: true, capture: true });
-      return [x, y, e.disabled ? 'disabled' : e === top || e.contains(top) ? 'yes' : 'covered by ' + (top?.id || top?.tagName)];`);
-    if (hit !== 'yes') throw new Error(`cannot tap ${selector}: ${hit}`);
-    const finger = (type, more = {}) => ({ type, ...more });
-    await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [finger('pointerMove', { x, y, duration: 0, origin: 'viewport' }), finger('pointerDown', { button: 0 })] }] });
-    await call('DELETE', `${at}/actions`);
-    await wait(700);
-    if (await run('return window.clicked')) return;
-    scripted += 1;
-    if (scripted === 1) console.log('      the simulator does not pass on taps, so a script clicks');
-    await run(`document.querySelector(${JSON.stringify(selector)}).click(); return 1;`);
-    await wait(300);
-  }
+  /** The driver of the simulator never lifts its finger, on any page. So there a script clicks, if a finger could. */
+  const tap = (selector) => run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) throw new Error('missing: ${selector.replace(/["'\\`$]/g, '')}');
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
+    const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (e.disabled || !(e === top || e.contains(top))) throw new Error('cannot be tapped: ' + (e.disabled ? 'disabled' : 'covered by ' + (top?.id || top?.tagName)));
+    e.click(); await new Promise((r) => setTimeout(r, 300)); return 1;`);
   return {
     errors: [],
     version: capabilities.browserVersion,
@@ -152,6 +139,7 @@ async function withSafari() {
     await until(() => b.run("return document.documentElement.dataset.ready ?? ''"), 'yes', 30);
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
+  if (name === 'iphone') await b.click('#mute'); // without a real finger, an iPhone allows no sound
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
   // Most virtual Macs at GitHub have broken graphics: there not even a red square can be
   // drawn. The page then says so, and the steps that need camera pictures prove nothing.
