@@ -53,7 +53,7 @@ Somebody else wrote the sentences and locked them. Each sealed set was run once,
 | For comparison: last practice batch before set 3 | 264 of 300 | 233 of 240 |
 | Last practice batch before set 4, also a first try | 433 of 450 | 228 of 240 |
 
-**Pass mark for the next exam, set by the owner before it was written: 30 of 30 for each app, run once.** Every exam that is run is listed here, also the failed ones. Fourth sealed exam, fixed before it was run (sha256): Told Me `55d8c606f905…`, Number Lock `efff92aa16fa…`.
+**Pass mark for the next exam, set by the owner before it was written: 30 of 30 for each app, run once.** Every exam that is run is listed here, also the failed ones. After Number Lock missed the mark in the fourth exam, the owner chose one retake for it: 30 new sentences, the same mark, one try. Fourth sealed exam, fixed before it was run (sha256): Told Me `55d8c606f905…`, Number Lock `efff92aa16fa…`.
 
 The one miss: "The bike used to cost 890 dollars, but now it's 640 dollars." Number Lock treated the old price as a mistake and showed only the new one. That is fixed now, but the first try counts, so the 29 stays.
 
