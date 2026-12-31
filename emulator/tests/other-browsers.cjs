@@ -1,0 +1,143 @@
+// The most important things, in browsers that browser-test.cjs does not cover.
+//   node emulator/tests/other-browsers.cjs <chromium|firefox|webkit|safari> [screenshot folder]
+// "safari" is the real Safari of a Mac, driven by safaridriver. The others need
+// Playwright. The speech step downloads the small model (101 MB) from Hugging Face.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const [name, SHOTS] = process.argv.slice(2);
+const ROOT = path.join(__dirname, '../..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+const server = http.createServer((req, res) => {
+  const url = decodeURI(req.url.split('?')[0]).replace(/^\/gym-glasses/, '');
+  const file = path.join(ROOT, url.endsWith('/') ? `${url}index.html` : url);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+// Both kinds of browser offer: goto(url), run(code), click(selector), picture(), close()
+async function withPlaywright() {
+  const browser = await require('playwright')[name].launch();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  return {
+    errors,
+    version: browser.version(),
+    goto: (url) => page.goto(url),
+    run: (code) => page.evaluate(`(async () => { ${code} })()`),
+    click: (selector) => page.click(selector, { timeout: 10000 }),
+    picture: () => page.screenshot(),
+    close: () => browser.close(),
+  };
+}
+
+async function withSafari() {
+  const driver = spawn('safaridriver', ['-p', '4567'], { stdio: 'inherit' });
+  const call = async (method, where, body) => {
+    const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    const { value } = await response.json();
+    if (value?.error) throw new Error(`${value.error}: ${value.message}`);
+    return value;
+  };
+  await wait(2000);
+  const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+  const at = `/session/${sessionId}`;
+  await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
+  await call('POST', `${at}/timeouts`, { script: 60000 });
+  return {
+    errors: [],
+    version: capabilities.browserVersion,
+    goto: (url) => call('POST', `${at}/url`, { url }),
+    run: (code) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${code} })()`, args: [] }),
+    async click(selector) {
+      const found = await call('POST', `${at}/element`, { using: 'css selector', value: selector });
+      await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {});
+    },
+    picture: async () => Buffer.from(await call('GET', `${at}/screenshot`), 'base64'),
+    async close() { await call('DELETE', at); driver.kill(); },
+  };
+}
+
+(async () => {
+  await new Promise((r) => { server.listen(8399, r); });
+  const b = await (name === 'safari' ? withSafari() : withPlaywright());
+  console.log(`${name} ${b.version}`);
+  const text = (id) => b.run(`return document.getElementById('${id}').textContent.trim()`);
+  const screen = () => b.run("return document.getElementById('display').getAttribute('aria-label')");
+  const source = () => b.run("return document.documentElement.dataset.video ?? ''");
+  const until = async (get, wanted, seconds = 15) => {
+    const end = Date.now() + seconds * 1000;
+    let last;
+    while (Date.now() < end) { last = String(await get()); if (last.includes(wanted)) return last; await wait(150); }
+    throw new Error(`never saw "${wanted}". Last: "${last}". Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
+  };
+  const app = async (id) => { await b.click('#browse'); await b.click(`[data-app="${id}"]`); };
+  /** Opens a clip as if it were the user's own file. */
+  const own = async (clip) => {
+    await b.run(`const r = await fetch('test-videos/clips/${clip}.webm'); const d = new DataTransfer();
+      d.items.add(new File([await r.blob()], 'own.webm', { type: 'video/webm' }));
+      const f = document.getElementById('file'); f.files = d.files; f.dispatchEvent(new Event('change')); return true;`);
+    await until(source, 'file');
+  };
+  let failed = 0;
+  const step = async (what, act) => {
+    try { const more = await act(); console.log(`ok    ${what}${typeof more === 'string' ? `: ${more}` : ''}`); } catch (e) {
+      failed += 1;
+      console.log(`FAIL  ${what}\n      ${e.message.split('\n').slice(0, 5).join('\n      ')}`);
+    }
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${name}-${what.replace(/\W+/g, '-')}.png`), await b.picture()); }
+  };
+
+  await step('the page opens', async () => {
+    await b.goto('http://localhost:8399/gym-glasses/emulator/');
+    await wait(3000); // the first visit can load twice
+    await until(() => b.run("return document.documentElement.dataset.ready ?? ''"), 'yes', 30);
+    await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
+  });
+  await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
+  await step('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
+  await step('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
+  await step('own video, app and button', async () => {
+    await own('gym-sets-a'); await app('hello'); await until(screen, 'Presses: 0');
+    await b.click('[data-press=single]'); return until(screen, 'Presses: 1');
+  });
+  await step('a jump starts the app again', async () => {
+    await b.run("const s = document.getElementById('seek'); s.value = 500; s.dispatchEvent(new Event('input')); return true;");
+    await until(screen, 'Presses: 0'); await until(() => b.run("return document.getElementById('video').currentTime > 5"), 'true');
+  });
+  await step('recording', async () => {
+    await b.click('#record'); await wait(4000); await b.click('#record');
+    await until(() => b.run("return !document.getElementById('download').hidden"), 'true');
+    return b.run(`const a = document.getElementById('download'); const v = document.createElement('video'); v.muted = true; v.src = a.href;
+      const played = await new Promise((r) => { v.onloadeddata = () => r(v.videoWidth + ' wide'); v.onerror = () => r('does not play'); setTimeout(() => r('no picture'), 8000); });
+      if (!played.endsWith('wide')) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);
+  });
+  await step('speech recognition with the small model', async () => {
+    await own('told-me-a'); await app('told-me'); await b.click('#speech-quick');
+    await until(() => text('speech-state'), 'sentences', 420);
+    await until(screen, 'Step 1 of', 60);
+    return b.run("return [...document.querySelectorAll('#transcript .said')].map((s) => s.textContent).join(' ')");
+  });
+  await step('settings, help and dark parts open', async () => {
+    for (const id of ['open-settings', 'open-help']) {
+      await b.click(`#${id}`); await until(() => b.run("return document.querySelectorAll('dialog[open]').length"), '1');
+      await b.run("document.querySelector('dialog[open]').close(); return true;");
+    }
+  });
+  await step('no errors in the log', async () => {
+    const log = await b.run("return [...document.querySelectorAll('#log .error')].map((e) => e.textContent)");
+    const all = [...log, ...b.errors.filter((e) => !/^INFO:/.test(e))];
+    if (all.length) throw new Error([...new Set(all)].join('\n'));
+  });
+  await b.close();
+  server.close();
+  console.log(failed ? `\n${failed} FAILED` : '\nAll passed');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
