@@ -1,5 +1,5 @@
 // Sentences written by somebody who did not know the apps. An app saw the "sealed" ones only after its first try.
-// First tries: Told Me 16 of 20 and 25 of 30, Number Lock 17 of 20 and 26 of 30. Later scores are no proof of new talk.
+// First tries: Told Me 16 of 20, 25 of 30 and 28 of 30. Number Lock 17 of 20, 26 of 30 and 29 of 30. Later scores are no proof of new talk.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';

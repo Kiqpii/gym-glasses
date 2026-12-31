@@ -34,7 +34,7 @@ const IDIOM = /\b(?:a (?:hundred|thousand|million) (?:excuses|reasons|things|que
 const TAKEN_BACK = /\b(?:sorry|i mean|i meant|make (?:that|it)|correction|scratch that|no wait|wait no|actually|or rather)\b|^\W*(?:oh )?no\b(?!\s+(?:one|more|less|later))/i;
 const MOVED = /\b(?:moved|moving|changed|changes|up|down|increased|dropped|rescheduled|switched|cut|raised|pushed)\b/i;
 // The same at the start of what is said next: "Oh, wait, wrong week. It's at 11:40."
-const SAID_WRONG = /(?:^|[.!?]\s+)(?:(?:oh|ah|um|uh)[,.\s]+)*(?:hang on|hold on|no\b(?!\s+(?:one|more|less|later|problem))|sorry|wait|actually|correction|i mean|i meant|my mistake|scratch that|make that)|\b(?:wrong|misread|mistake|instead|that was|out of date|let's (?:say|make it)|make it)\b/i;
+const SAID_WRONG = /(?:^|[.!?]\s+)(?:(?:oh|ah|um|uh|hmm|er|well)[,.\s]+)*(?:hang on|hold on|no\b(?!\s+(?:one|more|less|later|problem))|sorry|wait|actually|correction|i mean|i meant|my mistake|scratch that|make that)|\b(?:wrong|misread|mistake|instead|that was|out of date|let's (?:say|make it)|make it)\b/i;
 const KEEP = 12;
 const ROWS = 3;
 

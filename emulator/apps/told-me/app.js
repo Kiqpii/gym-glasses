@@ -47,7 +47,7 @@ const SPLIT = new RegExp(`(${[
   ",?\\s+and\\s+(?=(?:it's|it is|it'll be|you'll see)\\b)",
   `(?:,|,?\\s+and)\\s+(?=(?:the|your|my) (?:\\S+ ){1,3}(?:is|are|will be) [^,.]*${PLACE})`,
   // In one breath: "sand the edges wipe off the dust"
-  `(?<=(?:^|[.!?]\\s+)(?:[\\w']+,? +){0,3}(?:${INSTRUCTION}|${NEW_VERB} (?:the|your|off|up|out|down)\\b)\\s+(?:[^\\s.!?;]+\\s+)*[^\\s.!?;]+)(?<!\\b(?:${NOT_BEFORE_VERB}|\\w+ly))\\s+(?=${SURE}\\s+(?:(?:off|on|up|down|out|in|at|past|through|into|over|round|around|along|under|down|across|towards)\\s+)?(?:the|your|them|${NUMBER})\\b|(?:${MAYBE}|lower)\\s+(?:(?:out|up|off)\\s+)?(?:the|your)\\b|(?:pause|stop|rest|wait|hold|finish|turn|stay)\\s+(?:at|in|on|by|behind|before|after|for)\\b|(?:${SURE}|${MAYBE}|lower|tip) (?:it|them)\\b|turn (?:left|right|around)\\b)`,
+  `(?<=(?:^|[.!?]\\s+)(?:[\\w']+,? +){0,3}(?:${INSTRUCTION}|${NEW_VERB} (?:the|your|off|up|out|down)\\b)\\s+(?:[^\\s.!?;]+\\s+)*[^\\s.!?;]+)(?<!\\b(?:${NOT_BEFORE_VERB}|\\w+ly))\\s+(?=${SURE}\\s+(?:(?:off|on|up|down|out|in|at|past|through|into|over|round|around|along|under|down|across|towards)\\s+)?(?:the|your|them|${NUMBER})\\b|(?:${MAYBE}|lower)\\s+(?:(?:out|up|off)\\s+)?(?:the|your)\\b|${THING}\\s+(?:the|your)\\b|count (?:to|down)\\b|(?:pause|stop|rest|wait|hold|finish|turn|stay)\\s+(?:at|in|on|by|behind|before|after|for)\\b|(?:${SURE}|${MAYBE}|lower|tip) (?:it|them)\\b|turn (?:left|right|around)\\b)`,
 ].join('|')})`, 'i');
 // "Take the first right, no sorry, the second right". A lone "sorry" is weaker:
 // it may just be polite.
