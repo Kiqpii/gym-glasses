@@ -20,17 +20,18 @@ const LABEL = word("at until till before after by in costs? for around about to 
 const LOOSE_LABEL = word('in for about to from past'); // "in two bags" is not worth keeping
 const UNIT = word("minutes? mins? hours? hrs? seconds secs days? weeks? months? years? euros? dollars? bucks? pounds? quid pence cents? percent people am pm a\\.m p\\.m o'?clock meters? metres? miles? kilometers? kilometres? km kms kg kilos? kilograms? lbs? ounces? oz grams? g milliliters? millilitres? ml liters? litres? pints? cups? tablespoons? teaspoons? tbsp tsp inch inches feet foot ft yards? stone degrees left right street avenue floor times pieces star tablets? pills? drops? sets? reps? rounds? laps? each centimeters? centimetres? cm millimeters? millimetres? mm gigabytes? gigs? gb megabytes? terabytes? tb watts? volts? calories spoons? spoonfuls? handfuls? slices? bottles? packets? boxes bags? pages? nights? guests? persons? kids? children chairs? steps floors? stops? blocks? points? degrees tickets? copies units? eggs? attempts? tries chapters? litre hands \u20ac \\$ \u00a3 % \u00b0c?");
 // "40 questions", "208 members": what is counted, unless it is a verb
-const COUNTED = /^(?!(?:is|was|has|does|this|plus|as|us|its|yes|costs|leaves|comes|starts|goes|closes|opens|ends|gets|arrives|means|works|needs|takes|perhaps|always|sometimes|departs|makes|says|looks|sounds|seems|feels|runs|departs|begins|finishes|unless|across|towards|besides)$)[a-z]{3,}[^s'\W]s$/;
+const COUNTED = /^(?!(?:is|was|has|does|this|plus|as|us|its|yes|costs|leaves|comes|starts|goes|closes|opens|ends|gets|arrives|means|works|needs|takes|perhaps|always|sometimes|departs|makes|says|looks|sounds|seems|feels|runs|departs|begins|finishes|unless|across|towards|besides|does|its|his|thus|lies|ties|hers|ours|yours|theirs)$)[a-z]{2,}(?:-[a-z]+)*[^s'\W]s$/;
+const MODIFIER = /^(?!(?:and|or|for|from|to|the|with|but|not|by|per|if|when|then|that|this|was|were|are|has|had|have|will|can|did|its|his|her|our|your|their|my|who|which|as|at|in|on|of|off|out|up|down|left|right|more|less|minus|plus|times|past|till|until|before|after|because|unless|until|please|today|tomorrow|now|again|too|also|all|each|every|some|any|how|what|where|why|you|we|they|she|there|here|so|just|only|even)$)[a-z]{3,}$/;
 const VAGUE = word('seconds? secs minutes? days? times people left right each star pieces'); // after "one"
 // "5 dollars 40", "2 hours and 15 minutes", "6 foot 2", "3 sets of 12"
 const PAIRS = [['euros? dollars? pounds? quid bucks?', 'cents? pence p'], ['hours? hrs?', 'minutes? mins?'], ['feet foot ft', 'inch inches'], ['pounds? lbs?', 'ounces? oz'], ['minutes? mins?', 'seconds? secs?']].map((pair) => pair.map(word));
 const SETS = word('sets? rounds?');
 const NO_MEANING = /^(?:is|are|was|were|be|the|a|an|uh|um|er|and|of|to|that|this|it|not|no|like|about|said|on|with|i|you|he|she|we|they|do|can|just|so|from|sorry|actually|mean|then|only|paid|than|my|your|his|her|our|their|.+'(?:s|re|ll|ve|d|m))$/i;
 // Numbers that mean something else.
-const IDIOM = /\b(?:a (?:hundred|thousand|million) (?:excuses|reasons|things|questions|ideas|thanks|apologies)|(?:look after|looking after) number one|24\/7|catch[- ]22|(?:in |of )?two minds|(?:a|one in a|thanks a) million(?! (?:pounds|dollars|euros|people))|a (?:hundred|thousand|million) times|two cents|six of one and half a dozen of the other|(?:back to )?square one|ten out of ten|nine times out of ten|fifty[- ]fifty|cloud nine|sixes and sevens|two birds with one stone|high five|give me five|take five|two of a kind|number one fan|a second|one (?:second|minute|moment|day|thing|sec)|day one|once or twice|one or two|one by one|one at a time|one two three|dressed to the nines|the whole nine yards|two left feet|(?:makes|that's) two of us)\b/gi;
+const IDIOM = /\b(?:a (?:hundred|thousand|million) (?:excuses|reasons|things|questions|ideas|thanks|apologies)|(?:look after|looking after) number one|forty winks|a hundred and one (?:things|reasons|ways)|(?:that|this|the|which|another|other) one(?! (?:hundred|thousand|euro|dollar|pound|point))|two heads are better|two peas in a pod|two sides (?:to|of) (?:every|the same)|two wrongs|(?:it )?takes two|two'?s company|three'?s a crowd|second to none|third time lucky|at sixes|six feet under|seventh heaven|(?:on|behind the) eight ball|the eleventh hour|a stitch in time saves nine|nine lives|ten a penny|a dime a dozen|(?:all|on) four(?:s|\b)|four corners of|the seven seas|seven year itch|one of those days|one for all|one thing (?:led|leads) to another|(?:talk|talking) nineteen to the dozen|a picture is worth a thousand words|a thousand (?:words|pardons)|(?:give|gave|giving) (?:it )?(?:a |one )?(?:hundred|110|100|hundred and ten) percent|a hundred percent|(?:100|hundred) percent (?:sure|right|agree|certain)|two (?:shakes|ticks|steps ahead)|in two (?:shakes|ticks)|one in a million|(?:feel|feels|feeling|look|looks|looking) like a million (?:dollars|bucks)|million dollar question|five o'clock shadow|nine to five job|zero tolerance|zero chance|(?:put|putting) two and two together|plus one|24\/7|catch[- ]22|(?:in |of )?two minds|(?:a|one in a|thanks a) million(?! (?:pounds|dollars|euros|people))|a (?:hundred|thousand|million) times|two cents|six of one and half a dozen of the other|(?:back to )?square one|ten out of ten|nine times out of ten|fifty[- ]fifty|cloud nine|sixes and sevens|(?:kill |killing )?two birds with one stone|high five|give me five|take five|two of a kind|number one fan|a second|one (?:second|minute|moment|day|thing|sec)|day one|once or twice|one or two|one by one|one at a time|one two three|dressed to the nines|the whole nine yards|two left feet|(?:makes|that's) two of us)\b/gi;
 // Between a wrong number and the right one: "fifteen, no sorry, fifty".
 // "It used to be 40, now it's 50" is treated the same way.
-const TAKEN_BACK = /\b(?:sorry|i mean|i meant|make that|correction|scratch that|no wait|wait no|actually|or rather)\b|^\W*(?:oh )?no\b(?!\s+(?:one|more|less|later))/i;
+const TAKEN_BACK = /\b(?:sorry|i mean|i meant|make (?:that|it)|correction|scratch that|no wait|wait no|actually|or rather)\b|^\W*(?:oh )?no\b(?!\s+(?:one|more|less|later))/i;
 const MOVED = /\b(?:moved|moving|changed|changes|up|down|increased|dropped|rescheduled|switched|cut|raised|pushed)\b/i;
 // The same at the start of what is said next: "Oh, wait, wrong week. It's at 11:40."
 const SAID_WRONG = /(?:^|[.!?]\s+)(?:(?:oh|ah|um|uh)[,.\s]+)*(?:hang on|hold on|no\b(?!\s+(?:one|more|less|later|problem))|sorry|wait|actually|correction|i mean|i meant|my mistake|scratch that|make that)|\b(?:wrong|misread|mistake|instead|that was|out of date|let's (?:say|make it)|make it)\b/i;
@@ -107,7 +108,11 @@ function findNumbers(text) {
     }
     let to = numberEnd(i);
     if (to < 0) return null;
-    let sure = !isSpelled(i) || to > i || LARGE_WORD.test(at(i)) || PLACE.test(at(i - 1)) || words.length === 1
+    // "four printers", but not "in two bags" or "the two brothers"
+    const counted = !/^(?:one|oh|o|zero)$/i.test(at(i)) && !stop(to) && COUNTED.test(at(to + 1)) && !UNIT.test(at(to + 1)) && !/^(?:in|the|these|those|my|his|her|our|your|their|or|about|other|last|first|next|us)$/i.test(at(i - 1));
+    let sure = counted || !isSpelled(i) || to > i || LARGE_WORD.test(at(i)) || PLACE.test(at(i - 1)) || words.length === 1
+      || (!/^(?:one|oh|o)$/i.test(at(i)) && stop(to) && found.length > 0 && !LOOSE_LABEL.test(at(i - 1)) && !/^the$/i.test(at(i - 1)))
+      || (/^of$/i.test(at(to + 1)) && /^(?:the|our|my|your|these|those)$/i.test(at(to + 2)) && (/\d/.test(at(to + 3)) || isSpelled(to + 3)))
       || (!/^(?:one|oh|o)$/i.test(at(i)) && !/^the$/i.test(at(i - 1)) && ((stop(i - 1) && stop(to)) || (/^of$/i.test(at(to + 1)) && /^(?:us|you|them)$/i.test(at(to + 2))))); // "How many? Six?", "nine of us"
     // "25 to 30", "nine to five", "ten past six", "two or three"
     const second = !stop(to) && /^(?:to|till|until|through|or|past|and)$/i.test(at(to + 1)) ? numberEnd(to + 2) : -1;
@@ -126,6 +131,9 @@ function findNumbers(text) {
     if (!stop(to) && MONTH.test(at(to + 1)) && !/^(?:may|march)$/.test(at(to + 1))) {
       to += 1;
       sure = true;
+    } else if (!stop(to) && sure && !stop(to + 1) && !PLACE.test(at(i - 1)) && !UNIT.test(at(to + 1)) && !COUNTED.test(at(to + 1)) && MODIFIER.test(at(to + 1)) && (COUNTED.test(at(to + 2)) || (/^(?:square|cubic|heaped|level)$/i.test(at(to + 1)) && UNIT.test(at(to + 2))))) {
+      to += 2; // "22 party hats", "12 square metres"
+      unitAt = to - 1;
     } else if (!stop(to) && (UNIT.test(at(to + 1)) || (sure && !PLACE.test(at(i - 1)) && COUNTED.test(at(to + 1))))) {
       to += 1;
       unitAt = to;
@@ -164,12 +172,12 @@ function findNumbers(text) {
   for (let i = 0; i < words.length; i += 1) {
     const between = words.slice(last + 1, i).map((w) => w.word).join(' ');
     const better = found.length > 0 && i - last <= 14
-      && (TAKEN_BACK.test(between) || words.slice(last + 1, i).some((w, k) => /^no$/i.test(w.word) && stop(last + k) && !/^(?:one|more|less|problem)$/i.test(at(last + k + 2))) || (/\bnow\b/i.test(between) && /\bused to\b/i.test(words.slice(0, last).map((w) => w.word).join(' '))));
+      && (TAKEN_BACK.test(between) || /\b(?:hang on|hold on|wrong|misread|my mistake)\b/i.test(between) || words.slice(last + 1, i).some((w, k) => /^no$/i.test(w.word) && stop(last + k) && !/^(?:one|more|less|problem)$/i.test(at(last + k + 2))) || (/\bnow\b/i.test(between) && /\bused to\b/i.test(words.slice(0, last).map((w) => w.word).join(' '))));
     let number = readNumber(i);
     if (!number || !(number.sure || (better && isSpelled(i)))) continue;
     // "It's B12 now, not B9", "not five but six". "Eight minutes, not ten" may be worth reading.
-    const refused = /\b(?:not|instead of|rather than)(?: (?:at|on|in|the|platform|gate|room|number))*$/i.test(between);
-    if (refused && ((found.length && (!found.at(-1).unit || /\b(?:now|changed|moved)\b/i.test(text))) || /^but$/i.test(at(number.to + 1)))) {
+    const refused = /\b(?:not|instead of|rather than)(?: (?:at|on|in|the|for|platform|gate|room|number))*(?: \w+)?$/i.test(PLACE.test(at(i - 1)) || !/\w/.test(between) ? between : between.replace(/(\bnot|\binstead of|\brather than) (?!at|on|in|the|for)\w+$/i, '$1 - -'));
+    if (refused && ((/^(?:it's|that's|they're|he's|she's|we're|i'm|but)$/i.test(at(number.to + 1)) && words.slice(number.to + 2).some((w) => /\d/.test(w.word) || SPELLED.test(w.word))) || (found.length && (!found.at(-1).unit || /\b(?:now|changed|moved)\b/i.test(text))) || /^but$/i.test(at(number.to + 1)))) {
       if (found.at(-1)?.value.toLowerCase() === words.slice(i, number.to + 1).map((w) => w.word).join(' ').toLowerCase()) found.pop(); // "eighteen, no, not eighteen"
       last = number.to;
       i = number.to;
