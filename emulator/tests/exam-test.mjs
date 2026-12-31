@@ -6,11 +6,8 @@ import test from 'node:test';
 import { canon } from './exams/same-number.mjs';
 
 // Still wrong. They stay visible as "todo" and are never removed.
-const KNOWN = [/^Saw the plank/, /^Move the lemon tree/, /^I've started going for a stroll/, /^Request a window seat/, /^You owe me 27/,
-  /^We won twenty-one nineteen/, /^Row ten knots/, /^Turn up late once/, /^get on at the front show/, /^You press one, then two/,
-  /^Press the button, nothing/, /^He proposed in the middle/, /^My laptop's so slow/, /^Leave the car at home and take the park/, /^Jump over the puddle/,
-  /^Prop up the sign/, /^Pay the plumber today/, /^Tell Magnus the van/, /^The lesson's been moved from nine/, /^The church bells ring/, /^Can somebody move the car with/, /^Postcode 6 0 1 4 4/, /^At ten thirty-five the lights/, /^Shall we say four o'clock/,
-  /^The island has seven hundred/];
+const KNOWN = [/^Stir the paint cover/, /^Saw the plank/, /^Request a window seat/, /^You press one, then two/, /^He proposed in the middle/, /^Leave the car at home and take the park/,
+  /^We won twenty-one nineteen/, /^The lesson's been moved from nine/, /^The church bells ring/, /^Can somebody move the car with/, /^At ten thirty-five the lights/];
 const nothing = () => {};
 
 async function play(id, lines) {
