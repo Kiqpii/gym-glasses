@@ -159,7 +159,7 @@ async function withSafari() {
     const log = `window.ev = []; const t0 = performance.now(); for (const k of ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointercancel','mousedown','click','contextmenu','selectstart','scroll']) document.addEventListener(k, (e) => window.ev.push(k + ' ' + Math.round(performance.now() - t0) + ' ' + (e.target.id || e.target.nodeName)), true); return 1;`;
     for (const page of ['control', 'emulator']) for (const how of ['tap', 'mouse', 'held']) {
       await b.goto('http://localhost:8399/gym-glasses/emulator/' + (page === 'control' ? 'licences.html' : '')); await wait(5000);
-      if (page === 'control') await b.run("document.body.innerHTML = '<div style=\\"height:300px\\"></div><button id=\\"start-demo\\" style=\\"font-size:30px\\">Press</button>'; return 1;");
+      if (page === 'control') await b.run(`document.body.innerHTML = '<div><br><br><br><br><br><br></div><button id="start-demo">Press this button</button>'; return 1;`);
       await b.run(log); let e = ''; try { await b.raw(how); } catch (x) { e = x.message.slice(0, 100); }
       await wait(6000); console.log('ok    DIAG ' + page + ' ' + how + ' ' + e + ' ' + JSON.stringify(await b.run('return window.ev')));
     }
