@@ -31,7 +31,7 @@ Answer keys are never changed. A clip that does not show what its key says may b
 | 4 | Passed | 300 random workouts behave exactly like the phone app. Both gym clips pass. |
 | 5 | Passed | Realistic Halo delays speech by 4.5 seconds. |
 | 6 | Passed, still weak | 34% fewer strangers' words in 28 new mixtures of real voices, and real speech lost almost nothing (at most 0.04 points, 0.3 allowed). The crowd clips have fewer background sentences, and Catch-Up B now passes. One or two people talking nearby are still written down. |
-| 7 | **Partly** | The gym app, Ask First and Catch-Up pass. Told Me and Number Lock got better, but not every new sentence is right at the first try. See below. |
+| 7 | **Partly, accepted by the owner** | The gym app, Ask First and Catch-Up pass. Told Me and Number Lock got better, but not every new sentence is right at the first try. The owner accepted this result. See below. |
 | 8 | Passed | Quick: 101 MB, English. It makes at least twice as many mistakes, and the page says so. |
 | 9 | Passed, with a doubt | Limits come from measured caption errors, and a double press calibrates a place. On two real recordings it says GOOD where I expected worse. |
 | 10 | Passed | Every push is tested on GitHub. |
