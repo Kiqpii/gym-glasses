@@ -20,6 +20,9 @@ function advise({ x, y, width, height }) {
   return width * height < TOO_SMALL ? 'GO CLOSER' : 'HOLD STILL';
 }
 
+/** Your own arms look like a person who comes in from below. They are not what you want to aim at. */
+const isWearer = ({ label, y, height }) => label === 'person' && y + height > 1 - EDGE;
+
 export default function (glasses) {
   const { display, button, camera, ai, speaker } = glasses;
   let chosen = null; // a label, or null for automatic
@@ -61,8 +64,9 @@ export default function (glasses) {
     seenOnce = true;
     labels = [...new Set(found.map((o) => o.label))];
     // Stay with the same thing, so that the advice does not jump around.
-    const wanted = chosen ?? target?.label;
-    const object = found.find((o) => o.label === wanted) ?? (chosen ? undefined : found[0]);
+    const others = found.filter((o) => !isWearer(o));
+    const things = chosen || !others.length ? found : others;
+    const object = things.find((o) => o.label === (chosen ?? target?.label)) ?? (chosen ? undefined : things[0]);
     if (object) target = { label: object.label, advice: advise(object), at: Date.now() };
     else if (target && Date.now() - target.at > LOST_AFTER_MS) target = null; // until then keep the last direction
     draw();

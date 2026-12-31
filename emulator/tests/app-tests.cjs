@@ -51,6 +51,9 @@ module.exports = {
     // A camera that freezes inside a compressed video: the copies are not exactly the same.
     await t.load(await video('testsrc2=s=640x480:r=10:d=9,noise=alls=10:allf=t,loop=loop=100:size=1:start=40', 'anullsrc=d=19'));
     await t.until(t.screen, 'STOPPED | Picture', 15000); await t.until(t.screen, 'LIVE | 1 stop', 12000);
+    // A slow camera: five pictures a second, each sent twice. It is live.
+    await t.load(await video('testsrc2=s=640x480:r=5:d=12', 'anullsrc=d=12')); await t.until(t.screen, 'LIVE | 0 stops');
+    for (let i = 0; i < 18; i += 1) { await wait(500); assert(!(await t.screen()).includes('STOPPED'), 'a slow camera is not a stopped one'); }
   },
 
   async 'second-look'(t, { assert, wait, fakeAi, calm }) {

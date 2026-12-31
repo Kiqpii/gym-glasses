@@ -395,3 +395,12 @@ export const LAST_CASES = {
   ],
 };
 // LAST_CASES end
+
+// Kinds of lines that real conversations (EgoCom recordings) wrongly turned into steps.
+export const REAL_TALK = {
+  'told-me': [
+    { say: ['So what do you want to do with the fish?', 'Ah, okay.', 'Traditional Portuguese recipe.', 'Complete fatigue, exhaustion.', 'Put olive oil in the pan.'], steps: ['Put olive oil in the pan'] },
+    { say: ['That is what they told me.', 'Wow.', 'Really, really tired.', 'Red wine, maybe.', 'Cut the bread.'], steps: ['Cut the bread'] },
+    { say: ['Coupez les oignons.', 'Ajoutez du sel.'], steps: ['Coupez les oignons', 'Ajoutez du sel'] },
+  ],
+};

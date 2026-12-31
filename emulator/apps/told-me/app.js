@@ -56,6 +56,8 @@ const CONDITION = /^(?:if|when|before|after|once|while|until|unless|as soon as|a
 
 // What is an instruction, and what is chat?
 const ENGLISH = /\b(?:the|and|you|your|it|it's|to|my|please|they|she|this|that|have|had|how|yeah|yes|no|hi|hello|hey|thanks|thank|love|nice|good|great|lovely|sorry|i|i'm|i'll|he|what|where|when|does|did|don't|could|would|should|there|from|with|for|about|been|give|because)\b/i;
+// These leave no doubt: other languages do not have them.
+const SURELY_ENGLISH = /\b(?:the|and|you|your|it's|please|they|this|that|with|what|where|don't|because|there|would|should)\b/i;
 const CHAT = /^(?:(?:do|don't|have|be) (?:you|i|we|they)\b|don't (?:know|think|worry|mention|mind)\b|let me (?!know\b)|let's (?:see|say)\b|see you\b|take care$|come on$|mind you\b|never mind|(?:hang|hold) on\b|look at (?:that|you|him|her)\b|have (?:fun|an? (?:nice|good|great|lovely|safe))\b|tell me about it|keep the change|get well|give me an? (?:minute|second|sec|moment|break)|keep it up|take your time|run that by|say (?:what|that|it)? ?(?:again|you like)|say no more|never (?:said|saw|heard|had|been|thought)\b|always (?:said|was|been|had|wanted)\b)/i;
 const DIRECTION = /^(?!(?:i|we|he|she|they|my|our|his|her)\b)(?!.*\b(?:was|were|had|did)\b).*(?:\b(?:on|to) (?:your|the) (?:left|right)\b|\b(?:left|right|straight ahead|straight on)$|\b(?:next to|opposite|across from|at the end of|on the corner|on the \w+ floor)\b|^(?:it's|it is|it'll be) the (?:first|second|third|fourth|fifth|next|last)\b)|^(?:straight|left|right|past|up|down|through|across) (?:on|ahead|at|the|after|over)\b/i;
 const AMOUNT = new RegExp(`^(?:${NUMBER}|\\d+)(?: more)? (?:sets?|reps?|rounds?|laps?|times)\\b`, 'i');
@@ -111,12 +113,15 @@ const MOVING = /^(?:go|turn|take|walk|head|keep|continue|cross|follow)$/i;
 const verbOf = (step) => step.replace(/^(?:don't|do not|never|always)\s+/i, '').split(/[\s,]/)[0].toLowerCase();
 const sameAction = (a, b) => verbOf(a) === verbOf(b) || (MOVING.test(verbOf(a)) && MOVING.test(verbOf(b)));
 
-/** Adds the instructions in a text to a list of steps. Steps before "done" stay as they are. */
-function addSteps(old, done, text) {
+/**
+ * Adds the instructions in a text to a list of steps. Steps before "done" stay as they are.
+ * In a language it does not know, everything becomes a step. spokeEnglish: the talk just before was English.
+ */
+function addSteps(old, done, text, spokeEnglish) {
   const steps = [...old];
   const tidy = text.replace(/\u2019/g, "'").replace(FILLERS, '').trim().replace(MIND, base)
     .replace(LABEL_INSIDE, '. ').replace(LABELS, '');
-  const isEnglish = ENGLISH.test(tidy);
+  const isEnglish = spokeEnglish || ENGLISH.test(tidy);
   tidy.split(CORRECTION).forEach((piece, nth) => {
     const parts = piece.trim().split(SPLIT);
     let listed = 0; // steps so far in this sentence
@@ -150,6 +155,8 @@ export default async function (glasses) {
   const { display, button, speech, storage } = glasses;
   let { steps, at } = await storage.get('steps', { steps: [], at: 0 });
 
+  let recent = []; // the last lines, to know the language of short ones
+
   const save = () => storage.set('steps', { steps, at });
 
   function draw() {
@@ -172,7 +179,8 @@ export default async function (glasses) {
 
   speech.onText((text) => {
     if (at >= steps.length) { steps = []; at = 0; } // the old ones are done
-    steps = addSteps(steps, at, text);
+    steps = addSteps(steps, at, text, recent.some((line) => SURELY_ENGLISH.test(line)));
+    recent = [...recent, text].slice(-6);
     draw();
     return save();
   });
