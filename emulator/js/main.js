@@ -967,7 +967,10 @@ function applyRound() {
 }
 
 // ---- Start ----
-if (slowDrawing) say('The graphics card cannot draw here. The processor does it, which is slower.');
+if (slowDrawing) {
+  $('graphics').hidden = false;
+  say('The graphics card cannot draw here. The processor does it, which is slower.');
+}
 const NEED_APPS = ['browse', 'start-demo', 'watch-demo', 'restart-app', 'run-code']; // disabled in index.html until then
 applyRound();
 showUsage(ai.usage());
