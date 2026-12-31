@@ -11,6 +11,7 @@ class MicProcessor extends AudioWorkletProcessor {
     this.position = 0;
     this.piece = new Int16Array(PIECE);
     this.filled = 0;
+    this.port.onmessage = ({ data }) => this.port.postMessage(data); // see listen() in sound.js
   }
 
   process([input]) {

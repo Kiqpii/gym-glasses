@@ -192,6 +192,17 @@ const groups = {
     await check('pasted code that loops is stopped', async () => {
       await paste('export default () => { for (;;); }'); await t.until(t.state, 'froze', 12000);
     });
+    await check('a new video starts without the sound of the one before', async () => {
+      const [loud, silent] = [await video('color=0x2b3540:s=320x240:r=10:d=9', 'sine=f=300:d=9'), await video('color=0x2b3540:s=320x240:r=10:d=9')];
+      await paste(`export default (g) => { let n = 0; g.microphone.onAudio(({ loudness }) => { n += 1; if (loudness > 0) g.log('LOUD', n, loudness); if (n === 10) g.log('ten pieces'); }); }`);
+      const heard = [];
+      for (let i = 0; i < 12; i += 1) {
+        await t.load(loud); await t.until(t.log, 'LOUD'); await wait(300);
+        await t.load(silent); await page.click('#clear-log').catch(() => {}); await t.until(t.log, 'ten pieces');
+        heard.push(...(await t.log()).split('\n').filter((line) => line.includes('LOUD')));
+      }
+      assert.deepEqual(heard, []);
+    });
     await check('typed speech reaches the app, line by line', async () => {
       await paste(`export default (g) => { const all = []; g.speech.onText((x) => { all.push(x); g.display.clear(); g.display.text(all.join('/'), 0, 100); g.display.show(); });
         g.button.onSingle(() => { all.push('P'); g.display.clear(); g.display.text(all.join('/'), 0, 100); g.display.show(); }); g.log('ready'); }`);
