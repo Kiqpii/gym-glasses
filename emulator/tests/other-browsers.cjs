@@ -5,11 +5,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 
 const [name, SHOTS] = process.argv.slice(2);
 const ROOT = path.join(__dirname, '../..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webm': 'video/webm', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 const server = http.createServer((req, res) => {
@@ -33,32 +33,64 @@ async function withPlaywright() {
     goto: (url) => page.goto(url),
     run: (code) => page.evaluate(`(async () => { ${code} })()`),
     click: (selector) => page.click(selector, { timeout: 10000 }),
-    picture: () => page.screenshot({ caret: 'initial' }), // hiding it would add a style, which the page forbids
+    async picture() {
+      const before = errors.length;
+      const picture = await page.screenshot();
+      // In WebKit, Playwright adds a style for this, which the page rightly refuses.
+      errors.splice(before, Infinity, ...errors.slice(before).filter((e) => !e.startsWith('Refused to apply a stylesheet')));
+      return picture;
+    },
     close: () => browser.close(),
   };
 }
 
 async function withSafari() {
+  let device = {};
+  if (name === 'iphone') {
+    // The simulator needs minutes to start, longer than safaridriver waits.
+    const sim = (...args) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', timeout: 240000 });
+    const { devices } = JSON.parse(sim('list', 'devices', 'available', '--json'));
+    const phone = Object.entries(devices).filter(([os]) => os.includes('iOS')).flatMap(([os, all]) => all.map((d) => ({ os, ...d }))).filter((d) => d.name.startsWith('iPhone')).at(-1);
+    console.log(phone.name, phone.os);
+    sim('bootstatus', phone.udid, '-b');
+    // The first start of its Safari is slow, and often runs into a time limit.
+    for (let i = 0; i < 5; i += 1) { try { sim('openurl', phone.udid, 'http://localhost:8399/gym-glasses/emulator/licences.html'); break; } catch { await wait(20000); } }
+    await wait(30000);
+    device = { 'safari:deviceUDID': phone.udid };
+  }
   const driver = spawn('safaridriver', ['-p', '4567'], { stdio: 'inherit' });
   const call = async (method, where, body) => {
-    const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    const response = await fetch(`http://localhost:4567${where}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(150000) });
     const { value } = await response.json();
     if (value?.error) throw new Error(`${value.error}: ${value.message}`);
     return value;
   };
-  await wait(2000);
-  const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: name === 'iphone'
-    ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' }
-    : { browserName: 'safari' } } });
+  for (let i = 0; i < 60; i += 1) { await wait(1000); if (await fetch('http://localhost:4567/status').catch(() => null)) break; }
+  const wanted = name === 'iphone' ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...device } : { browserName: 'safari' };
+  const start = (tries) => call('POST', '/session', { capabilities: { alwaysMatch: wanted } }).catch(async (error) => {
+    if (tries <= 1) throw error;
+    console.log(`      trying again: ${error.message.slice(0, 80)}`);
+    await wait(30000);
+    return start(tries - 1);
+  });
+  const { sessionId, capabilities } = await start(name === 'iphone' ? 5 : 1);
   const at = `/session/${sessionId}`;
   if (name === 'safari') await call('POST', `${at}/window/rect`, { width: 1366, height: 900 });
   await call('POST', `${at}/timeouts`, { script: 60000 });
+  const run = (script) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${script} })()`, args: [] });
+  /** The driver of the simulator never lifts its finger, on any page. So there a script clicks, if a finger could. */
+  const tap = (selector) => run(`const e = document.querySelector(${JSON.stringify(selector)}); if (!e) throw new Error('missing: ${selector.replace(/["'\\`$]/g, '')}');
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((r) => setTimeout(r, 300));
+    const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (e.disabled || !(e === top || e.contains(top))) throw new Error('cannot be tapped: ' + (e.disabled ? 'disabled' : 'covered by ' + (top?.id || top?.tagName)));
+    e.click(); await new Promise((r) => setTimeout(r, 300)); return 1;`);
   return {
     errors: [],
     version: capabilities.browserVersion,
     goto: (url) => call('POST', `${at}/url`, { url }),
     run: (code) => call('POST', `${at}/execute/sync`, { script: `return (async () => { ${code} })()`, args: [] }),
     async click(selector) {
+      if (name === 'iphone') { await tap(selector); return; }
       const found = await call('POST', `${at}/element`, { using: 'css selector', value: selector });
       await call('POST', `${at}/element/${Object.values(found)[0]}/click`, {});
     },
@@ -78,13 +110,17 @@ async function withSafari() {
     const end = Date.now() + seconds * 1000;
     let last;
     while (Date.now() < end) { last = String(await get()); if (last.includes(wanted)) return last; await wait(150); }
-    throw new Error(`never saw "${wanted}". Last: "${last}". Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
+    const drawing = await b.run(`let n = 0; const v = document.getElementById('video'); const end = performance.now() + 1000;
+      requestAnimationFrame(function f() { n += 1; requestAnimationFrame(f); }); await new Promise((r) => setTimeout(r, 1000));
+      return n + ' drawings a second, page ' + document.visibilityState + ', focus ' + document.hasFocus() + ', video ' + v.readyState + ' ' + v.videoWidth + ' ' + v.currentTime;`);
+    throw new Error(`never saw "${wanted}". Last: "${last}". ${drawing}, window ${await b.run("return document.querySelector('dialog[open]')?.id ?? 'none'")}. Notice: "${await text('notice')}". App: "${await text('app-state')}"`);
   };
   const app = async (id) => { await b.click('#browse'); await b.click(`[data-app="${id}"]`); };
   /** Opens a clip as if it were the user's own file. */
   const own = async (clip) => {
-    await b.run(`const r = await fetch('test-videos/clips/${clip}.webm'); const d = new DataTransfer();
-      d.items.add(new File([await r.blob()], 'own.webm', { type: 'video/webm' }));
+    await b.run(`const type = document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"') ? 'webm' : 'mp4';
+      const r = await fetch('test-videos/clips/${clip}.' + type); const d = new DataTransfer();
+      d.items.add(new File([await r.blob()], 'own.' + type, { type: 'video/' + type }));
       const f = document.getElementById('file'); f.files = d.files; f.dispatchEvent(new Event('change')); return true;`);
     await until(source, 'file');
   };
@@ -103,9 +139,14 @@ async function withSafari() {
     await until(() => b.run("return document.documentElement.dataset.ready ?? ''"), 'yes', 30);
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
+  if (name === 'iphone') await b.click('#mute'); // without a real finger, an iPhone allows no sound
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
-  await step('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
-  await step('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
+  // Most virtual Macs at GitHub have broken graphics: there not even a red square can be
+  // drawn. The page then says so, and the steps that need camera pictures prove nothing.
+  const broken = await b.run("return !document.getElementById('graphics').hidden");
+  const needsGraphics = (what, act) => (broken ? console.log(`SKIP  ${what}: the graphics of this computer do not work`) : step(what, act));
+  await needsGraphics('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
+  await needsGraphics('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
   await step('own video, app and button', async () => {
     await own('gym-sets-a'); await app('hello'); await until(screen, 'Presses: 0');
     await b.click('[data-press=single]'); return until(screen, 'Presses: 1');
@@ -114,12 +155,12 @@ async function withSafari() {
     await b.run("const s = document.getElementById('seek'); s.value = 500; s.dispatchEvent(new Event('input')); return true;");
     await until(screen, 'Presses: 0'); await until(() => b.run("return document.getElementById('video').currentTime > 5"), 'true');
   });
-  await step('recording', async () => {
+  await needsGraphics('recording', async () => {
     await b.click('#record'); await wait(4000); await b.click('#record');
     await until(() => b.run("return !document.getElementById('download').hidden"), 'true');
     return b.run(`const a = document.getElementById('download'); const v = document.createElement('video'); v.muted = true; v.src = a.href;
       const played = await new Promise((r) => { v.onloadeddata = () => r(v.videoWidth + ' wide'); v.onerror = () => r('does not play'); setTimeout(() => r('no picture'), 8000); });
-      if (!played.endsWith('wide')) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);
+      if (!/^[1-9].*wide$/.test(played)) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);
   });
   await step('speech recognition with the small model', async () => {
     await own('told-me-a'); await app('told-me'); await b.click('#speech-quick');

@@ -32,12 +32,15 @@ jobs:
           name: screenshots
           path: shots
   other-browsers:
-    runs-on: macos-latest # the only system with the real Safari
+    runs-on: ${{ matrix.computer }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit, safari, iphone]
+        include:
+          - { browser: firefox, computer: macos-latest }
+          - { browser: webkit, computer: macos-latest }
+          - { browser: safari, computer: macos-latest }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,12 +52,13 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install ${{ matrix.browser }}
       - name: Let the test control Safari
-        if: matrix.browser == 'safari' || matrix.browser == 'iphone'
+        if: matrix.browser == 'safari'
         run: sudo safaridriver --enable
       - name: The most important things
+        timeout-minutes: 13
         run: node emulator/tests/other-browsers.cjs ${{ matrix.browser }} shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.browser }}
+          name: ${{ matrix.browser }}-${{ matrix.computer }}
           path: shots

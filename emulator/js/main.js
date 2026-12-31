@@ -1,5 +1,6 @@
 // Connects the page, the video and the running app.
 import { createDisplay } from './display.js';
+import { slowDrawing } from './canvas.js';
 import { createCamera } from './camera.js';
 import { createSound, MIC_RATE } from './sound.js';
 import { createRecorder } from './recorder.js';
@@ -293,15 +294,8 @@ async function loadApps() {
     try { return await response.json(); } catch { throw new Error(`apps/${path} is not valid JSON`); }
   };
   const folders = await get('index.json');
-  await Promise.all(folders.map(async (folder) => {
-    apps.set(folder, null); // keeps the order of the list
-    try {
-      apps.set(folder, await get(`${folder}/manifest.json`));
-    } catch (error) {
-      apps.delete(folder);
-      log('error', error.message);
-    }
-  }));
+  const manifests = await Promise.all(folders.map((folder) => get(`${folder}/manifest.json`).catch((error) => { log('error', error.message); })));
+  folders.forEach((folder, i) => { if (manifests[i]) apps.set(folder, manifests[i]); });
   if (localStorage.getItem(PASTED_KEY)) addPasted();
   if (!apps.has(prefs.app)) prefs.app = apps.keys().next().value;
   $('browse').lastChild.textContent = `All ${folders.length} apps`;
@@ -373,7 +367,7 @@ function stopApp() {
 function startApp(reason) {
   stopApp();
   if (replay && !replay.starting) stopReplay('the app was restarted');
-  if (!prefs.app) return;
+  if (!apps.has(prefs.app)) return; // the list of apps is still loading
   const { name } = apps.get(prefs.app);
   showApp();
   appState('Running');
@@ -461,6 +455,23 @@ function waitFor(...events) {
   });
 }
 
+/** An iPhone loads no picture before a video plays, so play it for a moment, without sound. */
+async function firstPicture() {
+  const picture = waitFor('loadeddata');
+  const soon = await Promise.race([picture.then(() => true), new Promise((resolve) => { setTimeout(resolve, 700); })]);
+  if (soon) return;
+  const { muted } = video;
+  video.muted = true;
+  // In its low power mode an iPhone refuses. Then the picture comes when the user presses Play.
+  const plays = await Promise.race([video.play().then(() => picture).then(() => true, () => false), new Promise((resolve) => { setTimeout(resolve, 8000); })]);
+  video.pause();
+  video.muted = muted;
+  if (!plays || webcam || !video.currentTime) return;
+  const back = waitFor('seeked');
+  video.currentTime = 0;
+  await back;
+}
+
 let loadNumber = 0;
 async function openSource(attach, failure, file = null, script = null) {
   const mine = ++loadNumber;
@@ -469,9 +480,11 @@ async function openSource(attach, failure, file = null, script = null) {
   closeSource();
   preparing = true;
   try {
-    const ready = waitFor('loadeddata');
+    const known = waitFor('loadedmetadata');
     attach();
-    await ready;
+    await known;
+    if (video.readyState < 2) await firstPicture();
+    if (mine !== loadNumber) return;
     if (!video.videoWidth) throw new Error('no picture');
     if (video.duration === Infinity && !webcam) {
       // Recordings made in a browser do not say how long they are: find out.
@@ -973,6 +986,11 @@ function applyRound() {
 }
 
 // ---- Start ----
+if (slowDrawing) {
+  $('graphics').hidden = false;
+  say('The graphics card cannot draw here. The processor does it, which is slower.');
+}
+const NEED_APPS = ['browse', 'start-demo', 'watch-demo', 'restart-app', 'run-code']; // disabled in index.html until then
 applyRound();
 showUsage(ai.usage());
 showScript();
@@ -981,6 +999,7 @@ try {
   showSource('');
   await loadApps();
   await tests.load(apps).catch(() => log('error', 'The list of test videos could not be loaded.'));
+  for (const id of NEED_APPS) $(id).disabled = false;
   startApp();
   document.documentElement.dataset.ready = 'yes';
 } catch (error) {

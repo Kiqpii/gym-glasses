@@ -7,6 +7,8 @@ import { describe, judge, sideOf } from './check.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLDER = new URL('../test-videos/clips/', import.meta.url);
+/** Every clip exists twice, because not every iPhone can play WebM. */
+const TYPE = document.createElement('video').canPlayType('video/webm; codecs="vp9, opus"') ? 'webm' : 'mp4';
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const LATEST_START = 1.5; // seconds of video; nothing is checked or pressed before that
@@ -73,9 +75,9 @@ export function createTestVideos({ video, display, open, press, needsSpeech, has
     buttons();
     if (one.demo) onDemo('loading'); else state('Loading the clip…', 'loading');
     try {
-      const response = await fetch(new URL(`${one.id}.webm`, FOLDER));
+      const response = await fetch(new URL(`${one.id}.${TYPE}`, FOLDER));
       if (!response.ok) throw new Error();
-      const file = new File([await response.blob()], `${one.id}.webm`, { type: 'video/webm' });
+      const file = new File([await response.blob()], `${one.id}.${TYPE}`, { type: `video/${TYPE}` });
       if (loading !== one) return; // meanwhile something else was opened
       opening = true;
       const opened = open(one, file); // closes the old video first, which calls close() here

@@ -595,6 +595,19 @@ const groups = {
     });
   },
 
+  async 'slow start'(t) {
+    const { page, check } = t;
+    const slow = (route) => setTimeout(() => route.continue().catch(() => {}), 1500);
+    await check('buttons and a video work while the list of apps is still loading', async () => {
+      await page.context().route('**/manifest.json', slow);
+      await page.reload();
+      assert(await page.isDisabled('#browse') && await page.isDisabled('#start-demo'));
+      await page.setInputFiles('#file', VIDEO); await t.press('single'); await page.click('#restart');
+      await t.app('hello'); await t.until(t.screen, 'Hello!');
+      await page.context().unroute('**/manifest.json', slow);
+    });
+  },
+
   async demo(t) {
     const { page, check } = t;
     const bar = () => page.innerText('#demo');
@@ -659,6 +672,53 @@ const groups = {
       await t.load(); await page.click('#full'); await t.until(() => page.evaluate(() => document.fullscreenElement?.id ?? ''), 'view');
       await page.keyboard.press('f'); await page.waitForFunction(() => !document.fullscreenElement);
     });
+    await check('where the graphics card cannot draw, the processor does', async () => {
+      const other = await page.context().newPage();
+      // As Safari does on a virtual Mac: such a canvas stays empty, and reading it fails.
+      await other.addInitScript(() => {
+        for (const type of [HTMLCanvasElement, OffscreenCanvas]) {
+          const original = type.prototype.getContext;
+          type.prototype.getContext = function getContext(kind, options) {
+            const context = original.call(this, kind, options);
+            if (kind === '2d' && !options?.willReadFrequently) {
+              context.drawImage = () => {}; context.fillRect = () => {}; context.fillText = () => {};
+              context.getImageData = () => { throw new DOMException('broken', 'InvalidStateError'); };
+            }
+            return context;
+          };
+        }
+      });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      await other.click('#browse'); await other.click('[data-app="object-labels"]');
+      await t.until(() => other.getAttribute('#display', 'aria-label'), 'laptop', 30000); assert(await other.isVisible('#graphics') && await page.locator('#graphics').isHidden()); await other.close();
+    });
+    await check('opens a video that gives no picture before it plays, as on an iPhone', async () => {
+      const other = await page.context().newPage();
+      await other.addInitScript(() => {
+        // Hides "there is a picture" until play() was called for this video.
+        const { get } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'readyState');
+        const { play } = HTMLMediaElement.prototype;
+        let played = false;
+        Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { get() { return played ? get.call(this) : Math.min(1, get.call(this)); } });
+        document.addEventListener('loadstart', () => { played = false; }, true);
+        document.addEventListener('loadeddata', (e) => { if (!played) e.stopImmediatePropagation(); }, true);
+        HTMLMediaElement.prototype.play = function playNow() {
+          if (!played) { played = true; setTimeout(() => this.dispatchEvent(new Event('loadeddata')), 50); }
+          return play.call(this);
+        };
+      });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      await other.click('#start-demo'); await other.waitForSelector('html[data-video=demo]', { state: 'attached', timeout: 10000 });
+      await t.until(() => other.getAttribute('#display', 'aria-label'), 'Step 1 of', 30000);
+      assert.equal(await other.evaluate(() => document.getElementById('video').muted), false); await other.close();
+    });
+    await check('a browser without WebM gets the demos as MP4', async () => {
+      const other = await page.context().newPage();
+      await other.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = (type) => (type.includes('webm') ? '' : 'probably'); });
+      await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
+      const [request] = await Promise.all([other.waitForRequest(/clips\/.*\.(webm|mp4)$/), other.click('#start-demo')]);
+      assert(request.url().endsWith('.mp4'), request.url()); await other.close();
+    });
     await check('a browser that blocks saved data gets an explanation', async () => {
       const other = await page.context().newPage();
       await other.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
@@ -679,6 +739,8 @@ const groups = {
       for (const { id, seconds, checks } of clips) {
         const { size } = fs.statSync(path.join(folder, `${id}.webm`));
         assert(size < 3e6 && size > 1e5, `${id} ${size}`);
+        const mp4 = fs.statSync(path.join(folder, `${id}.mp4`)).size; // for iPhones without WebM
+        assert(mp4 < 6e6 && mp4 > 1e5, `${id}.mp4 ${mp4}`);
         assert(seconds >= 20 && seconds <= 40 && checks.length, id);
       }
       await page.click('#tab-tests');
