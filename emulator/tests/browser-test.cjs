@@ -690,7 +690,7 @@ const groups = {
       });
       await other.goto(page.url()); await other.waitForSelector('html[data-ready]', { state: 'attached' });
       await other.click('#browse'); await other.click('[data-app="object-labels"]');
-      await t.until(() => other.getAttribute('#display', 'aria-label'), 'laptop', 30000); await other.close();
+      await t.until(() => other.getAttribute('#display', 'aria-label'), 'laptop', 30000); assert(await other.isVisible('#graphics') && await page.locator('#graphics').isHidden()); await other.close();
     });
     await check('a browser that blocks saved data gets an explanation', async () => {
       const other = await page.context().newPage();

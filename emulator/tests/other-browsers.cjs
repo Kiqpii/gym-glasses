@@ -25,7 +25,6 @@ async function withPlaywright() {
   const browser = await require('playwright')[name].launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
   const errors = [];
-  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => console.error(`Refused: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber} ${e.sample} ${e.target?.outerHTML?.slice(0, 200)}`)));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   return {
@@ -34,7 +33,13 @@ async function withPlaywright() {
     goto: (url) => page.goto(url),
     run: (code) => page.evaluate(`(async () => { ${code} })()`),
     click: (selector) => page.click(selector, { timeout: 10000 }),
-    picture: () => page.screenshot({ caret: 'initial' }), // hiding it would add a style, which the page forbids
+    async picture() {
+      const before = errors.length;
+      const picture = await page.screenshot();
+      // In WebKit, Playwright adds a style for this, which the page rightly refuses.
+      errors.splice(before, Infinity, ...errors.slice(before).filter((e) => !e.startsWith('Refused to apply a stylesheet')));
+      return picture;
+    },
     close: () => browser.close(),
   };
 }
@@ -48,8 +53,9 @@ async function withSafari() {
     const phone = Object.entries(devices).filter(([os]) => os.includes('iOS')).flatMap(([os, all]) => all.map((d) => ({ os, ...d }))).filter((d) => d.name.startsWith('iPhone')).at(-1);
     console.log(phone.name, phone.os);
     sim('bootstatus', phone.udid, '-b');
-    sim('openurl', phone.udid, 'http://localhost:8399/gym-glasses/emulator/licences.html');
-    await wait(20000);
+    // The first start of its Safari is slow, and often runs into a time limit.
+    for (let i = 0; i < 5; i += 1) { try { sim('openurl', phone.udid, 'http://localhost:8399/gym-glasses/emulator/licences.html'); break; } catch { await wait(20000); } }
+    await wait(30000);
     device = { 'safari:deviceUDID': phone.udid };
   }
   const driver = spawn('safaridriver', ['-p', '4567'], { stdio: 'inherit' });
@@ -110,9 +116,7 @@ async function withSafari() {
       failed += 1;
       console.log(`FAIL  ${what}\n      ${e.message.split('\n').slice(0, 5).join('\n      ')}`);
     }
-    const refused = b.errors.filter((e) => e.startsWith('Refused')).length;
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${name}-${what.replace(/\W+/g, '-')}.png`), await b.picture()); }
-    if (b.errors.filter((e) => e.startsWith('Refused')).length > refused) console.log('      (a style was refused while taking the picture)');
   };
 
   await step('the page opens', async () => {
@@ -122,29 +126,12 @@ async function withSafari() {
     await until(() => b.run("return document.fonts.check('16px Hanken') && document.getElementById('poster').naturalWidth > 1000"), 'true');
   });
   await step('a demo with speech', async () => { await b.click('#start-demo'); await until(source, 'demo', 30); return until(screen, 'Step 1 of', 30); });
-  const parts = () => b.run(`const v = document.getElementById('video'); const out = {}; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const sum = (x) => { let n = 0; for (const p of x.getImageData(0, 0, 64, 48).data) n += p; return n; };
-    const make = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; return c; };
-    const t = async (name, act) => { try { out[name] = await act(); } catch (e) { out[name] = e.name + ' ' + e.message; } };
-    await t('state', () => [v.readyState, v.videoWidth, v.paused, v.seeking, v.currentTime.toFixed(1), v.getVideoPlaybackQuality().totalVideoFrames, v.getVideoPlaybackQuality().droppedVideoFrames].join(' '));
-    await t('canvas', () => { const x = make().getContext('2d'); x.drawImage(v, 0, 0, 64, 48); return sum(x); });
-    await t('canvasSlow', () => { const x = make().getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, 64, 48); return sum(x); });
-    await t('plain', () => { const x = make().getContext('2d'); x.fillStyle = 'red'; x.fillRect(0, 0, 64, 48); return sum(x); });
-    await t('offscreen', () => { const o = new OffscreenCanvas(64, 48); const x = o.getContext('2d'); x.drawImage(v, 0, 0, 64, 48); const n = sum(x); const m = o.transferToImageBitmap(); return n + ' ' + (m === null ? 'null' : m.width); });
-    await t('bitmap', async () => (await createImageBitmap(v)).width);
-    await t('copy', async () => (await createImageBitmap(await createImageBitmap(make()))).width);
-    await t('frames', async () => { let n = 0; let on = true; const f = () => { n += 1; if (on) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); await sleep(1500); on = false; return n; });
-    await t('types', () => ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4', 'video/webm'].map((k) => MediaRecorder.isTypeSupported(k)).join(' '));
-    for (const type of ['video/mp4', 'video/webm']) await t('record ' + type, async () => {
-      const c = make(); const x = c.getContext('2d'); let k = 0; const draw = setInterval(() => { x.fillStyle = k++ % 2 ? 'red' : 'blue'; x.fillRect(0, 0, 64, 48); }, 30);
-      const stream = c.captureStream(30); const r = new MediaRecorder(stream, { mimeType: type }); let size = 0; let bad = ''; r.ondataavailable = (e) => { size += e.data.size; }; r.onerror = (e) => { bad = String(e.error); }; r.start(300);
-      await sleep(1500); const state = r.state; if (state !== 'inactive') r.stop(); clearInterval(draw); await sleep(500); return [size, state, bad, stream.getTracks().map((q) => q.readyState + q.muted)].join(' '); });
-    await t('gpu', () => { const g = make().getContext('webgl'); const e = g?.getExtension('WEBGL_debug_renderer_info'); return g ? g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) : 'none'; });
-    return JSON.stringify(out);`);
-  await step('camera parts of the browser', parts);
-  await step('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
-  await step('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
-  await step('camera parts of the browser, again', parts);
+  // Most virtual Macs at GitHub have broken graphics: there not even a red square can be
+  // drawn. The page then says so, and the steps that need camera pictures prove nothing.
+  const broken = await b.run("return !document.getElementById('graphics').hidden");
+  const needsGraphics = (what, act) => (broken ? console.log(`SKIP  ${what}: the graphics of this computer do not work`) : step(what, act));
+  await needsGraphics('object recognition', async () => { await app('object-labels'); return until(screen, 'laptop', 60); });
+  await needsGraphics('a demo with pretend AI', async () => { await app('cooking-assistant'); return until(screen, 'soup', 30); });
   await step('own video, app and button', async () => {
     await own('gym-sets-a'); await app('hello'); await until(screen, 'Presses: 0');
     await b.click('[data-press=single]'); return until(screen, 'Presses: 1');
@@ -153,7 +140,7 @@ async function withSafari() {
     await b.run("const s = document.getElementById('seek'); s.value = 500; s.dispatchEvent(new Event('input')); return true;");
     await until(screen, 'Presses: 0'); await until(() => b.run("return document.getElementById('video').currentTime > 5"), 'true');
   });
-  await step('recording', async () => {
+  await needsGraphics('recording', async () => {
     await b.click('#record'); await wait(4000); await b.click('#record');
     await until(() => b.run("return !document.getElementById('download').hidden"), 'true');
     return b.run(`const a = document.getElementById('download'); const v = document.createElement('video'); v.muted = true; v.src = a.href;

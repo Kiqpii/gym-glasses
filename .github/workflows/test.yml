@@ -6,17 +6,44 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Phone app
+        run: npm test
+      - name: Rules of the glasses apps
+        run: node --test emulator/tests/*.mjs
+      - name: Install a browser and ffmpeg
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: Emulator in a real browser
+        run: node emulator/tests/browser-test.cjs shots
+      - name: Keep the pictures if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
   other-browsers:
-    runs-on: macos-latest # the only system with the real Safari
+    runs-on: ${{ matrix.computer }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        browser: [safari, iphone]
-        try: [1]
         include:
-          - { browser: safari, try: 2 }
-          - { browser: safari, try: 3 }
+          - { browser: firefox, computer: ubuntu-latest }
+          - { browser: webkit, computer: macos-latest }
+          - { browser: safari, computer: macos-14 }
+          - { browser: safari, computer: macos-15 }
+          - { browser: safari, computer: macos-26 }
+          - { browser: iphone, computer: macos-26 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,5 +62,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.browser }}-${{ matrix.try }}
+          name: ${{ matrix.browser }}-${{ matrix.computer }}
           path: shots

@@ -93,6 +93,7 @@ header { display: flex; align-items: center; gap: 8px; padding: 12px max(20px, e
 #usage { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 body:not(.is-ai) #usage[data-calls="0"], body:not(.has-tools) #app-state[data-running=true] { display: none; }
 #notice { margin: 12px 20px 0; padding: 12px 18px; border-radius: 16px; background: var(--bad); color: var(--bg); font-weight: 600; }
+#graphics { margin: 12px 20px 0; padding: 12px 18px; border-radius: 16px; background: var(--panel); }
 main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 20px; max-width: 1720px; margin: 0 auto; padding: 14px 20px 40px; }
 #left, aside { display: grid; gap: 14px; }
 .card { display: grid; gap: 12px; padding: 20px; border-radius: 26px; background: var(--panel); }
