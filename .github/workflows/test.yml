@@ -40,6 +40,8 @@ jobs:
         include:
           - { browser: firefox, computer: macos-latest }
           - { browser: webkit, computer: macos-latest }
+          - { browser: webkit-phone, computer: macos-latest }
+          - { browser: chromium-phone, computer: macos-latest }
           - { browser: safari, computer: macos-latest }
     steps:
       - uses: actions/checkout@v4
@@ -47,10 +49,11 @@ jobs:
         with:
           node-version: 22
       - name: Install the browser
-        if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
+        if: matrix.browser != 'safari'
         run: |
           npm install --no-save playwright@1.63.0
-          npx playwright install ${{ matrix.browser }}
+          browser=${{ matrix.browser }}
+          npx playwright install ${browser%-phone}
       - name: Let the test control Safari
         if: matrix.browser == 'safari'
         run: sudo safaridriver --enable

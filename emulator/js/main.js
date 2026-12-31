@@ -869,7 +869,7 @@ const recorder = createRecorder({
     $('download').href = recordingUrl;
     $('download').download = `glasses-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.${extension}`;
     $('download').hidden = false;
-    const text = `Your recording is ready (${(blob.size / 1e6).toFixed(1)} MB). Click “Download recording” to save it.`;
+    const text = `Your recording is ready (${(blob.size / 1e6).toFixed(1)} MB). Press “Download recording” to save it.`;
     say(text);
     toast(text, 8);
   },

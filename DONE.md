@@ -10,6 +10,7 @@
 - **Checked:** all 36 test videos pass on the new page with real speech recognition, all 24 demos play, and about 1650 random clicks caused no error. Not checked: real phones, a real webcam, and real AI answers.
 - **Firefox and Safari:** the ten most important things work in Firefox 155 and Safari 27.2 on a Mac. Safari ran on GitHub's virtual Macs, and in most runs their graphics were broken; there the three steps that need camera pictures are skipped, and the log says so.
 - **iPhone:** only partly checked, in a simulator. The page opens and plays videos. Buttons, recording and speech could not be tested there.
+- **Phone screens:** the same things, plus double presses and turning the phone, are tested with taps in the browser engines of Android Chrome and iPhone Safari. These are not the real phones.
 - **Bugs this found, now fixed:** on an iPhone no video opened, and some iPhones cannot play the demo videos, so there is now an MP4 copy of each. On a slow connection, pressing a button too early caused an error. Where the graphics of a browser do not work, the page now says so.
 
 Your emulator now understands speech by itself, has 36 test videos, and contains your gym app. Everything is on the branch `speech-and-videos`. **Nothing is live until you merge.**

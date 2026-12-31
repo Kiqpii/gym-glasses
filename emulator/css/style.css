@@ -283,6 +283,7 @@ body:not(.has-tools) [role=tablist], .has-tools #speech-title { display: none; }
   #welcome { padding: 24px 20px 28px; }
   #seek { order: 1; flex-basis: 100%; margin: 0; }
   #player { flex-wrap: wrap; }
+  #download { order: 9; flex: 1 1 100%; justify-content: center; margin-top: 8px; }
   #time { margin-right: auto; padding-left: 8px; }
   #buttons { gap: 8px; }
   #buttons button { grid-template-columns: minmax(0, 1fr); min-height: 84px; align-content: start; padding: 12px 14px; border-radius: 22px; }

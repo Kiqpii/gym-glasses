@@ -1,7 +1,8 @@
 // The most important things, in browsers that browser-test.cjs does not cover.
 //   node emulator/tests/other-browsers.cjs <chromium|firefox|webkit|safari|iphone> [screenshot folder]
 // "safari" is the real Safari of a Mac, and "iphone" the one in Apple's iPhone
-// simulator, both driven by safaridriver. The others need Playwright. The speech step downloads the small model (101 MB) from Hugging Face.
+// simulator, both driven by safaridriver. "chromium-phone" and "webkit-phone" are the engines
+// of Android Chrome and iPhone Safari with a phone's screen and taps; not the real phones. The others need Playwright. The speech step downloads the small model (101 MB) from Hugging Face.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -22,8 +23,10 @@ const server = http.createServer((req, res) => {
 
 // Both kinds of browser offer: goto(url), run(code), click(selector), picture(), close()
 async function withPlaywright() {
-  const browser = await require('playwright')[name].launch();
-  const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
+  const { devices, ...engines } = require('playwright');
+  const [engine, phone] = name.split('-');
+  const browser = await engines[engine].launch();
+  const page = await browser.newPage(phone ? devices[engine === 'webkit' ? 'iPhone 14 Pro' : 'Pixel 7'] : { viewport: { width: 1366, height: 800 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -32,7 +35,9 @@ async function withPlaywright() {
     version: browser.version(),
     goto: (url) => page.goto(url),
     run: (code) => page.evaluate(`(async () => { ${code} })()`),
-    click: (selector) => page.click(selector, { timeout: 10000 }),
+    click: (selector) => (phone ? page.tap(selector, { timeout: 10000 }) : page.click(selector, { timeout: 10000 })),
+    turn: (width, height) => page.setViewportSize({ width, height }),
+    size: () => page.viewportSize(),
     async picture() {
       const before = errors.length;
       const picture = await page.screenshot();
@@ -151,6 +156,22 @@ async function withSafari() {
     await own('gym-sets-a'); await app('hello'); await until(screen, 'Presses: 0');
     await b.click('[data-press=single]'); return until(screen, 'Presses: 1');
   });
+  if (name.endsWith('-phone')) {
+    await step('double press with a finger', async () => {
+      await b.click('[data-press=single]'); await until(screen, 'Presses: 2');
+      await b.click('[data-press=double]'); return until(screen, 'Presses: 0');
+    });
+    await step('nothing is cut off, upright or sideways', async () => {
+      const { width, height } = b.size();
+      for (const [w, h] of [[width, height], [height, width]]) {
+        await b.turn(w, h); await wait(500);
+        const wide = await b.run('return [document.documentElement.scrollWidth, innerWidth].join()');
+        const small = await b.run(`return [...document.querySelectorAll('button')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width).filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || r.height < 24 || r.width < 24; }).map((e) => e.id || e.textContent).join()`);
+        if (wide.split(',')[0] > wide.split(',')[1] || small) throw new Error(`${w}x${h}: ${wide}, bad buttons: ${small}`);
+      }
+      await b.turn(width, height);
+    });
+  }
   await step('a jump starts the app again', async () => {
     await b.run("const s = document.getElementById('seek'); s.value = 500; s.dispatchEvent(new Event('input')); return true;");
     await until(screen, 'Presses: 0'); await until(() => b.run("return document.getElementById('video').currentTime > 5"), 'true');
@@ -158,6 +179,8 @@ async function withSafari() {
   await needsGraphics('recording', async () => {
     await b.click('#record'); await wait(4000); await b.click('#record');
     await until(() => b.run("return !document.getElementById('download').hidden"), 'true');
+    const seen = await b.run("const r = document.getElementById('download').getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight");
+    if (!seen) throw new Error('the download button is outside the screen');
     return b.run(`const a = document.getElementById('download'); const v = document.createElement('video'); v.muted = true; v.src = a.href;
       const played = await new Promise((r) => { v.onloadeddata = () => r(v.videoWidth + ' wide'); v.onerror = () => r('does not play'); setTimeout(() => r('no picture'), 8000); });
       if (!/^[1-9].*wide$/.test(played)) throw new Error('recording ' + played); return a.download.split('.').pop() + ', ' + played;`);

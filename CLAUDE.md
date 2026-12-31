@@ -157,7 +157,7 @@ The rules of speech apps and of the judge are tested without a browser:
 node --test emulator/tests/*.mjs
 ```
 
-The most important things in another browser (`chromium`, `firefox`, `webkit`; on a Mac also `safari` and `iphone`). GitHub runs all but `iphone` on every push. The iPhone simulator often freezes there, so it is not run automatically:
+The most important things in another browser (`chromium`, `firefox`, `webkit`, `chromium-phone`, `webkit-phone`; on a Mac also `safari` and `iphone`). GitHub runs all but `iphone` on every push. The iPhone simulator often freezes there, so it is not run automatically:
 
 ```bash
 node emulator/tests/other-browsers.cjs firefox
