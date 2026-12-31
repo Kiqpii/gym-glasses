@@ -164,11 +164,11 @@ export const CLIPS = [
     checks: [{ after: '1', within: 5, show: ['one and a half teaspoons', 'two to three cloves|2 to 3 cloves'] }, { after: '2', within: 5, show: ['500 milliliters|500 millilitres|five hundred milliliters|five hundred millilitres'] }] },
 
   // The app starts with the sample workout: Squat 3 x 8 (90 s rest), Bench press 3 x 10 (60 s), Row 3 x 12 (60 s).
-  { id: 'gym-sets-a', scene: 'gym', seconds: 30, title: 'A quiet gym, first sets of squats', hard: '',
+  { id: 'gym-sets-a', app: 'glasses-gym', scene: 'gym', seconds: 30, title: 'A quiet gym, first sets of squats', hard: '',
     sounds: [['room', 0.006], ['fan', 0.004]],
     presses: [{ kind: 'single', at: 7 }, { kind: 'single', at: 15 }, { kind: 'long', at: 22 }],
     checks: [{ from: 2, until: 6.5, show: ['Squat', 'Set 1/3', '8 reps', 'GO'] }, { from: 7.2, until: 14.5, show: ['Next: set 2/3', '1:2'], never: ['Set 1/3'] }, { from: 13, until: 14.5, show: ['1:23|1:22|1:24'] }, { from: 15.2, until: 21.5, show: ['Set 2/3', 'GO'] }, { from: 22.2, until: 29, show: ['Bench press', 'Set 1/3', '10 reps'], never: ['Squat'] }] },
-  { id: 'gym-sets-b', scene: 'gym-busy', seconds: 34, title: 'A busy gym, wrong presses and corrections', hard: 'loud music, people, a moving head, presses by mistake that must be undone',
+  { id: 'gym-sets-b', app: 'glasses-gym', scene: 'gym-busy', seconds: 34, title: 'A busy gym, wrong presses and corrections', hard: 'loud music, people, a moving head, presses by mistake that must be undone',
     sounds: [['music', 0.03], ['crowd', 0.012]],
     presses: [{ kind: 'single', at: 5 }, { kind: 'single', at: 8 }, { kind: 'double', at: 11 }, { kind: 'long', at: 15 }, { kind: 'double', at: 19 }, { kind: 'long', at: 23 }, { kind: 'long', at: 26 }, { kind: 'long', at: 29 }],
     checks: [{ from: 5.2, until: 7.8, show: ['Next: set 2/3', '1:2'] }, { from: 8.2, until: 10.8, show: ['Set 2/3', 'GO'] }, { from: 11.4, until: 14.8, show: ['Next: set 2/3', '1:2'], never: ['GO'] }, { from: 15.2, until: 18.8, show: ['Bench press'] }, { from: 19.4, until: 22.8, show: ['Squat', 'Next: set 2/3'] }, { from: 26.2, until: 28.8, show: ['Row', 'Set 1/3', '12 reps'] }, { from: 29.2, until: 33, show: ['DONE', '1/9 sets'] }] },

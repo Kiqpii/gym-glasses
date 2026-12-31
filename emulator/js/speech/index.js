@@ -250,6 +250,7 @@ export function createSpeech({ video, sound, deliver, lag, getApp, hold, release
   });
   $('speech-language').append(...Object.entries(LANGUAGES).map(([code, name]) => new Option(name, code)));
   $('speech-language').value = prefs.language;
+  $('speech-mode').value = mode();
   $('speech-language').addEventListener('change', () => { prefs.language = $('speech-language').value; savePrefs(); showLanguage(); live?.reset?.(); });
   $('speech-graphics').checked = prefs.graphics;
   $('speech-graphics').addEventListener('change', () => { prefs.graphics = $('speech-graphics').checked; savePrefs(); });

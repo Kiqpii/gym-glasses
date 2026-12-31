@@ -554,6 +554,7 @@ const groups = {
       for (const app of apps) {
         await page.selectOption('#test-app', app);
         assert(await page.isEnabled('#test-a') && await page.isEnabled('#test-b'), app);
+        assert(await page.locator(`#app option[value="${app}"]`).count(), `there is no app ${app}`);
       }
     });
     await check('a clip is played, pressed and judged, with a pretend AI', async () => {

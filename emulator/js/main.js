@@ -405,7 +405,7 @@ async function openSource(attach, failure, file = null) {
   startApp('new video');
   const wait = await speech.opened({ file, webcam: Boolean(webcam) });
   if (mine !== loadNumber) return;
-  if (tests.mustWait) tabs.show('speech'); // there is the button, or the progress
+  if (tests.mustWait) tabs.show('speech-panel'); // there is the button, or the progress
   else if (!wait) video.play().catch(() => {});
 }
 

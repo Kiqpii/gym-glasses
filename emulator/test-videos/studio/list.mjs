@@ -12,7 +12,7 @@ const list = CLIPS.map((clip) => {
   if (!existsSync(join(out, `${clip.id}.webm`))) console.log('missing', clip.id);
   return {
     id: clip.id,
-    app: clip.id.slice(0, -2),
+    app: clip.app ?? clip.id.slice(0, -2),
     letter: clip.id.at(-1).toUpperCase(),
     title: clip.title,
     hard: clip.hard,
