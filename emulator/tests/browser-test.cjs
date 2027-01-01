@@ -407,8 +407,13 @@ const groups = {
     });
     await check('delay makes the camera late', async () => {
       await page.selectOption('#cam-delay', '1000'); await page.click('#clear-log'); await page.click('#restart-app');
-      const line = await t.until(t.log, 'picture 640'); const now = await currentTime(page);
-      assert(now - Number(/picture 640 480 ([\d.]+)/.exec(line)[1]) >= 0.85);
+      // Where was the video 0.85 seconds ago? The picture must be at least that old, also if the video stutters.
+      await page.evaluate(() => { const v = document.getElementById('video'); window.places = []; (function note() { window.places.push([performance.now(), v.currentTime]); requestAnimationFrame(note); })(); });
+      await page.click('#restart'); await wait(300); await page.click('#clear-log'); await page.click('#restart-app');
+      const line = await t.until(t.log, 'picture 640');
+      const past = await page.evaluate(() => window.places.findLast(([at]) => at < performance.now() - 850)?.[1]);
+      const taken = Number(/picture 640 480 ([\d.]+)/.exec(line)[1]); // rounded to 0.1
+      assert(past >= taken - 0.06, `taken at ${taken}, but 0.85 seconds ago the video was at ${past}`);
     });
   },
 
