@@ -1,5 +1,6 @@
 // Records the video with the glasses display on top.
 import { DISPLAY_SIZE } from './display.js';
+import { drawOn } from './canvas.js';
 
 const MAX_SIDE = 1920;
 const TYPES = [
@@ -9,7 +10,7 @@ const TYPES = [
   'video/webm',
 ];
 
-export function createRecorder({ video, display, getPlace, getAudioTracks, onDone, onError }) {
+export function createRecorder({ video, display, getPlace, getShade, getAudioTracks, onDone, onError }) {
   let active = null;
 
   function start() {
@@ -17,18 +18,26 @@ export function createRecorder({ video, display, getPlace, getAudioTracks, onDon
     const canvas = document.createElement('canvas');
     canvas.width = Math.round((video.videoWidth * scale) / 2) * 2; // MP4 needs even sizes
     canvas.height = Math.round((video.videoHeight * scale) / 2) * 2;
-    const ctx = canvas.getContext('2d');
+    const ctx = drawOn(canvas);
 
     function draw() {
       ctx.globalCompositeOperation = 'source-over';
       if (video.readyState >= 2) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const place = getPlace();
+      const side = place.size * canvas.width;
+      const x = place.x * canvas.width;
+      const y = place.y * canvas.height;
+      const shade = getShade();
+      if (shade) {
+        ctx.fillStyle = `rgb(0 0 0 / ${shade.strength})`;
+        ctx.beginPath();
+        if (shade.round) ctx.arc(x + side / 2, y + side / 2, side / 2, 0, 2 * Math.PI);
+        else ctx.rect(x, y, side, side);
+        ctx.fill();
+      }
       // "screen" adds light, as real glasses do: black adds nothing.
       ctx.globalCompositeOperation = 'screen';
-      const { x, y, size } = getPlace();
-      ctx.drawImage(
-        display.canvas, 0, 0, DISPLAY_SIZE, DISPLAY_SIZE,
-        x * canvas.width, y * canvas.height, size * canvas.width, size * canvas.width,
-      );
+      ctx.drawImage(display.canvas, 0, 0, DISPLAY_SIZE, DISPLAY_SIZE, x, y, side, side);
       if (active) active.frame = requestAnimationFrame(draw);
     }
 

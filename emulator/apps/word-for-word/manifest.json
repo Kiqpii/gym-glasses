@@ -1,7 +1,14 @@
 {
   "name": "Word for Word",
   "group": "Camera with AI, paid",
-  "description": "Reads text exactly instead of summing it up, and marks words it cannot read as [?]. Press: read (one AI question), then next page. Double press: page back. Hold: ready for a new text. Up to 300 words. The AI can still misread. Do not use it for medicine or allergy labels.",
+  "icon": "M6 3h9l4 4v14H6zM9 10h7M9 13.5h7M9 17h4",
+  "description": "Reads a sign or a page exactly as written, and marks words it cannot read.",
+  "buttons": {
+    "single": "Read, then next page",
+    "double": "Page back",
+    "long": "Ready for a new text"
+  },
+  "note": "Up to 300 words. The AI can still misread. Not for medicine or allergy labels.",
   "solves": "you get a summary instead of the text",
   "source": "https://www.applevis.com/forum/assistive-technology/my-thoughts-meta-seleste-glasses",
   "ai": true

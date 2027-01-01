@@ -1,8 +1,16 @@
 {
   "name": "Bright Side",
   "group": "Camera, free",
-  "description": "Moves the text to the darkest part behind the display, and makes it larger when everything is bright. Keep the display in the middle of the video. Press: next note. Double press: keep the text where it is, or let go. Hold: back to the middle. Type under \"Someone says\" to add a note.",
+  "icon": "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7",
+  "description": "Moves the text to the darkest part behind the display, and makes it larger in bright light.",
+  "buttons": {
+    "single": "Next note",
+    "double": "Keep the text here, or let go",
+    "long": "Back to the middle"
+  },
+  "note": "It always starts in the middle of the video, because it looks at what is behind the display.",
   "solves": "text cannot be read in bright light",
   "source": "https://www.trustpilot.com/review/www.evenrealities.com",
-  "speech": true
+  "speech": true,
+  "middle": true
 }

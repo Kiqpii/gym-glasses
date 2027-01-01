@@ -1,7 +1,14 @@
 {
   "name": "Last Seen",
   "group": "Camera, free",
-  "description": "Remembers when, and on which side, everyday things were last in view. Press: next thing. Double press: say it. Hold: forget everything. It never remembers people. Free. It knows 80 kinds of things, not whose they are, and the first start loads about 19 MB.",
+  "icon": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.2 16.2L21 21M11 7.5V11l2.5 1.5",
+  "description": "Remembers when, and on which side, everyday things were last in view.",
+  "buttons": {
+    "single": "Next thing",
+    "double": "Say it aloud",
+    "long": "Forget everything"
+  },
+  "note": "It never remembers people. It knows 80 kinds of things, not whose they are.",
   "solves": "the AI only knows the picture of this moment",
   "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13246143/"
 }

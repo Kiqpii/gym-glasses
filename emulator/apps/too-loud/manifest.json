@@ -1,6 +1,14 @@
 {
   "name": "Too Loud?",
-  "description": "Says whether a place is quiet enough for captions, before you sit down. The white line is the limit for GOOD. Press: remember this spot, to compare with the next one. Double press: captions worked here, so call places like this GOOD from now on (double press again: forget that). Hold: say it aloud. The limits were measured with real voices and noise, but every microphone is different: teach it once.",
+  "group": "Conversation",
+  "icon": "M4 14v-4M8 17V7M12 20V4M16 16V8M20 13.5v-3",
+  "description": "Tells you if a place is quiet enough for captions, before you sit down.",
+  "buttons": {
+    "single": "Remember this spot",
+    "double": "Captions worked here",
+    "long": "Say it aloud"
+  },
+  "note": "The white line is the limit for GOOD. Every microphone is different, so teach it once: press twice in a place where captions worked.",
   "solves": "captions are useless in noisy places",
   "source": "https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368"
 }

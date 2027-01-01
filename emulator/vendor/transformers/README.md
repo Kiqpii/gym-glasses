@@ -1,2 +1,2 @@
-- `speech-lib.js`: the parts of Transformers.js 4.4.0 (Hugging Face, Apache 2.0, see LICENSE) that the speech models need, made with `build.mjs`. https://github.com/huggingface/transformers.js
-- `ort-wasm-simd-threaded.asyncify.*`: ONNX Runtime Web 1.31.1 by Microsoft, MIT licence, Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime
+- `speech-lib.js`: the parts of Transformers.js 4.4.0 (Hugging Face, Apache 2.0, see LICENSE.txt) that the speech models need, made with `build.mjs`. https://github.com/huggingface/transformers.js
+- `ort-wasm-simd-threaded.asyncify.*`: ONNX Runtime Web 1.31.1 by Microsoft, MIT licence, Copyright (c) Microsoft Corporation, see LICENSE-onnxruntime.txt. https://github.com/microsoft/onnxruntime

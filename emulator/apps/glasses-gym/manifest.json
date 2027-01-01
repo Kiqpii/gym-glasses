@@ -1,5 +1,12 @@
 {
   "name": "Glasses Gym",
   "group": "Favourites",
-  "description": "Counts your sets and times the rest, with the same rules as the phone app. Press: finish the set, or skip the rest. Double press: undo. Hold: next exercise. An unfinished workout survives a restart. The exercises are listed at the top of app.js."
+  "icon": "M8 12h8M8 6.5v11M4.5 9v6M16 6.5v11M19.5 9v6",
+  "description": "Counts your sets and times every rest, so your phone can stay in the locker.",
+  "buttons": {
+    "single": "Finish the set, or skip the rest",
+    "double": "Undo",
+    "long": "Next exercise"
+  },
+  "note": "An unfinished workout is still there after a restart."
 }

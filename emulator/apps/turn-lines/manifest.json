@@ -1,7 +1,14 @@
 {
   "name": "Turn Lines",
   "group": "Conversation",
-  "description": "Every spoken turn gets its own block. Press: that was me, so it moves out of the way. Double press: undo. Hold: clear.",
+  "icon": "M4 5h10v5H4zM10 14h10v5H10z",
+  "description": "Gives every person's turn its own block, so voices do not run together.",
+  "buttons": {
+    "single": "That was me",
+    "double": "Undo",
+    "long": "Clear"
+  },
+  "note": "It cannot tell who is speaking.",
   "solves": "captions of all voices run together",
   "source": "https://forum.hearingtracker.com/t/captify-pro-live-caption-glasses/106368",
   "speech": true

@@ -31,3 +31,37 @@ jobs:
         with:
           name: screenshots
           path: shots
+  other-browsers:
+    runs-on: ${{ matrix.computer }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, computer: macos-latest }
+          - { browser: webkit, computer: macos-latest }
+          - { browser: webkit-phone, computer: macos-latest }
+          - { browser: chromium-phone, computer: macos-latest }
+          - { browser: safari, computer: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the browser
+        if: matrix.browser != 'safari'
+        run: |
+          npm install --no-save playwright@1.63.0
+          browser=${{ matrix.browser }}
+          npx playwright install ${browser%-phone}
+      - name: Let the test control Safari
+        if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - name: The most important things
+        timeout-minutes: 13
+        run: node emulator/tests/other-browsers.cjs ${{ matrix.browser }} shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.browser }}-${{ matrix.computer }}
+          path: shots

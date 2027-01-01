@@ -7,7 +7,7 @@ Everything in them is drawn by code and spoken by a computer. A pass here is **n
 
 | Where | What |
 |---|---|
-| `clips/` | The finished clips, and `clips.json` with the answer keys in seconds |
+| `clips/` | The finished clips (WebM, and MP4 for iPhones that cannot play WebM), and `clips.json` with the answer keys in seconds |
 | `studio/script.mjs` | Who says what, when a button is pressed, and what the app should show |
 | `studio/kit.js`, `scenes.js`, `film.js` | Furniture, people, streets; the 31 places; camera and head movement |
 | `studio/sound.py` | Background sounds, all calculated |

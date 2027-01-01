@@ -1,7 +1,14 @@
 {
   "name": "Ask First",
   "group": "Favourites",
-  "description": "Asks aloud before it takes a photo, and only takes one after a clear yes. Silence means no photo, and a no up to 12 seconds afterwards still deletes it. Press: ask; press again if you saw them nod. Double press: cancel, or delete the last photo. Hold: delete all. Photos are kept only until the app restarts. It asks in English, and understands answers in English, French, Polish and Arabic.",
+  "icon": "M4 5h16v11h-9l-4 4v-4H4zM9 10.5l2 2 4-4.5",
+  "description": "Asks out loud before it takes a photo, and takes it only after a clear yes.",
+  "buttons": {
+    "single": "Ask, or I saw them nod",
+    "double": "Cancel, or delete the last photo",
+    "long": "Delete all photos"
+  },
+  "note": "Silence means no photo. A no up to 12 seconds afterwards still deletes it. It asks in English, understands answers in English, French, Polish and Arabic, and keeps photos only until the app restarts.",
   "solves": "people do not notice that they are filmed",
   "source": "https://dl.acm.org/doi/10.1145/3613904.3642242",
   "speech": true,

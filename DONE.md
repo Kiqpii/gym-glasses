@@ -1,5 +1,18 @@
 # Done
 
+## Newest: the emulator as a finished product
+
+- **New look** for computer, tablet and phone, light and dark, with a welcome screen instead of a black box.
+- **One-click demos** for all 24 apps. They need no video, download or key.
+- **App gallery** with search. The glasses buttons say what they do in the chosen app.
+- **Developer tools** (log, camera settings, test videos, paste code) are hidden until you ask for them.
+- **Also new:** full screen, "Dim behind the text", a help window, a licences page, safer delete buttons, and it can be installed.
+- **Checked:** all 36 test videos pass on the new page with real speech recognition, all 24 demos play, and about 1650 random clicks caused no error. Not checked: real phones, a real webcam, and real AI answers.
+- **Firefox and Safari:** the ten most important things work in Firefox 155 and Safari 27.2 on a Mac. Safari ran on GitHub's virtual Macs, and in most runs their graphics were broken; there the three steps that need camera pictures are skipped, and the log says so.
+- **iPhone:** only partly checked, in a simulator. The page opens and plays videos. Buttons, recording and speech could not be tested there.
+- **Phone screens:** the same things, plus double presses and turning the phone, are tested with taps in the browser engines of Android Chrome and iPhone Safari. These are not the real phones.
+- **Bugs this found, now fixed:** on an iPhone no video opened, and some iPhones cannot play the demo videos, so there is now an MP4 copy of each. On a slow connection, pressing a button too early caused an error. Where the graphics of a browser do not work, the page now says so.
+
 Your emulator now understands speech by itself, has 36 test videos, and contains your gym app. Everything is on the branch `speech-and-videos`. **Nothing is live until you merge.**
 
 ## How to merge
@@ -76,5 +89,5 @@ Each is downloaded only when you need it, then kept in your browser.
 2. **Your computer's graphics card.** It should make speech much faster, but I had none. If text looks wrong, switch off the graphics card option in Settings.
 3. **A real webcam and microphone** in live mode.
 4. **Real AI answers** in Second Look and Word for Word. The test videos use answers I wrote in advance.
-5. **Safari and Firefox.** I only tested Chromium, the browser Chrome is built on.
+5. **Your phone.** The iPhone was only partly tested, in a simulator. Android not at all.
 6. **The live website** after merging, and real Halo glasses one day.

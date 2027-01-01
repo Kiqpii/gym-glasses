@@ -2,21 +2,29 @@
 
 Try smart-glasses apps on your computer, using a first-person video as the glasses camera.
 
-Use an up-to-date Chrome or Edge on a computer. It was only tested in Chromium, the browser Chrome is built on.
+Use an up-to-date Chrome, Edge, Safari or Firefox on a computer. All tests run in Chromium, the browser Chrome is built on. The most important parts are also tested in Firefox and in Safari on a Mac. On an iPhone it opens and plays videos, but it was only tried in a simulator, never on a real phone.
 
 ## Using it
 
-1. Click **Load a video**, or drop a file on the page.
-2. Choose an app on the right.
-3. Use the glasses button: **Press**, **Double press** or **Hold** (keys 1, 2 and 3). Space plays and pauses.
-4. Drag the display to move it. Drag its corner to resize it.
-5. **Speech:** apps about conversations need the speech as text. Click **Download and transcribe** the first time (546 MB, once), or **Quick try** (101 MB, English only, more mistakes). After that it starts by itself, and each video is done only once. Click a time to jump there, or **Correct** to repair a line. You can also type lines yourself under **Someone says**.
-6. **Repeat presses:** **Record presses**, then **Replay presses**, repeats your presses and typed lines at the same moments of the video. Before it starts, it shows how many AI questions that could cost.
-7. **Realistic Halo** makes the camera slow and late, the letters blocky, and speech 4.5 seconds late. The camera speed is an estimate. Try every app with it before you believe in the app.
-8. **Test videos:** choose an app, then clip A (easy) or B (hard). It shows what should happen beside what really happened. The clips are drawn and the voices are from a computer, so this is not proof of real life.
-9. **Record** saves the video with the display on top. Keep the page visible while recording.
+1. Click **Watch a demo**, or **All 24 apps** to choose another app. Its demo starts by itself. Demos need no video, download or key: their speech, presses and AI answers were written in advance.
+2. To try an app on your own video, click **Open a video**, or drop a file on the page.
+3. Use the glasses button: **Press**, **Double press** or **Hold** (keys 1, 2 and 3). The buttons say what they do in this app. Space plays and pauses, F is full screen, M is the sound.
+4. Drag the display to move it. Drag its corner to resize it. **Dim behind the text** makes it easier to read; real glasses do not do that.
+5. **Speech:** apps about conversations need the speech of your video as text. Click **Download and transcribe** the first time (546 MB, once), or **Quick try** (101 MB, English only, more mistakes). After that it starts by itself, and each video is done only once. Click a time to jump there, or **Correct** to repair a line. You can also type lines yourself.
+6. **As slow as real Halo glasses** makes the camera slow and late, the letters blocky, and speech 4.5 seconds late. The camera speed is an estimate. Try every app with it before you believe in the app.
+7. The round red-dot button records the video with the display on top. Keep the page visible while recording.
 
 Jumping to another place in the video starts the app again from zero.
+
+## Developer tools
+
+This button shows the parts that most people do not need:
+
+- **What the app's camera receives**, with its size, speed and delay.
+- **Log:** messages and errors of the app.
+- **Paste app code:** see below.
+- **Test videos:** choose an app, then clip A (easy) or B (hard). It shows what should happen beside what really happened, with real speech recognition. The clips are drawn and the voices are from a computer, so this is not proof of real life.
+- **Repeat presses:** **Record presses**, then **Replay presses**, repeats your presses and typed lines at the same moments of the video. Before it starts, it shows how many AI questions that could cost.
 
 ## The apps
 
@@ -31,8 +39,8 @@ The five **Favourites** come first and are tested hardest:
 Three simple examples:
 
 - **Hello:** text, the button and a timer.
-- **Object labels:** names what it sees. Free. The first time, it loads about 19 MB.
-- **Cooking assistant:** press to ask an AI about the picture. Needs an API key.
+- **Object Labels:** names what it sees. Free. The first time, it loads about 19 MB.
+- **Cooking Assistant:** press to ask an AI about the picture. Needs an API key.
 
 Most other apps answer a real complaint of glasses owners. The page shows the complaint with a link, and [RESEARCH.md](../RESEARCH.md) lists them all.
 
@@ -62,3 +70,4 @@ Click **Settings** and paste an Anthropic API key. You make one at [platform.cla
 ## New apps
 
 Ask Claude: "make an app that does X". The instructions are in [CLAUDE.md](../CLAUDE.md). What will differ on real glasses is in [HALO.md](HALO.md).
+- The parts made by others are listed in [licences.html](licences.html).

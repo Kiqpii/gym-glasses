@@ -17,6 +17,15 @@ export const CASES = {
   ],
   // keeps: every kept number, newest first. Each must contain the text given.
   'number-lock': [
+    // Exact times and spelled codes are shown in digits; what could be a price or an address stays as it was said
+    { say: ["Lights went off at ten thirty-five."], keeps: ['at 10:35'] },
+    { say: ["They were back at eleven o five."], keeps: ['at 11:05'] },
+    { say: ["The shop closes at eight in the evening."], keeps: ['at 8:00'] },
+    { say: ["The plate is K L 5 2 8."], keeps: ['KL 528'] },
+    { say: ["Leave by nine fifteen."], keeps: ['by 9:15'] },
+    { say: ["It costs ten fifty."], keeps: ['ten fifty'] },
+    { say: ["They live at eight Baker Street."], keeps: ['at eight'] },
+    { say: ["Be there at half past eight in the morning."], keeps: ['at half past eight'] },
     { say: ['My number is 0 6 1 2 3 4 5 6 7 8.'], keeps: ['0 6 1 2 3 4 5 6 7 8'] },
     { say: ['Call me on +33 6 12 34 56 78 after 6.'], keeps: ['+33 6 12 34 56 78', 'after 6'] },
     { say: ["it's uh five five five, zero one nine nine"], keeps: ['five five five zero one nine nine'] },

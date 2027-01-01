@@ -1,7 +1,51 @@
 {
   "name": "Fit My Eye",
   "group": "Glasses and comfort",
-  "description": "Finds which part of the display you see well, and the smallest text you can read. Press: I can read the word. Double press: I cannot. Hold: start again. The result is remembered. It is not an eye test.",
+  "icon": "M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  "description": "Finds which part of the display you see best, and the smallest text you can read.",
+  "buttons": {
+    "single": "I can read it",
+    "double": "I cannot read it",
+    "long": "Start again"
+  },
+  "note": "It remembers the result. It is not an eye test.",
   "solves": "the text is only visible in some places",
-  "source": "https://forum.hearingtracker.com/t/even-realities-review/111040"
+  "source": "https://forum.hearingtracker.com/t/even-realities-review/111040",
+  "demo": {
+    "clip": "too-loud-a",
+    "presses": [
+      {
+        "kind": "single",
+        "at": 3
+      },
+      {
+        "kind": "single",
+        "at": 5
+      },
+      {
+        "kind": "double",
+        "at": 7
+      },
+      {
+        "kind": "single",
+        "at": 9
+      },
+      {
+        "kind": "single",
+        "at": 11
+      },
+      {
+        "kind": "single",
+        "at": 13
+      },
+      {
+        "kind": "single",
+        "at": 15
+      },
+      {
+        "kind": "double",
+        "at": 17
+      }
+    ]
+  }
 }

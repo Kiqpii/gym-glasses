@@ -78,12 +78,15 @@ export function createPanel(on) {
     input.focus();
   }
 
+  const showUnsure = () => { $('unsure').hidden = !list.querySelector('mark'); };
+
   return {
     show(next) {
       sentences = next;
       current = -1;
       list.replaceChildren(...sentences.map(line));
       $('transcript-tools').hidden = !sentences.length;
+      showUnsure();
       list.hidden = !sentences.length;
     },
     add(sentence) {
@@ -92,6 +95,7 @@ export function createPanel(on) {
       list.append(line(sentence));
       list.hidden = false;
       $('transcript-tools').hidden = false;
+      showUnsure();
       if (atEnd) list.scrollTop = list.scrollHeight;
     },
     /** Marks the line that is being said now. */

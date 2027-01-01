@@ -4,6 +4,8 @@ const folder = new URL('../vendor/mediapipe/', import.meta.url).href;
 let detector = null;
 
 async function load() {
+  // Only once: a browser allows few of these at a time.
+  if (!new OffscreenCanvas(1, 1).getContext('webgl2')) throw new Error('it needs graphics (WebGL), which do not work in this browser');
   const files = {
     wasmLoaderPath: `${folder}vision_wasm_module_internal.js`,
     wasmBinaryPath: `${folder}vision_wasm_module_internal.wasm`,
