@@ -1,6 +1,6 @@
 // Runs ONE app in its own thread, so a crash or an endless loop cannot touch
 // the emulator. This is the emulator's "device" for api/glasses.js.
-import { createGlasses } from '../api/glasses.js';
+import { createGlasses } from '../api/glasses.js?v=fa18d77f';
 
 const post = self.postMessage.bind(self);
 const createObjectURL = URL.createObjectURL.bind(URL);

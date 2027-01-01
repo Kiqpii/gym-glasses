@@ -1,6 +1,6 @@
 // Records the video with the glasses display on top.
-import { DISPLAY_SIZE } from './display.js';
-import { drawOn } from './canvas.js';
+import { DISPLAY_SIZE } from './display.js?v=fa18d77f';
+import { drawOn } from './canvas.js?v=fa18d77f';
 
 const MAX_SIDE = 1920;
 const TYPES = [

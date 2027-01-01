@@ -1,10 +1,10 @@
 // Runs the speech models in their own thread. It is started from a blob, so the
 // page's security rules hold here too: only this website and Hugging Face can
 // be reached, and nothing but model files is ever asked for.
-import * as lib from '../../vendor/transformers/speech-lib.js';
-import { HOST, MODELS } from './models.js';
-import { recognize, hear, hearSmall, level, isInvented, createVoiceDetector, UNSURE } from './recognize.js';
-import { RATE, VAD_FRAME, toSentences, createLoopFilter, createLiveCutter } from './segments.js';
+import * as lib from '../../vendor/transformers/speech-lib.js?v=fa18d77f';
+import { HOST, MODELS } from './models.js?v=fa18d77f';
+import { recognize, hear, hearSmall, level, isInvented, createVoiceDetector, UNSURE } from './recognize.js?v=fa18d77f';
+import { RATE, VAD_FRAME, toSentences, createLoopFilter, createLiveCutter } from './segments.js?v=fa18d77f';
 
 const { env } = lib;
 const VENDOR = new URL('../../vendor/', import.meta.url);

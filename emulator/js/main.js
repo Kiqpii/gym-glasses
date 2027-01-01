@@ -1,20 +1,20 @@
 // Connects the page, the video and the running app.
-import { createDisplay } from './display.js';
-import { slowDrawing } from './canvas.js';
-import { createCamera } from './camera.js';
-import { createSound, MIC_RATE } from './sound.js';
-import { createRecorder } from './recorder.js';
-import { createAi, MODELS } from './ai.js';
-import { createAppHost } from './app-host.js';
-import { detectObjects } from './detector.js';
-import { createSpeech } from './speech/index.js';
-import { deleteModels } from './speech/engine.js';
-import { deleteAllTranscripts } from './speech/library.js';
-import { prepareWebsite } from './offline.js';
-import { createTestVideos } from './test-videos.js';
-import { createTabs } from './tabs.js';
-import { createGallery } from './gallery.js';
-import { appIcon, setIcon } from './icon.js';
+import { createDisplay } from './display.js?v=fa18d77f';
+import { slowDrawing } from './canvas.js?v=fa18d77f';
+import { createCamera } from './camera.js?v=fa18d77f';
+import { createSound, MIC_RATE } from './sound.js?v=fa18d77f';
+import { createRecorder } from './recorder.js?v=fa18d77f';
+import { createAi, MODELS } from './ai.js?v=fa18d77f';
+import { createAppHost } from './app-host.js?v=fa18d77f';
+import { detectObjects } from './detector.js?v=fa18d77f';
+import { createSpeech } from './speech/index.js?v=fa18d77f';
+import { deleteModels } from './speech/engine.js?v=fa18d77f';
+import { deleteAllTranscripts } from './speech/library.js?v=fa18d77f';
+import { prepareWebsite } from './offline.js?v=fa18d77f';
+import { createTestVideos } from './test-videos.js?v=fa18d77f';
+import { createTabs } from './tabs.js?v=fa18d77f';
+import { createGallery } from './gallery.js?v=fa18d77f';
+import { appIcon, setIcon } from './icon.js?v=fa18d77f';
 
 const $ = (id) => document.getElementById(id);
 try {

@@ -7,7 +7,7 @@ const waiting = new Map();
 export function detectObjects(bitmap, onLoading) {
   if (!worker) {
     onLoading();
-    worker = new Worker(new URL('./detector-worker.js', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./detector-worker.js?v=fa18d77f', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const { resolve, reject } = waiting.get(data.id);
       waiting.delete(data.id);

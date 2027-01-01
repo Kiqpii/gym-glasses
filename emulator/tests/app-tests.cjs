@@ -120,7 +120,10 @@ module.exports = {
     await press(scene, 'KEEP | Sharp and clear');
     await press(`${scene},gblur=5`, 'RETAKE | Blurred'); await t.shot('app-shot-check-blurred');
     await press(`${scene},gblur=3`, 'RETAKE | Blurred'); // only a little
-    await press(`${scene},avgblur=21:1`, 'RETAKE | Blurred'); // the head moved sideways
+    // The head moves sideways after two calm seconds. (If all pictures are this soft, the app rightly takes it for a soft camera.)
+    await t.load(await video(`${scene},avgblur=21:1:enable='gte(t,2)'`, 'anullsrc=d=5'));
+    await t.until(() => t.page.evaluate(() => String(document.getElementById('video').currentTime > 2.5)), 'true');
+    await t.press('single'); await t.until(t.screen, 'RETAKE | Blurred');
     await press(`${scene},lutrgb=r=val/8:g=val/8:b=val/8`, 'RETAKE | Too dark');
     await press(`${scene},drawbox=w=iw/2:h=ih:color=white:t=fill`, 'RETAKE | Too bright');
     await t.press('double'); await t.until(t.screen, 'KEEP | Kept anyway');

@@ -1,6 +1,6 @@
 // Sound in, words out. Used by the browser worker and by the measuring script
 // in tests/, so that the published numbers are about this code.
-import { RATE, VAD_FRAME, MAX_CHUNK, speechParts, toChunks, toSentences, loudness, strangers } from './segments.js';
+import { RATE, VAD_FRAME, MAX_CHUNK, speechParts, toChunks, toSentences, loudness, strangers } from './segments.js?v=fa18d77f';
 
 const LEVEL = 0.06;       // loudness (RMS) the model gets
 const MOST_GAIN = 12;     // more would only make noise louder
