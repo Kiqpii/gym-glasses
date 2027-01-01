@@ -157,6 +157,16 @@ The rules of speech apps and of the judge are tested without a browser:
 node --test emulator/tests/*.mjs
 ```
 
+**After any change in `emulator/css`, `emulator/js` or `emulator/api`**, give all files their new version number. Without it, visitors can get the new page with the old design for some minutes. A test fails if you forget:
+
+```bash
+node emulator/tools/version.mjs
+```
+
+```bash
+node emulator/tests/update-test.cjs
+```
+
 The most important things in another browser (`chromium`, `firefox`, `webkit`, `chromium-phone`, `webkit-phone`; on a Mac also `safari` and `iphone`). GitHub runs all but `iphone` on every push. The iPhone simulator often freezes there, so it is not run automatically:
 
 ```bash

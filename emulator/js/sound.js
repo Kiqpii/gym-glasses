@@ -26,7 +26,7 @@ export function createSound(video) {
       videoSound.connect(volume).connect(context.destination);
       videoSound.connect(recordOutput);
       videoSound.connect(videoTap);
-      ready = context.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)).then(() => {
+      ready = context.audioWorklet.addModule(new URL('./mic-worklet.js?v=fa18d77f', import.meta.url)).then(() => {
         micInput = new AudioWorkletNode(context, 'glasses-mic', { numberOfOutputs: 0 });
         micInput.port.onmessage = ({ data }) => { for (const l of [...listeners]) l(data); };
         videoTap.connect(micInput);

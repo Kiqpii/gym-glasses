@@ -1,5 +1,5 @@
 // The window with all apps: in groups, with a search field.
-import { appIcon } from './icon.js';
+import { appIcon } from './icon.js?v=fa18d77f';
 
 const $ = (id) => document.getElementById(id);
 

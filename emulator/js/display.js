@@ -1,6 +1,6 @@
 // Draws what the app asked for on the 256x256 display. Black is transparent.
-import { eachDot, pixelText } from './pixel-font.js';
-import { drawOn } from './canvas.js';
+import { eachDot, pixelText } from './pixel-font.js?v=fa18d77f';
+import { drawOn } from './canvas.js?v=fa18d77f';
 
 export const DISPLAY_SIZE = 256;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';

@@ -3,7 +3,7 @@ const PING_EVERY_MS = 1000;
 const MISSED_PINGS = 5;
 // A worker started from a blob gets the page's security rules, so the browser
 // itself stops an app from contacting other websites.
-const WORKER = `import ${JSON.stringify(new URL('./app-worker.js', import.meta.url).href)};`;
+const WORKER = `import ${JSON.stringify(new URL('./app-worker.js?v=fa18d77f', import.meta.url).href)};`;
 
 /**
  * services: { [requestName]: (data, run) => answer }. `run` is this start of

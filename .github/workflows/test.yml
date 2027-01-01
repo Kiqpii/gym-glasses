@@ -25,6 +25,8 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: Emulator in a real browser
         run: node emulator/tests/browser-test.cjs shots
+      - name: A visitor after an update
+        run: node emulator/tests/update-test.cjs
       - name: Keep the pictures if something failed
         if: failure()
         uses: actions/upload-artifact@v4

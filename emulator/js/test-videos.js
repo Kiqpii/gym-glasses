@@ -3,7 +3,7 @@
 //   works at once without any download.
 // - the "Test videos" menu, which recognises the speech for real and shows the
 //   answer key beside what the glasses did.
-import { describe, judge, sideOf } from './check.js';
+import { describe, judge, sideOf } from './check.js?v=fa18d77f';
 
 const $ = (id) => document.getElementById(id);
 const FOLDER = new URL('../test-videos/clips/', import.meta.url);

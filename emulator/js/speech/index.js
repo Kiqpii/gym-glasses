@@ -1,11 +1,11 @@
 // Speech recognition of the emulator: which mode, when the model is loaded,
 // and when a sentence reaches the app. Everything runs on this computer.
-import { startEngine, isDownloaded, soundOf } from './engine.js';
-import { MODELS, LANGUAGES } from './models.js';
-import { createPanel, asText, asSubtitles, clock } from './panel.js';
-import { createTimeline } from './timeline.js';
-import { fingerprint, findTranscript, saveTranscript } from './library.js';
-import { guessLanguage } from './language.js';
+import { startEngine, isDownloaded, soundOf } from './engine.js?v=fa18d77f';
+import { MODELS, LANGUAGES } from './models.js?v=fa18d77f';
+import { createPanel, asText, asSubtitles, clock } from './panel.js?v=fa18d77f';
+import { createTimeline } from './timeline.js?v=fa18d77f';
+import { fingerprint, findTranscript, saveTranscript } from './library.js?v=fa18d77f';
+import { guessLanguage } from './language.js?v=fa18d77f';
 
 const $ = (id) => document.getElementById(id);
 const PREFS_KEY = 'glasses-emulator:speech';

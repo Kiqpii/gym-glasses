@@ -1,6 +1,6 @@
 // The simulated glasses camera: takes pictures from the video at the chosen
 // size and speed, and delivers them late if a delay is set.
-import { drawOn } from './canvas.js';
+import { drawOn } from './canvas.js?v=fa18d77f';
 
 const MAX_WAITING = 60;
 

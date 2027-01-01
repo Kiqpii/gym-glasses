@@ -1,5 +1,5 @@
 // Talks to the speech worker. One worker per job; stopping it stops everything.
-import { MODELS } from './models.js';
+import { MODELS } from './models.js?v=fa18d77f';
 
 /**
  * on: { download({ loaded, total }), loaded({ device, threads }), progress({ part }),
@@ -7,7 +7,7 @@ import { MODELS } from './models.js';
  */
 export function startEngine({ model, graphics, on }) {
   // From a blob, so that the page's security rules also hold inside the worker.
-  const code = `import ${JSON.stringify(new URL('./worker.js', import.meta.url).href)};`;
+  const code = `import ${JSON.stringify(new URL('./worker.js?v=fa18d77f', import.meta.url).href)};`;
   const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
   const worker = new Worker(url, { type: 'module' });
   let stopped = false;
